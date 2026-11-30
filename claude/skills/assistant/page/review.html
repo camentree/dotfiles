@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>(difit) Review</title>
+<link rel="icon" href="/icons/difit.svg" type="image/svg+xml">
 <style>
   :root {
     color-scheme: light;
@@ -70,24 +71,42 @@
   let state = null
   let unreachable = false
   let port = query.get('port')
+  let place = -1
+  let probing = false
+  let misses = 0
+  let waitingSince = null
 
   const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character])
-  const serversOf = (item) => ((item && item.links) || []).filter((link) => link.label.startsWith('difit')).map((link) => ({ port: new URL(link.url).port, label: link.label.replace(/^difit\s*/i, '').trim() })).filter((server, index, all) => all.findIndex((other) => other.port === server.port) === index)
-  const firstServer = (item) => (serversOf(item)[0] || {}).port || null
+  const serversOf = (item) => {
+    const fromMaterials = ((item && item.materials) || []).filter((material) => material.kind === 'difit').map((material) => {
+      const address = new URL(material.url)
+      const wrapped = address.pathname.endsWith('/review.html')
+      return { port: wrapped ? address.searchParams.get('port') : address.port, name: wrapped ? address.searchParams.get('name') || '' : '', label: material.label.replace(/^difit\s*/i, '').trim() }
+    }).filter((server) => server.port)
+    const fromLinks = ((item && item.links) || []).filter((link) => link.label.startsWith('difit')).map((link) => ({ port: new URL(link.url).port, name: '', label: link.label.replace(/^difit\s*/i, '').trim() }))
+    return (fromMaterials.length ? fromMaterials : fromLinks).filter((server, index, all) => all.findIndex((other) => other.port === server.port) === index)
+  }
+  const followPort = (item) => {
+    const servers = serversOf(item)
+    const name = query.get('name')
+    const named = name ? servers.find((server) => server.name === name || server.label === name) : null
+    const held = servers.findIndex((server) => server.port === port)
+    if (named) port = named.port
+    else if (held >= 0) place = held
+    else if (servers[place]) port = servers[place].port
+    else if (servers.length === 1) port = servers[0].port
+  }
   const tabName = (item) => {
     const servers = serversOf(item)
     const index = servers.findIndex((server) => server.port === port)
     const fromLink = index >= 0 && !/^lan$/i.test(servers[index].label) ? servers[index].label : ''
-    return query.get('name') || fromLink || (index >= 0 ? (item.difitLabels || [])[index] || '' : '')
+    return query.get('name') || (index >= 0 ? servers[index].name : '') || fromLink || (index >= 0 ? (item.difitLabels || [])[index] || '' : '')
   }
   const tabTitle = (item) => {
     if (!item) return '(difit) Review'
     const name = tabName(item)
     const short = item.title.length > 40 ? `${item.title.slice(0, 39).trim()}…` : item.title
-    const servers = serversOf(item)
-    const index = servers.findIndex((server) => server.port === port)
-    if (name) return `${name} · ${short}`
-    if (servers.length > 1 && index >= 0) return `difit ${index + 1} of ${servers.length} · ${short}`
+    if (name) return `(difit) ${name} · ${short}`
     return `(difit) ${item.title}`
   }
 
@@ -98,25 +117,47 @@
       notice.innerHTML = '<b>No difit server for this card yet</b>Ask the card\'s agent for one with a note (agent on the card).'
       return
     }
+    if (probing) return
     const address = `http://${location.hostname}:${port}`
+    probing = true
     try {
       await fetch(address, { mode: 'no-cors', cache: 'no-store' })
     } catch (error) {
+      probing = false
+      misses += 1
+      if (!frame.hidden && misses < 2) return
       frame.hidden = true
       frame.removeAttribute('src')
       notice.hidden = false
-      notice.innerHTML = `<b>Nothing answers on port ${escape(port)}</b>The difit server for this review is not running, or it moved to another port. Press review on the card and the agent starts it again.`
+      render()
       return
     }
+    probing = false
+    if (address !== `http://${location.hostname}:${port}`) return
+    misses = 0
+    waitingSince = null
     notice.hidden = true
     frame.hidden = false
     if (frame.getAttribute('src') !== address) frame.src = address
+  }
+
+  const renderNotice = (item) => {
+    if (notice.hidden || !port) return
+    const agent = item && item.agent
+    const live = !item || (Boolean(agent) && ['working', 'blocked', 'ready', 'reviewing'].includes(agent.state))
+    const expected = !item || item.state === 'in-progress' || (Boolean(agent) && agent.state === 'reviewing')
+    waitingSince = expected ? waitingSince || Date.now() : null
+    const loads = 'This tab loads the diff by itself when the server answers, on whatever port the agent starts it.'
+    if (!expected) notice.innerHTML = `<b>difit is not running</b>Press review on the card and the agent starts it. ${loads}`
+    else if (live && Date.now() - waitingSince < 180000) notice.innerHTML = `<b>starting difit…</b>${loads}`
+    else notice.innerHTML = `<b>difit has not started · open the agent</b>Nothing answers on port ${escape(port)}${live ? ' after three minutes' : ', and this card has no running agent to start it'}. The agent button above opens its chat. ${loads}`
   }
 
   const render = () => {
     const item = state ? state.cards[id] : null
     document.title = tabTitle(item)
     renderAgent(item)
+    renderNotice(item)
   }
 
   const renderAgent = (item) => {
@@ -170,18 +211,19 @@
     } catch (error) {
       unreachable = true
     }
+    const before = port
+    if (state && state.cards[id]) followPort(state.cards[id])
     render()
+    if (port !== before || !frame.hidden) showFrame()
   }
 
   const start = async () => {
     await fetchState()
-    if (!port && state && state.cards[id]) port = firstServer(state.cards[id])
-    render()
     showFrame()
   }
   start()
   setInterval(fetchState, 5000)
-  setInterval(() => { if (frame.hidden) showFrame() }, 5000)
+  setInterval(() => { if (frame.hidden) showFrame() }, 2000)
 </script>
 </body>
 </html>

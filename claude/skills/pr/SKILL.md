@@ -37,7 +37,8 @@ Never a draft pull request: finished work waits on the work page with its descri
 
 The template is `.github/pull_request_template.md` at the repo root.
 
-- No rationale, no implementation detail, no file or class names, unless extremely useful.
+- No rationale, no implementation detail, no file or class names, unless extremely useful. No bullets for what stayed the same, branch history (renumbered evolutions, folded-in commits) or how writes are ordered; bold the one trade-off a reviewer must weigh, its follow-up one short sub-bullet (his cut of valinor#93, 8.4k to 3.7k characters, 2026-11-30).
+- A data model section names each changed table and its new columns on one line; no types, keys, indexes or diagrams (the evolution shows them), and one example query at most.
 - "How'd you test it?"
     - `tests` bullet with one sub-bullet per rule the tests prove; a sub-bullet can cover several tests. Don't list the commands, suites, or specs run, or local environment caveats.
     - other bullets for specific things you or the user ran to test locally

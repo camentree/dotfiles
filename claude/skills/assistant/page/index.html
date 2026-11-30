@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Work</title>
+<link rel="icon" href="/icons/work.svg" type="image/svg+xml">
 <style>
   :root {
     color-scheme: light;
@@ -126,6 +127,7 @@
   .menu li .finished-head span { color: var(--faint); }
   .finished-head svg { width: 14px; height: 14px; transform: rotate(-90deg); transition: transform 0.2s ease; }
   .finished-head.open svg { transform: none; }
+  .menu li .other-head { color: var(--faint); font-weight: 400; }
   #agents { position: relative; }
   .robot-dot { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--failure); }
   .menu li .to-card { width: 26px; padding: 6px 0; text-align: center; color: var(--muted); }
@@ -407,6 +409,10 @@
   .agent-line .status span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .agent-line .status.stopped { color: var(--failure); }
   .agent-line .status.finished, .agent-line .status.standing { color: var(--muted); }
+  .agent-line.with-unticked { display: flex; align-items: center; gap: 6px; }
+  .agent-line.with-unticked .status { min-width: 0; }
+  .agent-line .separator { color: var(--faint); }
+  .agent-line .unticked-note { flex-shrink: 0; white-space: nowrap; color: var(--failure); font-weight: 600; }
   .strip.block-strip input { flex: 1; }
   nav.sub.project-tabs { margin: 0 0 12px; }
   nav.sub.project-tabs button { font-size: 13px; padding: 2px 10px; }
@@ -568,7 +574,7 @@
     <h3>Top of the page</h3>
     <dl>
       <dt>Sync arrows</dt><dd>GitHub sync: green when it last synced within 5 minutes, red when later or when the last sync failed (then the page shows what it read last), turning while a sync runs. Click for the history (when, what changed, how long) and "sync now".</dd>
-      <dt>Robot</dt><dd>How many agent sessions are busy right now, with a red dot when one is waiting for you (ready, a question, an approval). Lists the live sessions under the section their card is in, and the finished ones in a folded "Finished" group at the bottom, newest first; pick one to open it in a terminal (the row says "opened ✓" or why not), or → to go to its card.</dd>
+      <dt>Robot</dt><dd>How many of the sessions it lists are busy right now, with a red dot when one is waiting for you (ready, a question, an approval). Lists the assistant and, for every card with an agent, the one session recorded on that card: the live ones under the section their card is in, and the finished ones in a folded "Finished" group, newest first. Background sessions on no card, and any other session with a card's name, are counted on a last faint line, "N other sessions", which opens them in place; pick one to open it in a terminal (the row says "opened ✓" or why not), or → to go to its card.</dd>
       <dt>Speech bubble</dt><dd>Agents' questions, with a red dot while one is open. Each open question is its own block under "Needs your answer": answer right there (the list stays open for the next one), or click the question to go to its card. After you send, your answer stays in its block with what happened to it, until the agent has actually picked it up; only then it moves down to Answered, the quieter list below, where a click shows the whole question and your answer.</dd>
       <dt>Day, Water, Stand</dt><dd>Day is how much of 8 am to 6 pm has gone. Each click on Water or Stand adds one and moves its bar one step toward 8 for the day; Option-click, press and hold, or the "−" beside it takes the last one off. Under the bar, when you last marked it; it turns red when that was over an hour ago.</dd>
     </dl>
@@ -816,7 +822,8 @@
     const title = `${word}${since}${full ? `: ${full}` : ''}`
     const alarm = word === 'stopped' || word === 'needs approval' || word === 'waiting for you'
     const finished = word.startsWith('finished')
-    return `<p class="agent-line"><span class="status${alarm ? ' stopped' : ''}${finished ? ' finished' : ''}" title="${escape(finished ? `${title}. Nothing is running on this card now` : title)}">${robot}<span>${pullRefs(text, item.id)}</span></span></p>`
+    const unticked = item.unticked ? `<span class="separator">·</span><span class="unticked-note" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</span>` : ''
+    return `<p class="agent-line${unticked ? ' with-unticked' : ''}"><span class="status${alarm ? ' stopped' : ''}${finished ? ' finished' : ''}" title="${escape(finished ? `${title}. Nothing is running on this card now` : title)}">${robot}<span>${pullRefs(text, item.id)}</span></span>${unticked}</p>`
   }
 
   const cardButtons = (item, place) => {
@@ -954,7 +961,7 @@
         </div>
         ${facts(item)}
         ${cardButtons(item, place)}
-        ${pending[item.id] && pending[item.id].kind !== 'answer' ? pressLine(item.id) : item.unticked ? `<p class="pressed bad unticked" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</p>` : agentStatus(item)}
+        ${pending[item.id] && pending[item.id].kind !== 'answer' ? pressLine(item.id) : item.unticked && !item.agent ? `<p class="pressed bad unticked" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</p>` : agentStatus(item)}
         ${item.checkFailed ? `<p class="check-failed-why" title="The assistant checked your tick ${escape(clockOf(new Date(item.checkFailed.at)))}">Not done: ${pullRefs(item.checkFailed.reason, item.id)}</p>` : ''}
         ${blockedLine(blockers)}
       </div>
@@ -1219,18 +1226,22 @@
       const item = agent.card && state.cards[agent.card]
       return item && item.agent && item.agent.since ? item.agent.since : ''
     }
-    const sessionRow = (agent, finished) => `<li class="session"><button data-session="${escape(agent.name)}" title="${escape(agent.name)}. Open it in a terminal"><em>${escape(agent.name)}</em>${finished ? `<small>${escape(agent.section || 'Other')}</small>` : ''}<span class="${/^finished|^idle/.test(sessionWord(agent)) ? 'finished' : /^stopped|^needs approval|^waiting for you/.test(sessionWord(agent)) ? 'alarm' : ''}">${escape(finished ? sessionWord(agent).replace(/^finished\s*/, '') : sessionWord(agent))}</span></button>${agent.card && state.cards[agent.card] && agent.section ? `<button class="to-card" data-agent-card="${escape(agent.card)}" title="Go to its card in ${escape(agent.section)}">→</button>` : ''}</li>`
-    const sessions = state.agents || []
+    const sessionRow = (agent, finished) => `<li class="session"><button data-session="${escape(agent.name)}" data-session-id="${escape(agent.sessionId || '')}" title="${escape(agent.name)}. Open it in a terminal"><em>${escape(agent.name)}</em>${finished ? `<small>${escape(agent.section || 'Other')}</small>` : ''}<span class="${/^finished|^idle/.test(sessionWord(agent)) ? 'finished' : /^stopped|^needs approval|^waiting for you/.test(sessionWord(agent)) ? 'alarm' : ''}">${escape(finished ? sessionWord(agent).replace(/^finished\s*/, '') : sessionWord(agent))}</span></button>${agent.card && state.cards[agent.card] && agent.section ? `<button class="to-card" data-agent-card="${escape(agent.card)}" title="Go to its card in ${escape(agent.section)}">→</button>` : ''}</li>`
+    const listedSession = (agent) => Boolean(agent.card) || agent.name === 'assistant'
+    const sessions = (state.agents || []).filter(listedSession)
+    const otherSessions = (state.agents || []).filter((agent) => !listedSession(agent))
     const live = sessions.filter((agent) => !finishedSession(agent))
     const finished = sessions.filter(finishedSession).sort((first, second) => finishedAt(second).localeCompare(finishedAt(first)))
     const waitingSessions = live.filter((agent) => /^ready|^waiting for you|^needs approval/.test(sessionWord(agent))).length
-    agents.innerHTML = `${state.agentsWorking || 0} ${robot}${waitingSessions ? '<b class="robot-dot"></b>' : ''}`
-    agents.title = `${state.agentsWorking || 0} working · ${waitingSessions} waiting for you. Lists the agent sessions by the section their card is in; pick one to open it in a terminal`
+    const workingSessions = sessions.filter((agent) => agent.status === 'busy').length
+    agents.innerHTML = `${workingSessions} ${robot}${waitingSessions ? '<b class="robot-dot"></b>' : ''}`
+    agents.title = `${workingSessions} working · ${waitingSessions} waiting for you. Lists the assistant and the agent sessions on a card, by the section their card is in; pick one to open it in a terminal`
     const sessionGroups = [...state.sections.map((entry) => ({ name: entry.name, sessions: live.filter((agent) => agent.section === entry.name).sort((first, second) => entry.cards.indexOf(first.card) - entry.cards.indexOf(second.card)) })), { name: 'Other', sessions: live.filter((agent) => !agent.section) }].filter((group) => group.sessions.length)
     const finishedOpen = Boolean(groupsOpen['agents:finished'])
     const liveRows = `${live.some((agent) => agent.card) ? '' : '<li class="none">No agents working</li>'}${sessionGroups.map((group) => `<li class="heading">${escape(group.name)} <span>${group.sessions.length}</span></li>${group.sessions.map((agent) => sessionRow(agent, false)).join('')}`).join('')}`
     const finishedRows = finished.length ? `<li class="finished-group"><button class="finished-head${finishedOpen ? ' open' : ''}" data-finished-toggle title="${finishedOpen ? 'Hide' : 'Show'} the finished sessions">${chevron}Finished <span>${finished.length}</span></button></li>${finishedOpen ? finished.map((agent) => sessionRow(agent, true)).join('') : ''}` : ''
-    document.getElementById('agents-list').innerHTML = `${liveRows}${finishedRows}`
+    const otherRows = otherSessions.length ? `<li class="finished-group"><button class="finished-head other-head${ui.otherSessionsOpen ? ' open' : ''}" data-others-toggle title="${ui.otherSessionsOpen ? 'Hide' : 'Show'} the background sessions that work on no card">${chevron}${otherSessions.length} other session${otherSessions.length === 1 ? '' : 's'}</button></li>${ui.otherSessionsOpen ? otherSessions.map((agent) => sessionRow(agent, false)).join('') : ''}` : ''
+    document.getElementById('agents-list').innerHTML = `${liveRows}${finishedRows}${otherRows}`
     renderSync()
     const answerOpen = openQuestionIds()
     const waiting = [...answerOpen, ...Object.keys(state.cards).filter((id) => !answerOpen.includes(id) && asking(state.cards[id]))].filter((id) => state.cards[id] && !addressed(state.cards[id])).length
@@ -1482,6 +1493,11 @@
       render()
       return
     }
+    if (event.target.closest('[data-others-toggle]')) {
+      ui.otherSessionsOpen = !ui.otherSessionsOpen
+      render()
+      return
+    }
     const toCard = event.target.closest('[data-agent-card]')
     if (toCard) {
       showMenu(null)
@@ -1496,8 +1512,8 @@
     const status = chosen.querySelector('span')
     status.className = ''
     status.textContent = 'opening…'
-    const reply = await post('/api/terminal', { session: chosen.dataset.session }, true)
-    const row = [...document.querySelectorAll('#agents-list [data-session]')].find((button) => button.dataset.session === chosen.dataset.session)
+    const reply = await post('/api/terminal', { session: chosen.dataset.session, sessionId: chosen.dataset.sessionId || undefined }, true)
+    const row = [...document.querySelectorAll('#agents-list [data-session]')].find((button) => button.dataset.session === chosen.dataset.session && button.dataset.sessionId === chosen.dataset.sessionId)
     if (!row) return
     const shown = row.querySelector('span')
     shown.className = reply.ok ? 'opened' : 'alarm'

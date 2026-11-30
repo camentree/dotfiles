@@ -197,24 +197,6 @@ in
   };
 
   # ============================================================
-  # Day plan page — serves ~/Documents/notes/today on port 4980 and saves
-  # ticks and notes to state.json there, where planning agents read them.
-  # ============================================================
-  launchd.agents.today-page = {
-    enable = true;
-    config = {
-      ProgramArguments = [
-        "${pkgs.nodejs}/bin/node"
-        "${config.home.homeDirectory}/Documents/notes/today/server.cjs"
-      ];
-      RunAtLoad = true;
-      KeepAlive = true;
-      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/today-page.log";
-      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/today-page.log";
-    };
-  };
-
-  # ============================================================
   # Work page — serves ~/.claude/skills/assistant/page on port 4990, joins
   # GitHub state with each task's task.json, and passes button presses and
   # answers to agent sessions.

@@ -158,7 +158,13 @@ task.context = [...(task.context || []), ...options.contexts]
 if (options['review-file']) task.review = JSON.parse(fs.readFileSync(options['review-file'], 'utf8'))
 if (options['question-clear']) task.question = null
 if (options['material-clear']) task.materials = []
-if (options.materials.length) task.materials = [...(task.materials || []).filter((kept) => !options.materials.some((material) => material.url === kept.url)), ...options.materials]
+if (options.materials.length) {
+  const current = task.materials || []
+  const difitNameOf = (material) => new URL(material.url).searchParams.get('name') || ''
+  const sameDifit = (material, kept) => material.kind === 'difit' && kept.kind === 'difit' && material.label === kept.label && difitNameOf(material) === difitNameOf(kept)
+  const replacementOf = (kept) => options.materials.find((material) => material.url === kept.url || (sameDifit(material, kept) && current.filter((other) => sameDifit(material, other)).length === 1))
+  task.materials = [...current.map((kept) => replacementOf(kept) || kept), ...options.materials.filter((material) => !current.some((kept) => replacementOf(kept) === material))]
+}
 if (options['tab-group'] !== undefined) task.tabGroup = options['tab-group']
 
 const agentFlags = ['state', 'doing', 'ready', 'session', 'session-id', 'agent-kind', 'description-file', 'proof-clear', 'findings-clear', 'decisions-clear', 'question-clear', 'review-file', 'material-clear']

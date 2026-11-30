@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+reason="${1:-}"
+log="${TMPDIR:-/tmp}/aws-sign-in.log"
+
+if aws sts get-caller-identity --profile us-developer >/dev/null 2>&1; then
+  echo "signed in"
+  exit 0
+fi
+
+if pgrep -f "sso login --profile us-developer" >/dev/null; then
+  echo "sign-in already waiting on the browser"
+  exit 1
+fi
+
+lid_closed=$(ioreg -r -k AppleClamshellState -d 1 | grep -c '"AppleClamshellState" = Yes')
+display_asleep=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); $.CGDisplayIsAsleep($.CGMainDisplayID())')
+if [ "$lid_closed" != 0 ] || [ "$display_asleep" != 0 ]; then
+  echo "away (lid closed or display asleep): no sign-in started, no notification"
+  exit 1
+fi
+
+nohup aws sso login --profile us-developer >"$log" 2>&1 &
+message="A browser tab has opened for the AWS sign-in${reason:+ ($reason)}"
+osascript -e 'on run arguments' -e 'display notification (item 1 of arguments) with title "AWS sign-in"' -e 'end run' "$message"
+echo "sign-in started: $message"
+exit 1

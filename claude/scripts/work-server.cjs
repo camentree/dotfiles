@@ -54,6 +54,7 @@ const syncTimeoutMilliseconds = 5 * 60 * 1000
 const outboxMilliseconds = 30 * 1000
 const staleMilliseconds = 20 * 60 * 1000
 const hourMilliseconds = 60 * 60 * 1000
+const awayMilliseconds = 60 * 60 * 1000
 const contentTypes = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.pdf': 'application/pdf' }
 
 const readJson = (file, fallback) => {
@@ -300,9 +301,30 @@ const deliver = async ({ sessionId, text, cwd, id, at }) => {
   try {
     if (running) {
       await runClaude(['stop', running.id], directory)
-      await wait(1500)
+      let stopped = dryRun
+      for (let attempt = 0; attempt < 10 && !stopped; attempt += 1) {
+        await wait(1000)
+        const listing = await listAgents()
+        stopped = Boolean(listing) && !listing.some((agent) => agent.sessionId === sessionId && agent.pid)
+      }
+      if (!stopped) {
+        console.log(`deliver: ${sessionId} still has a process after claude stop, so it was not resumed (a resume would start a copy); message queued`)
+        queueMessage({ sessionId, text, cwd, id, at })
+        return 'queued'
+      }
+      await wait(1000)
     }
-    const { code, output } = await runClaude(['--bg', '--resume', sessionId, ...(isAssistant ? assistantCompaction : []), text], directory)
+    const { code, output } = await runClaude(['--bg', '--resume', sessionId, text], directory)
+    const copy = /started a (?:restricted )?copy(?: of that conversation)? as ([0-9a-f]+)/.exec(output)
+    if (isAssistant && copy && code === 0 && /backgrounded/.test(output)) {
+      await adoptAssistantCopy({ sessionId, shortId: copy[1] })
+      return 'delivered'
+    }
+    const task = readTasks().find((candidate) => candidate.agent && candidate.agent.sessionId === sessionId)
+    if (task && copy && code === 0 && /backgrounded/.test(output)) {
+      await adoptTaskCopy({ task, sessionId, shortId: copy[1] })
+      return 'delivered'
+    }
     if (code !== 0 || !/backgrounded/.test(output) || /started a copy/.test(output)) throw new Error(`delivery to ${sessionId} in ${directory} failed: ${output.trim().slice(-300)}`)
   } finally {
     if (isAssistant) unlockAssistant()
@@ -321,7 +343,9 @@ const drainOutbox = async () => {
       if (acknowledged.has(entry.id)) continue
       try {
         const assistant = readMine().assistant
-        await (assistant && assistant.sessionId === entry.sessionId ? withAssistant(() => deliver(entry)) : deliver(entry))
+        const forAssistant = Boolean(assistant) && (assistant.sessionId === entry.sessionId || (assistant.former || []).includes(entry.sessionId))
+        const moved = readTasks().find((task) => task.agent && task.agent.sessionId && (task.agent.former || []).includes(entry.sessionId))
+        await (forAssistant ? withAssistant(() => deliver({ ...entry, sessionId: readMine().assistant.sessionId })) : deliver(moved ? { ...entry, sessionId: moved.agent.sessionId } : entry))
       } catch (error) {
         console.log(`outbox: ${error.message}`)
         appendLine(outboxPath, entry)
@@ -334,8 +358,7 @@ const drainOutbox = async () => {
 
 const listedAgentOf = (agent) => {
   if (!agent) return null
-  const byId = agent.sessionId && agentsList.find((candidate) => candidate.sessionId === agent.sessionId)
-  if (byId) return byId
+  if (agent.sessionId) return agentsList.find((candidate) => candidate.sessionId === agent.sessionId) || null
   const byName = agentsList.filter((candidate) => agent.session && candidate.name === agent.session).sort((first, second) => second.startedAt - first.startedAt)
   return byName[0] || null
 }
@@ -545,16 +568,19 @@ const mergeOrder = (pulls) => {
 const shortDoing = (doing) => (doing || 'done').replace(/https?:\S+/g, '').split(/:|;|\(| - |,/)[0].trim() || 'done'
 const liveAgent = (card) => Boolean(card.agent) && ['working', 'blocked', 'ready', 'reviewing', 'stopped'].includes(card.agent.state)
 const flowGroups = { 'in-progress': '', queued: 'Queued', blocked: 'Blocked' }
+const approvalStands = (pull) => Boolean(pull.myReview) && pull.myReview.state === 'APPROVED' && !pull.requestedMe
+const authorResponded = (pull) => Boolean(pull.respondedSinceReview) && !approvalStands(pull)
 const reviewGroupOf = (card, pull, flow) => {
-  const reviewed = Boolean(pull.myReview) && !pull.respondedSinceReview && !pull.pendingReview
+  const reviewed = Boolean(pull.myReview) && !authorResponded(pull) && !pull.pendingReview
   const reviewingSince = card.state === 'in-progress' && flow && Date.parse(flow.at) > Date.parse(pull.myReview ? pull.myReview.at : 0)
   if (reviewed && !reviewingSince) return 'Complete'
   return flowGroups[card.state] ?? 'Backlog'
 }
+const agentFinishedSince = (card, flow) => Boolean(card.agent) && card.agent.state === 'done' && Date.parse(card.agent.since) > Date.parse(flow.at)
 const taskStateOf = (card, task, marks) => {
   const flow = marks.flow[card.id]
   if (marks.blocks[card.id]) return 'blocked'
-  if (flow && flow.state === 'in-progress') return 'in-progress'
+  if (flow && flow.state === 'in-progress' && !agentFinishedSince(card, flow)) return 'in-progress'
   if (card.agent && card.agent.state === 'working') return 'preparing'
   if ((flow && flow.state === 'queued') || card.materials.length || (task && task.ready)) return 'queued'
   return 'not-started'
@@ -571,7 +597,7 @@ const yourTurnSince = (card, source, tick) => {
   if (card.agent && card.agent.state === 'stopped' && tick.agentState !== 'stopped') return { at: now, why: /approval/.test(card.agent.doing || '') ? 'the agent needs an approval' : 'the agent stopped' }
   if (!pull) return task && task.ready === 'work' && after(task.updated) ? { at: task.updated, why: "the agent's work is ready" } : null
   if (pull.author !== me) {
-    if (pull.respondedSinceReview && after(pull.authorActivity)) return { at: pull.authorActivity, why: `${nameOf(pull.author)} responded` }
+    if (authorResponded(pull) && after(pull.authorActivity)) return { at: pull.authorActivity, why: `${nameOf(pull.author)} responded` }
     if (task && task.ready === 'review' && after(task.updated)) return { at: task.updated, why: 'a prepared review is ready' }
     return null
   }
@@ -671,7 +697,9 @@ const buildState = () => {
       place(card, 'PRs')
       const fixesReady = task && task.ready === 'fixes'
       card.standing = fixesReady ? `fixes ready ${ago(task.updated)} ago` : waitingForMe ? (pull.draft ? 'draft' : respondStanding(pull)) : waitingStanding(pull)
-      if (settledByAgent && card.state === 'not-started') {
+      const queuedByHim = Boolean(mine.flow[card.id]) && mine.flow[card.id].state === 'queued'
+      if (settledByAgent && (card.state === 'not-started' || (card.state === 'queued' && !queuedByHim))) {
+        card.state = 'not-started'
         card.standing = `${shortDoing(task.agent.doing)} ${ago(task.agent.since || task.updated)} ago`
         groupOf[card.id] = isToday(task.agent.since || task.updated) ? 'Complete' : 'Waiting for Review'
       } else {
@@ -717,7 +745,7 @@ const buildState = () => {
     place(card, 'Review')
     groupOf[card.id] = reviewGroupOf(card, pull, mine.flow[card.id])
     card.reviewState = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes requested', REVIEW_REQUIRED: 'review required' }[pull.reviewDecision] || null
-    card.standing = pull.myReview && groupOf[card.id] === 'Complete' ? `you ${pull.myReview.state === 'APPROVED' ? 'approved' : pull.myReview.state === 'CHANGES_REQUESTED' ? 'requested changes' : 'commented'} ${ago(pull.myReview.at)} ago` : pull.respondedSinceReview ? `${nameOf(pull.author)} responded ${ago(pull.authorActivity)} ago` : pull.section === 're-review' ? `pushed since your review, ${ago(pull.stateSince)}` : `${pull.reason || 'waiting on you'}, ${ago(pull.stateSince)}`
+    card.standing = pull.myReview && groupOf[card.id] === 'Complete' ? `you ${pull.myReview.state === 'APPROVED' ? 'approved' : pull.myReview.state === 'CHANGES_REQUESTED' ? 'requested changes' : 'commented'} ${ago(pull.myReview.at)} ago` : authorResponded(pull) ? `${nameOf(pull.author)} responded ${ago(pull.authorActivity)} ago` : pull.section === 're-review' ? `pushed since your review, ${ago(pull.stateSince)}` : `${pull.reason || 'waiting on you'}, ${ago(pull.stateSince)}`
   }
 
   for (const task of tasks) {
@@ -804,7 +832,8 @@ const buildState = () => {
     card.state = card.state || 'not-started'
     card.block = mine.blocks[card.id] || null
     card.checkFailed = mine.checkFailed[card.id] || null
-    if (card.state === 'queued' && !card.materials.length && sources[card.id] && sources[card.id].task) card.materials = derivedMaterials(sources[card.id].task, card.id, card.url)
+    const agentStillWorking = Boolean(card.agent) && card.agent.state === 'working'
+    if (['queued', 'in-progress'].includes(card.state) && !agentStillWorking && !card.materials.length && sources[card.id] && sources[card.id].task) card.materials = derivedMaterials(sources[card.id].task, card.id, card.url)
     const ownPull = sources[card.id] && sources[card.id].pull && sources[card.id].pull.author === me
     card.waitsOnTeammate = Boolean(ownPull) && (sectionOf[card.id] === 'Ask' || (sectionOf[card.id] === 'PRs' && groupOf[card.id] === 'Waiting for Review'))
     if (!mergedToday.has(card.id) && !card.done) {
@@ -857,6 +886,13 @@ const buildState = () => {
         card.standing = `completed by you ${new Date(completed.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()}`
         card.completed = completed.at
       }
+    }
+    const reviewFlow = mine.flow[card.id]
+    if (reviewFlow && reviewFlow.state === 'in-progress' && agentFinishedSince(card, reviewFlow)) {
+      updateMine((mineData) => {
+        delete mineData.flow[card.id]
+      })
+      delete mine.flow[card.id]
     }
     if (groupOf[card.id] === 'Complete') {
       card.state = 'complete'
@@ -1011,8 +1047,8 @@ const buildState = () => {
     date,
     agentsWorking: agentsList.filter((agent) => agent.kind === 'background' && agent.status === 'busy').length,
     agents: agentsList.filter((agent) => agent.kind === 'background').map((agent) => {
-      const card = Object.values(cards).find((candidate) => candidate.agent && (candidate.agent.sessionId === agent.sessionId || candidate.agent.session === agent.name))
-      return { name: agent.name, status: agent.status === 'waiting' ? 'needs an approval' : agent.status || null, state: agent.state || null, card: card ? card.id : null, section: card ? sectionOf[card.id] || null : null }
+      const card = Object.values(cards).find((candidate) => listedAgentOf(candidate.agent) === agent)
+      return { name: agent.name, sessionId: agent.sessionId, status: agent.status === 'waiting' ? 'needs an approval' : agent.status || null, state: agent.state || null, card: card ? card.id : null, section: card ? sectionOf[card.id] || null : null }
     }),
     sections: sectionsOut,
     cards,
@@ -1040,6 +1076,7 @@ const worktreeOf = (checkout, branch) => {
 }
 const featureOf = (title) => (title || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 3).join(' ')
 const startAgent = async (id, kind, note) => {
+  await listAgents()
   const { state, sources } = buildState()
   const card = state.cards[id]
   const source = sources[id]
@@ -1050,6 +1087,10 @@ const startAgent = async (id, kind, note) => {
     const messageId = crypto.randomUUID()
     return deliveryReply(await deliver({ sessionId, text: `[note] ${note}`, cwd: source.task.worktree || path.join(home, 'Projects', source.repository), id: messageId }), messageId)
   }
+  const earlierAgent = (source.task && source.task.agent) || (source.byHand && source.byHand.agent) || null
+  const earlier = listedAgentOf(earlierAgent)
+  if (card.state === 'in-progress') return { status: 409, error: 'you are reviewing this card (In Progress), so no new agent is started on it: move it back to Queued first' }
+  if (earlier && (earlier.status === 'busy' || attachedTo(earlier))) return { status: 409, error: `this card's session ${earlier.id} is ${earlier.status === 'busy' ? 'busy' : 'open in a terminal'}, so no second agent is started beside it` }
   const pull = source.pull
   const target = pull ? pull.url : source.byHand ? source.byHand.ticket || source.byHand.title : source.task.pull || source.task.ticket || source.task.title || source.task.branch
   const prompts = { review: `/review ${target} --prepare`, address: `/address-comments ${target} --unattended`, fix: `/fix-ci ${target}`, start: `/manage ${target}` }
@@ -1063,7 +1104,15 @@ const startAgent = async (id, kind, note) => {
   const worktrees = path.join(home, 'Projects', `.${source.repository}-worktrees`)
   const headBranch = pull ? pull.head : source.task ? source.task.branch : null
   const cwd = headBranch ? worktreeOf(checkout, headBranch) : checkout
+  if (earlier) {
+    await runClaude(['stop', earlier.id], home)
+    console.log(`stopped ${earlier.sessionId} on ${id} before starting ${kind}: one agent per card`)
+  }
   const started = await startSession({ cwd, model: models[kind], name, prompt, addDirectories: [worktrees] })
+  if (source.task && earlierAgent && earlierAgent.sessionId) {
+    const fresh = readJson(taskPathOf(source.task), source.task)
+    writeJson(taskPathOf(source.task), { ...fresh, agent: { ...fresh.agent, former: [...((fresh.agent && fresh.agent.former) || []), earlierAgent.sessionId].slice(-20) } })
+  }
   if (source.byHand) {
     updateProjects((projects) => {
       projects.tasks[id].agent = { session: name, sessionId: started.sessionId, since: new Date().toISOString(), kind }
@@ -1103,13 +1152,15 @@ const startAssistant = async (reason) => {
   try {
     const list = await listAgentsSurely()
     if (!list) throw new Error('claude agents gave no listing, so it is unknown which assistants run; not starting one')
-    for (const other of list.filter((agent) => agent.name === 'assistant' && agent.kind === 'background')) {
+    const recorded = readMine().assistant
+    for (const other of list.filter((agent) => agent.kind === 'background' && (agent.name === 'assistant' || (Boolean(recorded) && agent.sessionId === recorded.sessionId)))) {
       await runClaude(['stop', other.id], notesDirectory)
       console.log(`assistant: stopped ${other.sessionId} (before starting a new one: ${reason})`)
     }
     const started = await startSession({ cwd: notesDirectory, model: 'fable', name: 'assistant', prompt: '/assistant', flags: assistantCompaction })
     updateMine((mine) => {
-      mine.assistant = { sessionId: started.sessionId, date: today(), hourly: new Date().toISOString(), started: new Date().toISOString() }
+      const former = mine.assistant && mine.assistant.sessionId ? [...(mine.assistant.former || []), mine.assistant.sessionId].slice(-20) : []
+      mine.assistant = { sessionId: started.sessionId, date: today(), hourly: new Date().toISOString(), started: new Date().toISOString(), former }
     })
     console.log(`assistant: started ${started.sessionId} (${reason})`)
     return started.sessionId
@@ -1117,9 +1168,25 @@ const startAssistant = async (reason) => {
     unlockAssistant()
   }
 }
-const assistantRunning = () => {
-  const assistant = readMine().assistant
-  return Boolean(assistant && assistant.sessionId) && agentsList.some((agent) => agent.sessionId === assistant.sessionId)
+const adoptTaskCopy = async ({ task, sessionId, shortId }) => {
+  const list = (await listAgentsSurely()) || []
+  const copy = list.find((agent) => agent.id === shortId)
+  const copySessionId = copy ? copy.sessionId : shortId
+  const fresh = readJson(taskPathOf(task), task)
+  fresh.agent = { ...fresh.agent, session: copy && copy.name ? copy.name : fresh.agent.session, sessionId: copySessionId, former: [...(fresh.agent.former || []), sessionId].slice(-20) }
+  writeJson(taskPathOf(task), fresh)
+  for (const original of list.filter((agent) => agent.sessionId === sessionId)) await runClaude(['stop', original.id], home)
+  console.log(`deliver: resuming ${sessionId} started a copy, ${task.repo}/${task.branch} now records ${copySessionId} as its agent`)
+}
+const adoptAssistantCopy = async ({ sessionId, shortId }) => {
+  const list = (await listAgentsSurely()) || []
+  const copy = list.find((agent) => agent.id === shortId)
+  const copySessionId = copy ? copy.sessionId : shortId
+  updateMine((mine) => {
+    mine.assistant = { ...mine.assistant, sessionId: copySessionId, former: [...(mine.assistant.former || []), sessionId].slice(-20) }
+  })
+  for (const original of list.filter((agent) => agent.sessionId === sessionId)) await runClaude(['stop', original.id], notesDirectory)
+  console.log(`assistant: resuming ${sessionId} started a copy, now registered as ${copySessionId}`)
 }
 const tellAssistant = (text, id) => withAssistant(async () => {
   if (!readConfig().assistant) return 'assistant off'
@@ -1142,26 +1209,63 @@ const tellAssistant = (text, id) => withAssistant(async () => {
   }
   return deliver({ sessionId: assistant.sessionId, text, cwd: notesDirectory, id })
 })
+const dryRunPresencePath = path.join(workDirectory, 'dry-run-presence.json')
+const awayReason = () => {
+  if (dryRun && fs.existsSync(dryRunPresencePath)) return readJson(dryRunPresencePath, {}).away || null
+  try {
+    const power = childProcess.execFileSync('/usr/sbin/ioreg', ['-r', '-c', 'IOPMrootDomain', '-d', '1'], { encoding: 'utf8' })
+    if (/"AppleClamshellState" = Yes/.test(power)) return 'the lid is closed'
+    const capabilities = /"System Capabilities" = (\d+)/.exec(power)
+    if (capabilities && !(Number(capabilities[1]) & 2)) return 'the display is off'
+    const input = childProcess.execFileSync('/usr/sbin/ioreg', ['-r', '-c', 'IOHIDSystem', '-d', '1'], { encoding: 'utf8' })
+    const idle = /"HIDIdleTime" = (\d+)/.exec(input)
+    if (idle && Number(idle[1]) / 1000000 >= awayMilliseconds) return 'no keyboard or trackpad input for an hour'
+    return null
+  } catch (error) {
+    console.log(`presence: could not be read, taken as present (${error.message})`)
+    return null
+  }
+}
+const awaySkipped = new Set()
+const skippedWhileAway = (what) => {
+  const reason = awayReason()
+  if (!reason) {
+    awaySkipped.delete(what)
+    return false
+  }
+  if (!awaySkipped.has(what)) console.log(`away (${reason}): ${what} skipped until he is back`)
+  awaySkipped.add(what)
+  return true
+}
+
 const tendAssistant = () => withAssistant(async () => {
   if (!readConfig().assistant) return
   const assistant = readMine().assistant
   if (!assistant || !assistant.sessionId) return
+  if (skippedWhileAway('the assistant\'s daily start and hourly wake')) return
   if (assistant.date !== today()) {
     await startAssistant(`a new day: the last one started ${assistant.date}`)
     return
   }
   const hour = new Date().getHours()
-  if (assistantRunning() && hour >= firstHour && hour <= lastHour && Date.now() - Date.parse(assistant.hourly || 0) >= hourMilliseconds) {
-    updateMine((mine) => {
-      mine.assistant.hourly = new Date().toISOString()
-    })
-    await deliver({ sessionId: assistant.sessionId, text: '[hourly]', cwd: notesDirectory })
+  if (hour < firstHour || hour > lastHour || Date.now() - Date.parse(assistant.hourly || 0) < hourMilliseconds) return
+  const list = await listAgentsSurely()
+  if (!list || assistantLockedElsewhere()) return
+  if (!list.some((agent) => agent.sessionId === assistant.sessionId)) {
+    await startAssistant(`its session ${assistant.sessionId} is not in claude agents`)
+    return
   }
+  updateMine((mine) => {
+    mine.assistant.hourly = new Date().toISOString()
+  })
+  await deliver({ sessionId: assistant.sessionId, text: '[hourly]', cwd: notesDirectory })
 })
 
+const autostartRefused = new Set()
 const autostart = async () => {
   const config = readConfig()
   if (!config.autostart) return
+  if (skippedWhileAway('autostart of agents')) return
   const { state, github } = buildState()
   const running = Object.values(readMine().autostarted).filter((entry) => agentsList.some((agent) => agent.sessionId === entry.sessionId && agent.state !== 'done')).length
   let room = (config.maxAutoAgents || 3) - running
@@ -1176,6 +1280,10 @@ const autostart = async () => {
     const key = `${id}@${pull.headSha}:${threadCount}`
     if (readMine().autostarted[key]) continue
     const result = await startAgent(id, pull.checks === 'fail' || pull.conflict ? 'fix' : 'address', '')
+    if (result.status !== 200 && !autostartRefused.has(key)) {
+      autostartRefused.add(key)
+      console.log(`autostart: no agent started on ${id}: ${result.error}`)
+    }
     if (result.status !== 200) continue
     updateMine((mine) => {
       mine.autostarted[key] = { sessionId: result.sessionId, at: new Date().toISOString() }
@@ -1318,6 +1426,7 @@ const refresh = () => {
 const agentWorking = () => agentsList.some((agent) => agent.kind === 'background' && agent.status === 'busy')
 const syncTick = () => {
   if (Date.now() < pausedUntil) return
+  if (skippedWhileAway('the timed GitHub sync')) return
   const watchedNow = Date.now() - lastPolled < watchedMilliseconds || agentWorking()
   if (!watchedNow && Date.now() - lastRefreshStarted < idleRefreshMilliseconds - 30 * 1000) return
   refresh()
@@ -1466,8 +1575,8 @@ const handlers = {
       mine.flow[id] = { state: 'in-progress', at: new Date().toISOString() }
       delete mine.blocks[id]
     })
-    const live = Boolean(card.agent) && ['working', 'blocked', 'ready', 'reviewing'].includes(card.agent.state)
-    if (!live) return { status: 200, tabGroup: card.tabGroup, urls, opened: opened.how }
+    const reachable = Boolean(card.agent) && ['working', 'blocked', 'ready', 'reviewing', 'done', 'stopped'].includes(card.agent.state)
+    if (!reachable) return { status: 200, tabGroup: card.tabGroup, urls, opened: opened.how }
     try {
       const task = sources[id] && sources[id].task
       const taskDirectory = task ? path.dirname(taskPathOf(task)) : '<task directory>'
@@ -1476,14 +1585,15 @@ const handlers = {
         `Opened in Safari tab group "${card.tabGroup}": ${urls.join(' ')}`,
         'He is reviewing now. In this turn:',
         '1. task-set.cjs --state reviewing --doing "reviewing in difit".',
-        "2. Start what is not up: the app for this branch and every difit server this review runs (the difit skill's Start).",
+        "2. Start what is not up, difit first since his difit tab is already open and waiting on it: every difit server this review runs (the difit skill's Start), each on the port its difit material already names when nothing listens there (--port <port>), otherwise on a free one, then the app for this branch.",
         '3. Update summary.html\'s steps: "Run the app" done with its urls, "Your review" in progress.',
-        `4. Record each new url with --material, and open only the new tabs into the group "${card.tabGroup}", never the whole set again.`,
+        `4. A difit server that came up on another port: record its wrapper url again with --material under the same label, which replaces the old entry (never a second difit entry), and open no tab for it: the wrapper tab he has finds the new port from the card by itself. Record any other new url with --material, and open only those new tabs into the group "${card.tabGroup}", never the whole set again.`,
         `5. Arm the difit comment monitor: Monitor with timeout_ms 1800000 and command node ~/.claude/scripts/difit-comments-watch.cjs '${taskDirectory}'. Re-arm it on expiry while the state is reviewing; stop it when the review closes.`,
         '6. On each comment it reports, reply in that difit thread at once with one line on what you will do ("Making the change in a new commit", "Pushing <sha> and posting the hash on <reviewer>\'s thread", "Answering below"), act on it by ~/.claude/skills/review/push-and-post.md\'s markers, then reply again with the result (the commit hash, what was posted, or the answer). No comment of his is left without a reply. There is no send comments button any more.'
       ].join('\n'))
       return { status: 200, tabGroup: card.tabGroup, urls, opened: opened.how, delivery: told.delivery || null, ...(told.error ? { agentError: told.error } : {}) }
     } catch (error) {
+      console.log(`review of ${id}: ${error.message}`)
       return { status: 200, tabGroup: card.tabGroup, urls, opened: opened.how, agentError: error.message }
     }
   },
@@ -1505,11 +1615,12 @@ const handlers = {
         'He moved this card back to Queued: he is not reviewing it now. In this turn:',
         '1. Stop the difit comment monitor (TaskStop).',
         "2. Save every difit server's threads as the difit skill's Keeping threads alive says, then stop those servers and the app (august-app stop --worktree=<worktree>), so the next review press restores them.",
-        '3. task-set.cjs --state ready --doing "paused, review again to resume". Leave the materials as they are, so his review press still opens them.',
+        '3. task-set.cjs --state ready --doing "paused, review again to resume". Leave the materials as they are, the difit ones with their ports too: his review press opens them at once, and the difit tab waits for the server and follows it to whatever port it comes back on.',
         'His next review press arrives as [reviewing] and starts everything again.'
       ].join('\n'))
       return { status: 200, moved: 'queued', delivery: told.delivery || null, ...(told.error ? { agentError: told.error } : {}) }
     } catch (error) {
+      console.log(`requeue of ${id}: ${error.message}`)
       return { status: 200, moved: 'queued', agentError: error.message }
     }
   },
@@ -1725,7 +1836,7 @@ const handlers = {
     refresh()
     return { status: 200 }
   },
-  '/api/terminal': async ({ id, session, assistant }) => {
+  '/api/terminal': async ({ id, session, sessionId, assistant }) => {
     if (assistant || id === assistantTaskId) {
       const recorded = readMine().assistant
       if (!recorded || !recorded.sessionId) return { status: 409, error: 'no assistant session is recorded' }
@@ -1735,10 +1846,10 @@ const handlers = {
       openTerminal(notesDirectory, command, 'assistant')
       return { status: 200, command }
     }
-    if (session) {
+    if (session || sessionId) {
       await listAgents()
-      const named = agentsList.find((agent) => agent.kind === 'background' && agent.name === session)
-      if (!named) return { status: 409, error: `no session named ${session}` }
+      const named = agentsList.find((agent) => agent.kind === 'background' && (sessionId ? agent.sessionId === sessionId : agent.name === session))
+      if (!named) return { status: 409, error: `no session ${sessionId || `named ${session}`}` }
       const attach = `claude attach ${named.id || named.sessionId}`
       openTerminal(named.cwd, attach, named.name)
       return { status: 200, command: attach }
@@ -1796,6 +1907,16 @@ const sendFile = (request, response, file) => {
   }
   response.writeHead(200, { 'content-type': type, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': 'no-store' })
   fs.createReadStream(file).pipe(response)
+}
+
+const taskPageKind = (file) => path.basename(file) === 'summary.html' ? 'context' : path.extname(file) === '.html' && path.basename(path.dirname(file)) === 'proof' ? 'proof' : null
+const sendTaskPage = (response, file, kind) => {
+  const html = fs.readFileSync(file, 'utf8')
+  const title = (html.match(/<title>\s*([^<]*)/i) || [])[1]
+  const titled = title === undefined || title.startsWith(`(${kind})`) ? html : html.replace(/<title>\s*/i, `<title>(${kind}) `)
+  const icon = `<link rel="icon" href="/icons/${kind}.svg" type="image/svg+xml">`
+  const page = /<link[^>]+rel=["']?(shortcut )?icon/i.test(titled) ? titled : /<\/head>/i.test(titled) ? titled.replace(/<\/head>/i, `${icon}\n</head>`) : `${icon}\n${titled}`
+  response.writeHead(200, { 'content-type': contentTypes['.html'], 'content-length': Buffer.byteLength(page), 'cache-control': 'no-store' }).end(page)
 }
 
 const insideOf = (directory, relative) => {
@@ -1857,7 +1978,8 @@ const server = http.createServer(async (request, response) => {
         response.writeHead(404).end('not found')
         return
       }
-      sendFile(request, response, file)
+      if (taskPageKind(file)) sendTaskPage(response, file, taskPageKind(file))
+      else sendFile(request, response, file)
       return
     }
     const file = insideOf(pageDirectory, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1)))
