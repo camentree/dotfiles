@@ -437,7 +437,8 @@ const pullCard = (pull, task) => ({
   stackOrder: pull.stack ? `${pull.stack.position}/${pull.stack.size}` : null,
   agent: agentOf(task),
   ...taskFields(task, `${pull.repository}#${pull.number}`, pull.url),
-  project: (task && task.project) || null
+  project: (task && task.project) || null,
+  task: task ? `${task.repo}/${task.branch}` : null
 })
 const taskCard = (task) => ({
   ...blankCard,
@@ -1910,14 +1911,15 @@ const handlers = {
       return { status: 200, command: attach }
     }
     const { state, sources } = buildState()
-    const source = sources[id]
+    const cardId = state.cards[id] ? id : (Object.values(state.cards).find((card) => card.task === id) || { id }).id
+    const source = sources[cardId]
     const agent = source && ((source.task && source.task.agent) || (source.byHand && source.byHand.agent))
     await listAgents()
     const listed = listedAgentOf(agent)
     if (!listed && !(agent && agent.sessionId)) return { status: 409, error: 'no agent session on this card' }
     const directory = (source.task && source.task.worktree) || (listed && listed.cwd) || path.join(home, 'Projects', source.repository)
     const command = listed ? `claude attach ${listed.id || listed.sessionId}` : `claude --resume ${agent.sessionId}`
-    openTerminal(directory, command, (listed && listed.name) || agent.session || state.cards[id].title)
+    openTerminal(directory, command, (listed && listed.name) || agent.session || state.cards[cardId].title)
     return { status: 200, command }
   },
   '/api/refresh': async () => {
