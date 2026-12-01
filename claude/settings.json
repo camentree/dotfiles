@@ -17,7 +17,8 @@
       "Bash(curl -s -X POST http://localhost:*)",
       "Bash(curl -N -s http://localhost:*)",
       "Bash(gh api -X POST repos/*/pulls/*/reviews --input *)",
-      "Bash(gh api -X POST repos/*/pulls/*/comments/*/replies -f body=*)"
+      "Bash(gh api -X POST repos/*/pulls/*/comments/*/replies -f body=*)",
+      "Bash(gh pr edit:*)"
     ],
     "deny": [
       "Bash(rm -rf /)",

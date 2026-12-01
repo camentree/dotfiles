@@ -17,7 +17,7 @@ On this machine this skill wins over the frontend's checked-in `run-august-front
 
 The apps start through `bin-local/dev`, never by hand. It runs the backend and the frontend of the worktree it is called from, always both: the backend staged in the background (log `backend/loquat/logs/dev-backend.log`), then vite in the foreground, and ending it stops both. Each branch gets ports and a database of its own, named from the branch, so two tasks never share state.
 
-From a session, start them with `bash ~/Projects/dotfiles/claude/scripts/august-app start --worktree=<worktree>` as a background shell, so they end with the session (a subagent's background shell ends at its handback, so a subagent told to leave the app up must say it stopped), then `august-app wait` with the same options in the foreground. It runs `bin-local/dev` with the connection check, `AWS_PROFILE` and the system yarn, and prints the URLs, the user a fresh tab signs in as, a bearer token, and the stop command; `status` prints them again, `--user=<email>` for another user, and `--api`, `--dev`, `--tunnel` and `--lan` go through to `bin-local/dev`. Without `--worktree` it is the worktree you are in.
+From a session, start them with `bash ~/Projects/dotfiles/claude/scripts/august-app start --worktree=<worktree>` as a background shell, so they end with the session (a subagent's background shell ends at its handback; a subagent told to leave the app up starts it detached instead, `nohup bash <august-app> start --worktree=<worktree> > <log> 2>&1 < /dev/null & disown`, which survives as a child of pid 1), then `august-app wait` with the same options in the foreground. It runs `bin-local/dev` with the connection check, `AWS_PROFILE` and the system yarn, and prints the URLs, the user a fresh tab signs in as, a bearer token, and the stop command; `status` prints them again, `--user=<email>` for another user, and `--api`, `--dev`, `--tunnel` and `--lan` go through to `bin-local/dev`. Without `--worktree` it is the worktree you are in.
 
 | App | From | Command | Ready when |
 | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ Experimental-Tools' own CLAUDE.local.md "Local Development" has its detail.
 
 - A community's pages live under `/orgs/<orgId>/facilities/<facilityId>/`, and a person's under that at `/residents/<id>/` or `/prospects/<id>/`.
 - Vite compiles each route on first load, so a first visit to a page can take longer than ten seconds. Allow thirty.
-- A list is ready when `table tbody tr` has a first row. A sortable column sorts by the `button` inside its `columnheader`.
+- A list is ready when `table tbody tr a` has a first match: the loading skeleton is `tbody tr` rows too, so waiting on a bare row screenshots grey bars. A sortable column sorts by the `button` inside its `columnheader`.
 - A dropdown opens from the button that follows its combobox (`xpath=following-sibling::button[1]`): click it, type to filter, click the `option`.
 - A dialog's fields are found inside the dialog, by role and name. In a long dialog the sticky footer covers fields near the bottom, so click the element, not a coordinate.
 - Every served page carries a chip in the bottom right corner naming the branch and the signed-in user's roles. A recording showing the wrong chip is of the wrong stack.

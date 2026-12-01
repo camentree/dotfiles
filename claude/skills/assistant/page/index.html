@@ -413,6 +413,7 @@
   .agent-line.with-unticked .status { min-width: 0; }
   .agent-line .separator { color: var(--faint); }
   .agent-line .unticked-note { flex-shrink: 0; white-space: nowrap; color: var(--failure); font-weight: 600; }
+  .agent-line .needs-note { flex-shrink: 0; white-space: nowrap; color: var(--text); font-weight: 600; }
   .strip.block-strip input { flex: 1; }
   nav.sub.project-tabs { margin: 0 0 12px; }
   nav.sub.project-tabs button { font-size: 13px; padding: 2px 10px; }
@@ -445,9 +446,9 @@
   .chat-head .agent-link.ok { color: var(--accent); }
   .chat-head .agent-link svg { width: 16px; height: 16px; flex-shrink: 0; }
   .chat-head .agent-link i { font-style: normal; }
-  .chat-list { flex: 1; overflow-y: auto; padding: 6px 12px 10px; display: flex; flex-direction: column; }
+  .chat-list { flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 6px 12px 10px; display: flex; flex-direction: column; }
   .chat-list > :first-child { margin-top: auto; }
-  .chat-popup .bubble { max-width: 82%; padding: 7px 12px; font-size: 14px; line-height: 1.4; background: var(--field); margin: 3px 0; }
+  .chat-popup .bubble { max-width: 82%; overflow-wrap: anywhere; padding: 7px 12px; font-size: 14px; line-height: 1.4; background: var(--field); margin: 3px 0; }
   .chat-popup .bubble.me { background: var(--accent); }
   .chat-said { align-self: flex-end; display: flex; align-items: center; gap: 6px; margin: 1px 4px 4px; font-size: 11px; color: var(--accent); }
   .chat-said.seen { color: var(--muted); }
@@ -465,7 +466,7 @@
   .draft-image img { display: block; height: 56px; max-width: 120px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
   .draft-image button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); font-size: 12px; line-height: 14px; padding: 0; }
   .chat-images { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
-  .chat-images img { max-width: 220px; max-height: 160px; border-radius: 8px; cursor: zoom-in; display: block; }
+  .chat-images img { max-width: min(220px, 100%); max-height: 160px; border-radius: 8px; cursor: zoom-in; display: block; }
   .draft-chip, .ref-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--text); font-size: 12px; }
   .draft-chip svg, .ref-chip svg { width: 12px; height: 12px; flex-shrink: 0; color: var(--muted); }
   .draft-chip span, .ref-chip { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -475,7 +476,7 @@
   .bubble.me .ref-chip { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.35); color: inherit; }
   .bubble.me .ref-chip svg { color: inherit; }
   .chat-compose { display: flex; gap: 8px; align-items: flex-end; padding: 8px 10px 10px; border-top: 1px solid var(--line); }
-  .chat-compose textarea { min-height: 36px; max-height: 120px; padding: 7px 14px; border-radius: 18px; line-height: 1.45; }
+  .chat-compose textarea { min-width: 0; overflow-x: hidden; overscroll-behavior: contain; min-height: 36px; max-height: 120px; padding: 7px 14px; border-radius: 18px; line-height: 1.45; }
   .chat-compose textarea:focus { outline: none; box-shadow: inset 0 0 0 1px var(--accent); }
   .chat-compose button { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 17px; flex-shrink: 0; }
   .chat-compose button:hover { filter: brightness(1.12); }
@@ -534,9 +535,9 @@
     <h3>Status: five sections in the order to work them, then Start</h3>
     <dl>
       <dt>1 Questions</dt><dd>An agent, or the assistant itself, asked you a question, or an agent stopped. It does nothing more until you answer. The Status tab carries a red dot while a question here has no answer. Each question has an "agent" button that opens that agent's session in Ghostty.</dd>
-      <dt>2 Merge</dt><dd>Every pull request of yours that GitHub calls approved and where nothing is left for you but the merge, whatever its agent is doing. Ready: mergeable now, the only place merge is enabled. Blocked: waiting on something that is not yours to fix now, with the reason as the card's last line (checks running, waits for #84, do not merge label). A frontend pull request waits for its backend half; the backend half does not wait for it. Then Complete: merged today. In merge order. One approval short of GitHub's decision is not here; it shows "1 approval" where it is. The page never merges by itself.</dd>
+      <dt>2 Merge</dt><dd>Every pull request of yours that GitHub calls approved, whatever its agent is doing. Ready: mergeable now, "needs you: merge" (you merge on GitHub; the page has no merge button). Blocked: something holds the merge, with the reason as the card's last line (checks failing or running, a thread to answer, waits for #84, do not merge label); its copy under PRs is in Waiting for Me only when one of those is yours, such as a thread to answer. A frontend pull request waits for its backend half; the backend half does not wait for it. Then Complete: merged today. In merge order. One approval short of GitHub's decision is not here; it shows "1 approval" where it is. The page never merges by itself.</dd>
       <dt>3 Review</dt><dd>A teammate's pull request that asks for you by name or for the move-ins team (drafts wait until they are ready for review), one you reviewed, or one an agent is preparing for you. Other teams' requests are left out.</dd>
-      <dt>4 PRs</dt><dd>Every open pull request of yours, drafts included. The ones you are reviewing sit on top with no heading, then Queued (prepared for you), Waiting for Me (drafts, open threads, requested changes), Waiting for Review, Blocked and Complete. Failing checks alone never put one in front of you: they show only as a reason on an approved pull request in Merge → Blocked.</dd>
+      <dt>4 PRs</dt><dd>Every open pull request of yours, drafts included. The ones you are reviewing sit on top with no heading, then Queued (prepared for you, or queued by you), Waiting for Me (drafts, open threads, requested changes, while no agent is working on them), Waiting for Review (nothing for you: it waits on a reviewer or is in an agent's hands), Blocked and Complete. Failing checks alone never put one in front of you: they show only as a reason on an approved pull request in Merge → Blocked. A card sits in Questions, Merge's ready group, Queued, Waiting for Me or Ask only when the page can name what you are to do, and its status line starts with it: "needs you: reply to Jesse's 1 thread".</dd>
       <dt>5 Ask</dt><dd>Your pull requests to ask someone to review now: in each stack the earliest one no teammate has reviewed, plus more in a deep stack so no more than three unreviewed ones wait un-asked. Tick it once you asked.</dd>
       <dt>6 Start</dt><dd>Tasks nobody has started (no agent, no pull request), grouped by project in the Projects tab's order, each in its project's own order, with its size, the project's due date in the heading, and its start button. The first five of a longer project show, with "and N more" for the rest. Its number is how many there are; nothing here needs you, so it never adds a red dot. Snoozed and dismissed tasks stay out. Dragging here reorders the project, as on the Projects tab.</dd>
     </dl>
@@ -559,14 +560,13 @@
     <p>After a press, a line on the card says what is happening: first that it is going through, then what the server did with it, then a tick once the page has seen it actually happen (the agent is working, the review is open, the pull request merged). If it was delivered but the agent has not reported anything yet, the line says so quietly in grey; if the server gave no answer at all (or none within 30 seconds), it says "no answer from the server, checking…", never presses again for you, and keeps checking whether it happened anyway, and only says so in red when nothing showed up; red means it was refused, failed to deliver, or the agent stopped, and stays until you clear it or what it complained about comes true after all, when it turns into the tick by itself.</p>
     <dl>
       <dt>answer</dt><dd>On a card whose agent asked you something: opens the question with its options and a box for your words. Open by default in Questions.</dd>
-      <dt>The row</dt><dd>Every card has queue, review, block, to queue, dismiss (a Merge card has merge first). A button that cannot act yet is dashed, and its tooltip says why. The robot at the card's top right opens its Claude session in Ghostty.</dd>
+      <dt>The row</dt><dd>Every card has queue, review, block, to queue, dismiss. There is no merge button: you merge on GitHub, and a card ready to merge says "needs you: merge". A button that cannot act yet is dashed, and its tooltip says why. The robot at the card's top right opens its Claude session in Ghostty.</dd>
       <dt>queue</dt><dd>Starts an agent that prepares what you need to review (addresses comments, fixes CI, or puts the review together); it shows "preparing" and lands in Queued when ready. Off once something is prepared.</dd>
       <dt>to queue</dt><dd>Moves a card you are reviewing, or a blocked one, back to Queued. No agent is started.</dd>
       <dt>block</dt><dd>Type in a line what it is blocked on: it moves to Blocked, the reason goes in its comments and to the assistant, which unblocks it when the reason no longer holds.</dd>
       <dt>Tick</dt><dd>Done: the card stays ticked while the assistant checks. Done for real, it moves to Complete; not done, it comes back unticked with a red border and the reason.</dd>
       <dt>Pencil and speech bubble</dt><dd>Small icons at the card's top right, beside the arrow. The pencil (with the count once the card has comments) is comment: a private reminder to yourself, never sent to any agent or posted anywhere. Both icons show when you hover the card; the pencil always shows, with a count, once the card has comments. Clicking it opens a dropdown: a box to add one (Enter saves, Shift+Enter starts a new line), then your comments newest first with when you wrote them, edit and remove. An outside click, Escape or a second click closes it. It stays with the card wherever it goes until you remove it, and the pencil's tooltip shows the newest, also on a ticked card. It never moves a card or changes a tick. The speech bubble is message: it opens the chat with this card attached as a chip above the field (press it on more cards to attach several). Type what you want ("complete this") and send; the message carries the card, and the chip in the sent bubble jumps to it. Both stay on a ticked card.</dd>
       <dt>review</dt><dd>Opens every page prepared for the review in one Safari tab group and moves it to In Progress (the Now tab). On in every Queued card: one with nothing recorded to open asks its agent to open what it prepared instead. Send comments is on the bar above difit.</dd>
-      <dt>merge</dt><dd>Merges and deletes the branch. Asks once more first.</dd>
       <dt>dismiss</dt><dd>Hides the card for good. Hidden cards are listed under the section to restore.</dd>
       <dt>start</dt><dd>Starts an agent on a task you added by hand.</dd>
     </dl>
@@ -584,7 +584,7 @@
       <dt>Now</dt><dd>Only what you are reviewing right now: every card you pressed review on and have not queued, blocked or finished.</dd>
       <dt>Projects</dt><dd>Each project's progress and due date. Open one for its cards, and add a task by hand at the bottom. Each project has its own row of tabs, with counts (faint when empty): All, Not Started (a task with no agent and no pull request), then the Status sections. All shows every card with a pill saying where it stands; click the pill to go to the card on Status. The page remembers the tab you chose per project. Drag to reorder in any tab: in a tab that shows only some cards, the dragged card lands right after the card now above it (or right before the one below, at the top) in the project's one order.</dd>
       <dt>PRs</dt><dd>Every open pull request in one list: yours, and the ones waiting on others, with stack position and age (red after 4 days).</dd>
-      <dt>+ at the bottom right</dt><dd>The Log: a chat with the assistant, a background session that posts what changed when it starts and every hour, and acts on what you write: says where something stands, adds a task, passes an instruction to an agent, starts work. It never merges, pushes or posts under your name. The robot icon in its header opens the assistant's own session in Ghostty (on the machine running this page), with a ✓ beside it once opened or a red "retry" when it was not. It opens from any tab, with a red dot when the assistant wrote since you last looked. Enter sends, Shift+Enter starts a new line. Under your message it says sending, then delivered, then ✓ once it is in the Log, and dots show until the assistant writes back, for up to two minutes.</dd>
+      <dt>+ at the bottom right</dt><dd>The Log: a chat with the assistant, a background session that posts what changed when it starts and every hour, and acts on what you write: says where something stands, adds a task, passes an instruction to an agent, starts work. It never merges, pushes or posts under your name. The robot icon in its header opens the assistant's own session in Ghostty (on the machine running this page), with a ✓ beside it once opened or a red "retry" when it was not. It opens from any tab, with a red dot when the assistant wrote since you last looked. Enter sends, Shift+Enter starts a new line, Cmd+Enter sends and closes the chat (with nothing typed it only closes). The + key opens it from anywhere on the page outside a text box. Scrolling over the chat never scrolls the page behind it. Under your message it says sending, then delivered, then ✓ once it is in the Log, and dots show until the assistant writes back, for up to two minutes.</dd>
     </dl>
 
     <h3>Reviewing</h3>
@@ -593,6 +593,15 @@
   </div>
 </div>
 
+<script>
+  const showPageError = (error) => {
+    const box = document.getElementById('page-error') || document.body.insertAdjacentElement('afterbegin', Object.assign(document.createElement('pre'), { id: 'page-error' }))
+    box.style.cssText = 'margin: 16px; padding: 12px 14px; border: 1px solid #c4372a; border-radius: 8px; background: #fff4f2; color: #c4372a; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap;'
+    box.textContent = `The work page could not draw: ${error && error.message ? error.message : String(error)}\n\n${error && error.stack ? error.stack : ''}\n\nIf a reload does not help, http://localhost:4990/reset clears what this browser saved for the page.`
+  }
+  window.addEventListener('error', (event) => { if (!document.getElementById('view') || !document.getElementById('view').childElementCount) showPageError(event.error || event.message) })
+  window.addEventListener('unhandledrejection', (event) => { if (!document.getElementById('view') || !document.getElementById('view').childElementCount) showPageError(event.reason) })
+</script>
 <script src="buttons.js"></script>
 <script>
   const robot = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.5" y="5" width="11" height="8" rx="2"/><path d="M8 5V2.5M6 9v1M10 9v1"/></svg>'
@@ -603,7 +612,7 @@
   const flowHelp = { 'not-started': 'Nothing is prepared for you yet: queue has an agent prepare it', preparing: 'An agent is putting the review together; it lands in Queued when ready', queued: 'Prepared for your review: press review', 'in-progress': 'You are reviewing it now', blocked: 'Blocked: the reason is on the card', complete: 'Done' }
   const flowWords = { 'not-started': 'not started', preparing: 'preparing', queued: 'queued', 'in-progress': 'in progress', blocked: 'blocked', complete: 'complete' }
   const pencilIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></svg>'
-  const buttonOrder = ['answer', 'merge', 'queue', 'review', 'block', 'requeue', 'dismiss']
+  const buttonOrder = ['answer', 'queue', 'review', 'block', 'requeue', 'dismiss']
   const bubbleIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h7a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H7.5l-3 2.5V11a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2z"/></svg>'
   const renamedSections = { Answer: 'Questions', Respond: 'PRs', Address: 'PRs', Solicit: 'Ask' }
   const assistantCard = 'notes/assistant'
@@ -627,22 +636,29 @@
 
   let state = null
   let stateText = ''
+  let pageVersion = null
+  let reloadWanted = false
   let tab = 'Status'
   let section = 'Questions'
   const pendingKey = 'work-page-pending'
   let pending = {}
   const ui = { open: {}, fields: {}, panel: {}, proofIndex: {}, confirm: {}, commentAt: {}, opened: {} }
   const chat = { open: false, sent: null, html: '', cards: [], images: [] }
+  const storedObject = (key) => {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '{}')
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+    } catch (error) {
+      return {}
+    }
+  }
   const groupsKey = 'work-page-groups'
-  let groupsOpen = {}
-  try { groupsOpen = JSON.parse(localStorage.getItem(groupsKey) || '{}') } catch (error) {}
-  groupsOpen = Object.fromEntries(Object.entries(groupsOpen).map(([key, open]) => {
+  const groupsOpen = Object.fromEntries(Object.entries(storedObject(groupsKey)).filter(([, open]) => typeof open === 'boolean').map(([key, open]) => {
     const [name, ...rest] = key.split(':')
     return [[renamedSections[name] || name, ...rest].join(':').replace(/:Waiting for me$/, ':Waiting for Me'), open]
   }))
   const projectTabsKey = 'work-page-project-tabs'
-  let projectTabs = {}
-  try { projectTabs = JSON.parse(localStorage.getItem(projectTabsKey) || '{}') } catch (error) {}
+  const projectTabs = Object.fromEntries(Object.entries(storedObject(projectTabsKey)).filter(([, chosen]) => typeof chosen === 'string'))
   let chatSeen = null
 
   const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character])
@@ -702,11 +718,9 @@
   }
 
   const loadPlace = () => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}')
-      if (tabs.includes(saved.tab)) tab = saved.tab
-      if (saved.section) section = saved.section
-    } catch (error) {}
+    const saved = storedObject(storageKey)
+    if (tabs.includes(saved.tab)) tab = saved.tab
+    if (typeof saved.section === 'string' && saved.section) section = saved.section
     const hash = new URLSearchParams(location.hash.slice(1))
     if (tabs.includes(hash.get('tab'))) tab = hash.get('tab')
     if (hash.get('section')) section = hash.get('section')
@@ -810,8 +824,11 @@
     const prefix = new RegExp(`^${label}(\\s*[:·—-]\\s*|\\s+)`, 'i')
     return { label, doing: starting ? 'starting' : label ? doing.replace(prefix, '') : doing }
   }
+  const needsNote = (item) => item.needs ? `<span class="needs-note" title="What this card needs from you. A card is in Questions, Merge's ready group, Queued, Waiting for Me or Ask only when the page can name it">needs you: ${pullRefs(item.needs, item.id)}</span>` : ''
   const agentStatus = (item) => {
-    if (!item.agent && !asking(item)) return item.standing ? `<p class="agent-line"><span class="status standing" title="${escape(item.standing)}"><span>${pullRefs(item.standing, item.id)}</span></span></p>` : ''
+    const needs = needsNote(item)
+    const needsFirst = needs ? `${needs}<span class="separator">·</span>` : ''
+    if (!item.agent && !asking(item)) return item.standing || needs ? `<p class="agent-line${needs ? ' with-unticked' : ''}">${item.standing ? `${needsFirst}<span class="status standing" title="${escape(item.standing)}"><span>${pullRefs(item.standing, item.id)}</span></span>` : needs}</p>` : ''
     const activity = item.agent ? agentActivity(item.agent) : { label: '', doing: '' }
     const word = item.agent && item.agent.state === 'working' && !asking(item) && activity.label ? activity.label : agentWord(item)
     const full = activity.doing
@@ -823,7 +840,7 @@
     const alarm = word === 'stopped' || word === 'needs approval' || word === 'waiting for you'
     const finished = word.startsWith('finished')
     const unticked = item.unticked ? `<span class="separator">·</span><span class="unticked-note" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</span>` : ''
-    return `<p class="agent-line${unticked ? ' with-unticked' : ''}"><span class="status${alarm ? ' stopped' : ''}${finished ? ' finished' : ''}" title="${escape(finished ? `${title}. Nothing is running on this card now` : title)}">${robot}<span>${pullRefs(text, item.id)}</span></span>${unticked}</p>`
+    return `<p class="agent-line${unticked || needs ? ' with-unticked' : ''}">${needsFirst}<span class="status${alarm ? ' stopped' : ''}${finished ? ' finished' : ''}" title="${escape(finished ? `${title}. Nothing is running on this card now` : title)}">${robot}<span>${pullRefs(text, item.id)}</span></span>${unticked}</p>`
   }
 
   const cardButtons = (item, place) => {
@@ -833,7 +850,7 @@
     const busy = waitingOn(item.id)
     return `<div class="buttons">${drawn.map((name) => {
       const off = name === 'answer' ? '' : buttonOff(name, item, sectionName)
-      const label = name === 'merge' && ui.confirm[item.id] ? `merge #${item.id.split('#')[1]}?` : (buttonLabels[name] || name)
+      const label = buttonLabels[name] || name
       const part = name === 'block' || name === 'answer' ? name : null
       const behaviour = off || busy ? 'aria-disabled="true"' : part ? `data-toggle="${part}"` : `data-action="${name}"`
       const classes = `small${off ? ' off' : ''}${busy && !off ? ' busy' : ''}${part && !off && isOpen(part, place, item.id, part === 'answer' && place === 'Questions') ? ' open' : ''}`
@@ -961,7 +978,7 @@
         </div>
         ${facts(item)}
         ${cardButtons(item, place)}
-        ${pending[item.id] && pending[item.id].kind !== 'answer' ? pressLine(item.id) : item.unticked && !item.agent ? `<p class="pressed bad unticked" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</p>` : agentStatus(item)}
+        ${pending[item.id] && pending[item.id].kind !== 'answer' ? pressLine(item.id) : item.unticked && !item.agent && !item.needs ? `<p class="pressed bad unticked" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</p>` : item.unticked && !item.agent ? `<p class="agent-line with-unticked">${needsNote(item)}<span class="separator">·</span><span class="unticked-note" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</span></p>` : agentStatus(item)}
         ${item.checkFailed ? `<p class="check-failed-why" title="The assistant checked your tick ${escape(clockOf(new Date(item.checkFailed.at)))}">Not done: ${pullRefs(item.checkFailed.reason, item.id)}</p>` : ''}
         ${blockedLine(blockers)}
       </div>
@@ -1210,6 +1227,14 @@
   }
 
   const render = () => {
+    try {
+      drawPage()
+      if (document.getElementById('page-error')) document.getElementById('page-error').remove()
+    } catch (error) {
+      showPageError(error)
+    }
+  }
+  const drawPage = () => {
     if (!state) return
     settlePending()
     document.getElementById('date').textContent = new Date(`${state.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
@@ -1314,8 +1339,11 @@
       return
     }
     if (text === stateText && !force) return
+    const fresh = JSON.parse(text)
+    if (fresh.pageVersion && pageVersion && fresh.pageVersion !== pageVersion) reloadWanted = true
+    pageVersion = pageVersion || fresh.pageVersion
     if (!force && state && (fieldFocused() || videoPlaying())) return
-    state = JSON.parse(text)
+    state = fresh
     stateText = text
     redrawKeepingFocus()
   }
@@ -1595,6 +1623,18 @@
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
     event.preventDefault()
     sendChat()
+    if (event.metaKey && !chatField.value) showChat(false)
+  })
+  chatPopup.addEventListener('wheel', (event) => {
+    if (!event.target.closest('.chat-list, textarea') || Math.abs(event.deltaX) > Math.abs(event.deltaY)) event.preventDefault()
+  }, { passive: false })
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== '+' || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
+    const target = event.target
+    if (target.isContentEditable || target.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select')) return
+    event.preventDefault()
+    if (chat.open) chatField.focus()
+    else showChat(true)
   })
   chatField.addEventListener('input', () => {
     chatField.style.height = 'auto'
@@ -1768,10 +1808,6 @@
     if (!link) return
     event.stopPropagation()
     pullTip.hidden = true
-    if (event.metaKey || event.ctrlKey || !sectionOf(link.dataset.pr)) return
-    event.preventDefault()
-    if (chat.open) showChat(false)
-    revealCard(link.dataset.pr)
   }, true)
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-open-agent]')
@@ -1886,16 +1922,6 @@
     if (action === 'enlarge') { enlarge(cardElement); return }
     if (action === 'context') { enlarge(cardElement, Number(target.dataset.index)); return }
     if (action === 'terminal') { post('/api/terminal', { id: id }); return }
-    if (action === 'merge') {
-      if (!ui.confirm[id]) {
-        ui.confirm[id] = true
-        render()
-        return
-      }
-      delete ui.confirm[id]
-      press(id, 'merge', '/api/merge', { id: id })
-      return
-    }
     if (action === 'queue' || action === 'review' || action === 'requeue' || action === 'dismiss') { press(id, action, `/api/${action}`, { id: id }); return }
     if (action === 'block-send') { sendBlock(id, place); return }
     if (action === 'message') { messageAbout(id); return }
@@ -2069,12 +2095,23 @@
     document.getElementById('offline').hidden = true
   })
 
-  try {
-    const saved = JSON.parse(localStorage.getItem(pendingKey) || '{}')
-    Object.keys(saved).filter((id) => Date.now() - saved[id].at < 3600000).forEach((id) => { pending[id] = { ...saved[id], answered: true } })
-  } catch (error) {}
+  const savedPending = storedObject(pendingKey)
+  Object.keys(savedPending).filter((id) => {
+    const record = savedPending[id]
+    return record && typeof record === 'object' && typeof record.kind === 'string' && Number.isFinite(record.at) && Date.now() - record.at < 3600000 && ['said', 'seen', 'failed', 'title'].every((field) => record[field] == null || typeof record[field] === 'string')
+  }).forEach((id) => { pending[id] = { ...savedPending[id], answered: true } })
 
   try { chatSeen = localStorage.getItem(chatSeenKey) } catch (error) {}
+
+  const reloadWhenIdle = () => {
+    if (!reloadWanted || chat.open || chat.cards.length || chat.images.length || (chat.sent && !chat.sent.answered) || dragged || videoPlaying()) return
+    if (document.activeElement && document.activeElement.matches('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]')) return
+    if (chatField.value.trim() || [...document.querySelectorAll('input[type=text], textarea')].some((field) => field.value.trim())) return
+    if (Object.values(ui.fields).some((value) => value === true || (typeof value === 'string' && value.trim()))) return
+    if ([...document.querySelectorAll('.menu > ul, .menu > div, #comments-menu, #help, #lightbox')].some((element) => !element.hidden)) return
+    if (Object.values(pending).some((record) => !record.answered) || Object.keys(pending).some(waitingOn)) return
+    location.reload()
+  }
 
   loadPlace()
   savePlace()
@@ -2092,6 +2129,7 @@
     if (stateText === before && settlePending() && !videoPlaying()) redrawKeepingFocus()
   }, 3000)
   setInterval(renderTrackers, 60000)
+  setInterval(reloadWhenIdle, 3000)
   window.addEventListener('hashchange', () => { loadPlace(); if (state) render() })
   window.addEventListener('focus', () => fetchState(false))
   document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchState(false) })

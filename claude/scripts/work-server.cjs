@@ -26,6 +26,7 @@ const syncsPath = path.join(workDirectory, 'syncs.jsonl')
 const placementPath = path.join(workDirectory, 'placement.json')
 const departedPath = path.join(workDirectory, 'departed.json')
 const movesPath = path.join(workDirectory, 'moves.jsonl')
+const resetStoragePath = path.join(workDirectory, 'reset-storage.jsonl')
 const taskSetScript = path.join(__dirname, 'task-set.cjs')
 const workStateScript = path.join(__dirname, 'work-state.cjs')
 const nixProfile = path.join('/etc/profiles/per-user', os.userInfo().username, 'bin')
@@ -41,7 +42,7 @@ const materialKinds = ['pr', 'difit', 'context', 'proof', 'linear', 'other']
 const safariScript = path.join(__dirname, 'safari-tab-group.applescript')
 const renamedGroups = { 'Waiting for me': 'Waiting for Me' }
 const assistantTaskId = 'notes/assistant'
-const buttonOrder = ['merge', 'queue', 'review', 'block', 'requeue', 'dismiss']
+const buttonOrder = ['queue', 'review', 'block', 'requeue', 'dismiss']
 const skippedStreams = ['Reviews', 'Tooling']
 const firstHour = 8
 const lastHour = 18
@@ -472,7 +473,39 @@ const answerStanding = (card, fallback) => {
   if (card.question && !card.question.received) return `you answered ${ago(card.question.answer.at)} ago, not picked up yet`
   return `stopped ${ago(card.agent.since || fallback)} ago`
 }
-const needsAnswer = (card) => Boolean(card.question && !(card.question.answer && card.question.received)) || Boolean(card.agent && card.agent.state === 'stopped')
+const needsAnswer = (card) => Boolean(card.question && !card.question.answer) || Boolean(card.agent && card.agent.state === 'stopped')
+const answerNeed = (card) => {
+  if (card.question && !card.question.answer) return "answer the agent's question"
+  if (card.agent && card.agent.state === 'stopped') return /approval/.test(card.agent.doing || '') ? 'give the agent the approval it waits for in its terminal' : 'open the agent, it stopped before finishing'
+  return null
+}
+const inAgentHands = (card) => Boolean(card.agent) && (card.agent.state === 'working' || (card.agent.state === 'blocked' && Boolean(card.question && card.question.answer)))
+const queuedNeed = (card, task, pull, flow) => {
+  const teammate = pull && pull.author !== me ? `${nameOf(pull.author)}'s pull request` : null
+  const prepared = Boolean(task && task.ready) || (Boolean(card.agent && ['ready', 'reviewing'].includes(card.agent.state)) && card.materials.length > 0)
+  const fixes = card.materials.filter((material) => material.kind === 'difit').length
+  if (prepared && teammate) return `review ${teammate} (prepared)`
+  if (task && task.ready === 'fixes') return fixes === 1 ? 'look at 1 fix before it is pushed' : fixes ? `look at ${fixes} fixes before they are pushed` : 'look at the fixes before they are pushed'
+  if (task && task.ready === 'work') return 'look at the built work before its pull request is opened'
+  if (task && task.ready === 'review') return "read the agent's review of your pull request"
+  if (flow && flow.state === 'queued') return teammate ? `review ${teammate}, you queued it` : 'review it, you queued it'
+  if (prepared) return card.agent.state === 'reviewing' ? 'finish the review you have open in difit' : 'look at what the agent prepared'
+  return null
+}
+const threadsNeed = (pull) => {
+  const from = [...pull.threads.people.filter((login) => login !== me).map(nameOf), ...(pull.threads.bot ? [botReviewer(pull) === 'greptile' ? 'greptile' : 'the bot'] : [])]
+  const count = pull.threads.person + pull.threads.bot
+  if (from.length === 1) return `reply to ${from[0]}'s ${plural(count, 'thread')}`
+  return `reply to ${plural(count, 'thread')}${from.length ? ` from ${from.join(' and ')}` : ''}`
+}
+const waitingNeed = (card, pull, settled) => {
+  if (pull.draft) return 'finish the draft and mark it ready for review'
+  if (settled || inAgentHands(card)) return null
+  if (pull.threads.person + pull.threads.bot) return threadsNeed(pull)
+  const requesters = pull.reviewers.filter((reviewer) => reviewer.review === 'changes requested').map((reviewer) => nameOf(reviewer.login))
+  return requesters.length ? `address the changes ${requesters.join(' and ')} requested` : null
+}
+const askingPlaces = ['Questions:', 'Merge:', 'Review:Queued', 'PRs:Queued', 'PRs:Waiting for Me', 'Ask:']
 const withoutAgent = (card) => !card.agent || card.agent.state === 'done'
 const summoningLabels = ['design-system']
 const askReviewerOf = (pull, marks) => {
@@ -577,12 +610,13 @@ const reviewGroupOf = (card, pull, flow) => {
   return flowGroups[card.state] ?? 'Backlog'
 }
 const agentFinishedSince = (card, flow) => Boolean(card.agent) && card.agent.state === 'done' && Date.parse(card.agent.since) > Date.parse(flow.at)
-const taskStateOf = (card, task, marks) => {
+const queueReleased = (card, task, flow) => Boolean(flow) && flow.state === 'queued' && agentFinishedSince(card, flow) && !card.materials.length && !(task && task.ready)
+const taskStateOf = (card, task, marks, pull) => {
   const flow = marks.flow[card.id]
   if (marks.blocks[card.id]) return 'blocked'
   if (flow && flow.state === 'in-progress' && !agentFinishedSince(card, flow)) return 'in-progress'
   if (card.agent && card.agent.state === 'working') return 'preparing'
-  if ((flow && flow.state === 'queued') || card.materials.length || (task && task.ready)) return 'queued'
+  if (queuedNeed(card, task, pull, queueReleased(card, task, flow) ? null : flow)) return 'queued'
   return 'not-started'
 }
 const tabGroupOf = (card, pull) => `${pull && pull.author !== me ? nameOf(pull.author) : card.project || (pull ? `pr ${pull.number}` : 'task')} - ${featureOf(card.title)}`.toLowerCase()
@@ -601,11 +635,12 @@ const yourTurnSince = (card, source, tick) => {
     if (task && task.ready === 'review' && after(task.updated)) return { at: task.updated, why: 'a prepared review is ready' }
     return null
   }
-  if (after(pull.lastReview)) return { at: pull.lastReview, why: 'a new review' }
+  const approver = pull.reviewers.find((reviewer) => reviewer.reviewedAt === pull.lastReview && reviewer.review === 'approved')
+  if (after(pull.lastReview) && !approver) return { at: pull.lastReview, why: 'a new review' }
   if (pull.threads && after(pull.threads.lastOther)) return { at: pull.threads.lastOther, why: 'a new comment' }
   if (task && task.ready === 'fixes' && after(task.updated)) return { at: task.updated, why: 'fixes are ready for your look' }
   if (tick.checks === 'pass' && pull.checks === 'fail') return { at: now, why: 'checks started failing' }
-  if (card.primary === 'merge' && !card.waits && (tick.waits || tick.section !== 'Merge')) return { at: now, why: 'approved, ready to merge' }
+  if (card.merge === 'ready' && (tick.waits || tick.section !== 'Merge')) return { at: now, why: 'approved, ready to merge' }
   return null
 }
 
@@ -652,14 +687,15 @@ const buildState = () => {
     const card = pullCard(pull, task)
     cards[card.id] = card
     sources[card.id] = { pull, task, repository: pull.repository }
-    card.state = taskStateOf(card, task, mine)
+    card.state = taskStateOf(card, task, mine, pull)
     card.tabGroup = card.tabGroup || tabGroupOf(card, pull)
     const threadCount = pull.threads.person + pull.threads.bot
     const lastActivity = Date.parse(pull.threads.lastOther || 0) || 0
     const settledByAgent = Boolean(task && task.agent && task.agent.state === 'done' && !task.ready) && Date.parse(task.updated) > lastActivity && pull.checks !== 'fail'
+    const queued = card.state === 'queued' ? queuedNeed(card, task, pull, mine.flow[card.id]) : null
     const approvals = pull.reviewers.filter((reviewer) => reviewer.status === 'approved').length
     const approved = pull.reviewDecision === 'APPROVED'
-    const leftForMe = Boolean(pull.threads.person) || pull.checks === 'fail' || pull.conflict || pull.reviewers.some((reviewer) => reviewer.review === 'changes requested')
+    const fixesWaiting = Boolean(task && task.ready === 'fixes' && card.agent && ['ready', 'reviewing'].includes(card.agent.state))
     const openBase = github.mine.find((other) => other.head === pull.base)
     const waitFor = (number) => {
       const other = github.mine.find((candidate) => candidate.number === number)
@@ -676,35 +712,43 @@ const buildState = () => {
     const waitingForMe = pull.draft || Boolean(threadCount) || changesRequested
     if (approved) card.reviewState = 'approved'
     else if (approvals) card.reviewState = plural(approvals, 'approval')
-    if (approved && !leftForMe) {
-      const blockers = [...holds, githubHold, card.state === 'blocked' && { text: mine.blocks[card.id].reason }].filter(Boolean)
+    if (approved && !needsAnswer(card) && !fixesWaiting) {
+      const blockers = [
+        pull.threads.person && { text: `${plural(pull.threads.person, 'thread')} to answer`, url: pull.url },
+        pull.checks === 'fail' && { text: 'checks failing', url: `${pull.url}/checks` },
+        pull.conflict && { text: 'has a conflict', url: pull.url },
+        ...pull.reviewers.filter((reviewer) => reviewer.review === 'changes requested').map((reviewer) => ({ text: `${nameOf(reviewer.login)} requested changes`, url: pull.url })),
+        ...holds,
+        githubHold,
+        card.state === 'blocked' && { text: mine.blocks[card.id].reason }
+      ].filter(Boolean)
+      const leftNeed = pull.threads.person || changesRequested ? waitingNeed(card, pull, settledByAgent && card.state === 'not-started') : null
       place(card, 'Merge')
       groupOf[card.id] = blockers.length ? 'Blocked' : ''
       card.standing = `approved ${ago(pull.stateSince)} ago`
       card.blockers = blockers.length ? blockers : null
       card.waits = blockers.length ? blockers.map((blocker) => blocker.text).join(' · ') : null
-      card.buttons = blockers.length ? [] : ['merge']
-      card.primary = 'merge'
+      card.merge = blockers.length ? 'blocked' : 'ready'
+      card.needs = answerNeed(card) || (blockers.length ? null : 'merge') || leftNeed
     } else if (needsAnswer(card)) {
       place(card, 'Questions')
       card.standing = answerStanding(card, pull.stateSince)
+      card.needs = answerNeed(card)
     } else if (solicited.has(card.id) && ['not-started', 'preparing'].includes(card.state)) {
       place(card, 'Ask')
       const reviewer = askReviewerOf(pull, mine.asked[card.id] || {})
       card.reviewer = reviewer ? nameOf(reviewer.login) : 'a reviewer'
       card.standing = `${card.reviewer}, not asked`
+      card.needs = `ask ${card.reviewer} to review it`
     } else {
       place(card, 'PRs')
       const fixesReady = task && task.ready === 'fixes'
+      const settled = settledByAgent && card.state === 'not-started'
+      const waiting = waitingNeed(card, pull, settled)
       card.standing = fixesReady ? `fixes ready ${ago(task.updated)} ago` : waitingForMe ? (pull.draft ? 'draft' : respondStanding(pull)) : waitingStanding(pull)
-      const queuedByHim = Boolean(mine.flow[card.id]) && mine.flow[card.id].state === 'queued'
-      if (settledByAgent && (card.state === 'not-started' || (card.state === 'queued' && !queuedByHim))) {
-        card.state = 'not-started'
-        card.standing = `${shortDoing(task.agent.doing)} ${ago(task.agent.since || task.updated)} ago`
-        groupOf[card.id] = isToday(task.agent.since || task.updated) ? 'Complete' : 'Waiting for Review'
-      } else {
-        groupOf[card.id] = flowGroups[card.state] ?? (waitingForMe ? 'Waiting for Me' : 'Waiting for Review')
-      }
+      if (settled) card.standing = `${shortDoing(task.agent.doing)} ${ago(task.agent.since || task.updated)} ago`
+      groupOf[card.id] = flowGroups[card.state] ?? (waiting ? 'Waiting for Me' : 'Waiting for Review')
+      card.needs = groupOf[card.id] === 'Queued' ? queued : groupOf[card.id] === 'Waiting for Me' ? waiting : null
     }
     if (approvals && !pull.draft && sectionOf[card.id] !== 'Merge' && !hidden(card.id)) {
       const reasons = [
@@ -713,14 +757,18 @@ const buildState = () => {
         pull.conflict && { text: 'has a conflict', url: pull.url },
         ...pull.reviewers.filter((reviewer) => reviewer.review === 'changes requested').map((reviewer) => ({ text: `${nameOf(reviewer.login)} requested changes`, url: pull.url })),
         !approved && { text: (pull.teamsPending || []).length ? anotherReview(pull) : 'needs another approval', url: pull.url },
-        ...holds
+        ...holds,
+        approved && card.state === 'blocked' && { text: mine.blocks[card.id].reason },
+        approved && needsAnswer(card) && { text: answerNeed(card), card: card.id },
+        approved && fixesWaiting && { text: queued || 'look at the fixes before they are pushed', card: card.id }
       ].filter(Boolean)
       card.mergeBlockers = reasons.length ? reasons : [githubHold || { text: 'GitHub does not allow merging yet', url: pull.url }]
       lists.Merge.push(card.id)
     }
-    if (['Ask', 'Questions', 'Merge'].includes(sectionOf[card.id])) {
-      const answeredQuestion = Boolean(card.question && card.question.answer) && !(card.agent && card.agent.state === 'stopped')
-      card.prsCopy = flowGroups[card.state] ?? ((sectionOf[card.id] === 'Questions' && !answeredQuestion) || (sectionOf[card.id] === 'Merge' && groupOf[card.id] === '') || pull.draft ? 'Waiting for Me' : 'Waiting for Review')
+    const prsCopy = flowGroups[card.state] ?? ((sectionOf[card.id] !== 'Ask' && card.needs) || pull.draft ? 'Waiting for Me' : 'Waiting for Review')
+    if (['Ask', 'Questions', 'Merge'].includes(sectionOf[card.id]) && !(approved && ['Waiting for Review', 'Queued'].includes(prsCopy))) {
+      card.prsCopy = prsCopy
+      if (card.prsCopy === 'Waiting for Me' && !card.needs) card.needs = waitingNeed(card, pull, false)
       lists.PRs.push(card.id)
     }
   }
@@ -729,12 +777,13 @@ const buildState = () => {
     const task = taskOfPull(pull)
     const card = pullCard(pull, task)
     sources[card.id] = { pull, task, repository: pull.repository }
-    card.state = taskStateOf(card, task, mine)
+    card.state = taskStateOf(card, task, mine, pull)
     card.tabGroup = card.tabGroup || tabGroupOf(card, pull)
     if (needsAnswer(card)) {
       cards[card.id] = card
       place(card, 'Questions')
       card.standing = answerStanding(card, pull.stateSince)
+      card.needs = answerNeed(card)
       continue
     }
     if (hidden(card.id)) {
@@ -744,6 +793,7 @@ const buildState = () => {
     cards[card.id] = card
     place(card, 'Review')
     groupOf[card.id] = reviewGroupOf(card, pull, mine.flow[card.id])
+    card.needs = groupOf[card.id] === 'Queued' ? queuedNeed(card, task, pull, mine.flow[card.id]) : null
     card.reviewState = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes requested', REVIEW_REQUIRED: 'review required' }[pull.reviewDecision] || null
     card.standing = pull.myReview && groupOf[card.id] === 'Complete' ? `you ${pull.myReview.state === 'APPROVED' ? 'approved' : pull.myReview.state === 'CHANGES_REQUESTED' ? 'requested changes' : 'commented'} ${ago(pull.myReview.at)} ago` : authorResponded(pull) ? `${nameOf(pull.author)} responded ${ago(pull.authorActivity)} ago` : pull.section === 're-review' ? `pushed since your review, ${ago(pull.stateSince)}` : `${pull.reason || 'waiting on you'}, ${ago(pull.stateSince)}`
   }
@@ -754,14 +804,16 @@ const buildState = () => {
     const card = taskCard(task)
     cards[card.id] = card
     sources[card.id] = { task, repository: task.repo }
-    card.state = taskStateOf(card, task, mine)
+    card.state = taskStateOf(card, task, mine, null)
     card.tabGroup = card.tabGroup || tabGroupOf(card, null)
     if (needsAnswer(card)) {
       place(card, 'Questions')
       card.standing = answerStanding(card, task.updated)
+      card.needs = answerNeed(card)
     } else if (flowGroups[card.state] !== undefined) {
       place(card, 'PRs')
       groupOf[card.id] = flowGroups[card.state]
+      card.needs = card.state === 'queued' ? queuedNeed(card, task, null, mine.flow[card.id]) : null
       if (task.ready === 'work') workReady.push(card.id)
       card.standing = task.ready === 'work' ? `ready ${ago(card.agent && card.agent.since ? card.agent.since : task.updated)} ago, no pull request` : card.state
     } else if (task.agent && task.agent.state === 'done') {
@@ -799,7 +851,7 @@ const buildState = () => {
         cards[card.id] = card
         sources[card.id] = { byHand: item, repository: 'valinor' }
         card.standing = card.agent ? `started ${ago(card.agent.since)} ago` : 'not started'
-        card.state = taskStateOf(card, null, mine)
+        card.state = taskStateOf(card, null, mine, null)
         card.tabGroup = tabGroupOf(card, null)
         if (!hidden(card.id)) return card.id
         noteHidden(card, 'Projects')
@@ -837,9 +889,8 @@ const buildState = () => {
     const ownPull = sources[card.id] && sources[card.id].pull && sources[card.id].pull.author === me
     card.waitsOnTeammate = Boolean(ownPull) && (sectionOf[card.id] === 'Ask' || (sectionOf[card.id] === 'PRs' && groupOf[card.id] === 'Waiting for Review'))
     if (!mergedToday.has(card.id) && !card.done) {
-      card.possible = [card.primary === 'merge' && 'merge', 'queue', 'review', 'block', 'requeue', 'dismiss'].filter(Boolean)
+      card.possible = ['queue', 'review', 'block', 'requeue', 'dismiss']
       card.buttons = [
-        ...card.buttons.filter((button) => button === 'merge'),
         !['queued', 'preparing', 'in-progress'].includes(card.state) && !card.materials.length && !card.waitsOnTeammate && 'queue',
         (card.materials.length > 0 || card.state === 'queued') && 'review',
         card.state !== 'blocked' && 'block',
@@ -878,9 +929,13 @@ const buildState = () => {
         })
       } else if (sectionOf[card.id] === 'PRs' && sources[card.id].pull && !isToday(completed.at)) {
         const pull = sources[card.id].pull
-        const waitingForMe = pull.draft || Boolean(pull.threads.person + pull.threads.bot)
-        groupOf[card.id] = waitingForMe ? 'Waiting for Me' : 'Waiting for Review'
-        card.standing = waitingForMe ? respondStanding(pull) : waitingStanding(pull)
+        const waiting = waitingNeed(card, pull, false)
+        groupOf[card.id] = waiting ? 'Waiting for Me' : 'Waiting for Review'
+        card.standing = waiting ? (pull.draft ? 'draft' : respondStanding(pull)) : waitingStanding(pull)
+        card.needs = waiting
+      } else if (sectionOf[card.id] === 'Merge' && !mergedToday.has(card.id)) {
+        card.checked = true
+        card.completed = completed.at
       } else {
         groupOf[card.id] = 'Complete'
         card.standing = `completed by you ${new Date(completed.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()}`
@@ -888,7 +943,8 @@ const buildState = () => {
       }
     }
     const reviewFlow = mine.flow[card.id]
-    if (reviewFlow && reviewFlow.state === 'in-progress' && agentFinishedSince(card, reviewFlow)) {
+    if (card.question && card.question.answer && !card.question.received && sectionOf[card.id] !== 'Questions') card.standing = answerStanding(card, null)
+    if (reviewFlow && ((reviewFlow.state === 'in-progress' && agentFinishedSince(card, reviewFlow)) || queueReleased(card, sources[card.id] && sources[card.id].task, reviewFlow))) {
       updateMine((mineData) => {
         delete mineData.flow[card.id]
       })
@@ -989,10 +1045,15 @@ const buildState = () => {
       for (const id of current[key]) if ((!alsoMerge(id) && !alsoPrs(id)) || !sectionOf[id]) keyOf[id] = key
     }
   }
+  const asked = new Set(askingPlaces.flatMap((key) => current[key] || []))
+  for (const card of Object.values(cards)) {
+    if (asked.has(card.id) && !card.needs) console.log(`needs: ${card.id} sits in ${askingPlaces.filter((key) => (current[key] || []).includes(card.id)).join(' and ')} with nothing named for him`)
+    card.needs = asked.has(card.id) ? card.needs || null : null
+  }
   const departed = readJson(departedPath, { date, pulls: {} })
   const goneText = (id) => {
     if (hiddenCards.some((hiddenCard) => hiddenCard.id === id)) return null
-    if (cards[id]) return sources[id] && sources[id].pull && lastBuiltCards[id] && lastBuiltCards[id].primary === 'merge' && sources[id].pull.reviewDecision !== 'APPROVED' ? 'approval withdrawn' : 'nothing for you here now'
+    if (cards[id]) return sources[id] && sources[id].pull && lastBuiltCards[id] && Boolean(lastBuiltCards[id].merge) && sources[id].pull.reviewDecision !== 'APPROVED' ? 'approval withdrawn' : 'nothing for you here now'
     const gone = departed.pulls[id]
     if (!gone) return 'no longer listed'
     if (gone.state === 'MERGED') return `merged${gone.by ? ` by ${nameOf(gone.by)}` : ''}`
@@ -1792,6 +1853,10 @@ const handlers = {
     const imageLine = names.length ? `\nimages: ${names.map((name) => path.join(logImagesDirectory, name)).join(' ')}` : ''
     return deliveryReply(await tellAssistant(`[log] ${entry.text}${imageLine}`, messageId), messageId)
   },
+  '/api/reset-storage': async ({ local, session, agent }) => {
+    appendLine(resetStoragePath, { at: new Date().toISOString(), local: local || {}, session: session || {}, agent: agent || null })
+    return { status: 200 }
+  },
   '/api/outbox-ack': async ({ sessionId, id, at, text }) => {
     if (!sessionId || !(id || at || text)) return { status: 400, error: 'sessionId and one of id, at or text needed' }
     const matches = (entry) => entry.sessionId === sessionId && ((Boolean(id) && entry.id === id) || (Boolean(at) && entry.at === at) || (Boolean(text) && entry.text === text))
@@ -1825,16 +1890,6 @@ const handlers = {
     const source = sources[id]
     if (source && source.pull && source.pull.author !== me) return { status: 409, error: 'a review is published from difit: write accept:, changes: or comment: in difit and press send comments' }
     return deliverToCard(id, `[publish]\n${description || ''}`)
-  },
-  '/api/merge': async ({ id }) => {
-    const { sources } = buildState()
-    const pull = sources[id] && sources[id].pull
-    if (!pull || pull.author !== me) return { status: 404, error: 'not one of your open pull requests' }
-    const checkout = path.join(home, 'Projects', pull.repository)
-    run('gh', ['pr', 'merge', String(pull.number), '--merge', '--repo', `${owner}/${pull.repository}`], checkout)
-    run('git', ['push', 'origin', '--delete', pull.head], checkout)
-    refresh()
-    return { status: 200 }
   },
   '/api/terminal': async ({ id, session, sessionId, assistant }) => {
     if (assistant || id === assistantTaskId) {
@@ -1919,6 +1974,35 @@ const sendTaskPage = (response, file, kind) => {
   response.writeHead(200, { 'content-type': contentTypes['.html'], 'content-length': Buffer.byteLength(page), 'cache-control': 'no-store' }).end(page)
 }
 
+const resetPage = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Work · reset</title><link rel="icon" href="/icons/work.svg" type="image/svg+xml"></head>
+<body style="font: 13px/1.5 -apple-system, system-ui, sans-serif; margin: 24px">
+<p>Clearing what the work page saved in this browser, then opening it fresh…</p>
+<pre id="saved" style="white-space: pre-wrap"></pre>
+<script>
+  const readArea = (area) => {
+    const values = {}
+    try {
+      for (let index = 0; index < area.length; index += 1) values[area.key(index)] = area.getItem(area.key(index))
+    } catch (error) {
+      values['(unreadable)'] = String(error)
+    }
+    return values
+  }
+  const local = readArea(localStorage)
+  const session = readArea(sessionStorage)
+  document.getElementById('saved').textContent = JSON.stringify({ local: local, session: session }, null, 2)
+  const finish = () => {
+    try { localStorage.clear() } catch (error) {}
+    try { sessionStorage.clear() } catch (error) {}
+    setTimeout(() => location.replace('/reset/done'), 2000)
+  }
+  fetch('/api/reset-storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ local: local, session: session, agent: navigator.userAgent }) }).then(finish, finish)
+</script>
+</body></html>
+`
+const resetDonePage = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Work · reset</title></head><body><script>location.replace(\'/\')</script></body></html>'
+
 const insideOf = (directory, relative) => {
   const file = path.resolve(directory, relative)
   if (!file.startsWith(directory + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return null
@@ -1956,11 +2040,19 @@ const server = http.createServer(async (request, response) => {
       response.writeHead(405).end()
       return
     }
+    if (url.pathname === '/reset') {
+      response.writeHead(200, { 'content-type': contentTypes['.html'], 'cache-control': 'no-store' }).end(resetPage)
+      return
+    }
+    if (url.pathname === '/reset/done') {
+      response.writeHead(200, { 'content-type': contentTypes['.html'], 'cache-control': 'no-store', 'clear-site-data': '"cache", "storage"' }).end(resetDonePage)
+      return
+    }
     if (url.pathname === '/api/state') {
       const returning = Date.now() - lastPolled >= watchedMilliseconds
       lastPolled = Date.now()
       if (returning && Date.now() - lastRefreshStarted >= refreshMilliseconds) syncTick()
-      sendJson(response, 200, buildState().state)
+      sendJson(response, 200, { ...buildState().state, pageVersion: Math.max(...['index.html', 'buttons.js'].map((name) => fs.statSync(path.join(pageDirectory, name)).mtimeMs)) })
       return
     }
     if (url.pathname.startsWith('/log-images/')) {
