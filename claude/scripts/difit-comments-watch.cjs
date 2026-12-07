@@ -1,16 +1,18 @@
 const fs = require('fs')
 const path = require('path')
 
-const usage = 'usage: node difit-comments-watch.cjs <task directory> [port ...]'
-const taskDirectory = process.argv[2]
+const usage = 'usage: node difit-comments-watch.cjs <task directory> [port ...] [--once]'
+const once = process.argv.includes('--once')
+const [taskDirectory, ...rest] = process.argv.slice(2).filter((argument) => argument !== '--once')
 if (!taskDirectory || !fs.existsSync(taskDirectory)) {
   console.error(usage)
   process.exit(2)
 }
-const givenPorts = process.argv.slice(3).filter((argument) => /^\d+$/.test(argument))
+const givenPorts = rest.filter((argument) => /^\d+$/.test(argument))
 const seenPath = path.join(taskDirectory, 'difit-comments-seen.json')
 const pollMilliseconds = 3000
 const goneLimit = 5
+const idleMinutes = 90
 
 const readSeen = () => {
   try {
@@ -58,6 +60,7 @@ const placeOf = (thread) => {
 const announce = (port, thread, seen) => {
   const messages = thread.messages || []
   const lastClaude = messages.map((message) => message.author).lastIndexOf('claude')
+  let printed = 0
   messages.forEach((message, index) => {
     if (message.author === 'claude') return
     const key = `${message.id}@${message.updatedAt}`
@@ -67,23 +70,27 @@ const announce = (port, thread, seen) => {
     if (index < lastClaude && !editedId) return
     const kind = editedId ? 'edited' : index === 0 ? 'new thread' : 'reply'
     console.log(`difit ${port} ${placeOf(thread)} ${kind}: ${oneLine(message.body)}`)
+    printed += 1
   })
+  return printed
 }
 
 const main = async () => {
   const seen = readSeen()
+  const startedAt = Date.now()
   let goneRounds = 0
   while (true) {
     const ports = portsOf()
     let answered = 0
     let changed = false
+    let printed = 0
     for (const port of ports) {
       try {
         const threads = await threadsOf(port)
         answered += 1
         for (const thread of threads) {
           const sizeBefore = seen.size
-          announce(port, thread, seen)
+          printed += announce(port, thread, seen)
           if (seen.size !== sizeBefore) changed = true
         }
       } catch (error) {
@@ -91,6 +98,11 @@ const main = async () => {
       }
     }
     if (changed) writeSeen(seen)
+    if (once && printed) return
+    if (once && Date.now() - startedAt >= idleMinutes * 60 * 1000) {
+      console.log(`idle: no comment for ${idleMinutes} minutes`)
+      return
+    }
     goneRounds = answered ? 0 : goneRounds + 1
     if (goneRounds >= goneLimit || !ports.length) {
       console.log(`difit comment watch ended: no difit server answers${ports.length ? ` on ${ports.join(', ')}` : ` (no *difit.json in ${taskDirectory})`}`)

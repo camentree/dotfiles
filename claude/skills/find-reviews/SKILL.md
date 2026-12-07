@@ -1,6 +1,6 @@
 ---
 name: find-reviews
-description: Rebuild the pull request review queue, the Reviews stream of the day plan's backlog at ~/Documents/notes/today/backlog.js - finds open PRs in valinor and Experimental-Tools, and in august-backend and august-frontend while those still have open ones, that Camen should review or re-review, and opens the ones that need him in Chrome in a tab group named "reviews". Use when he asks what PRs there are to review or act on, asks to refresh the review list, or on the daily scheduled run.
+description: Rebuild the pull request review queue, the Reviews stream of the day plan's backlog at ~/Documents/notes/today/backlog.js - finds open PRs in valinor and Experimental-Tools only (he said on 2026-12-02 to stop searching august-backend and august-frontend), that Camen should review or re-review, and opens the ones that need him in Chrome in a tab group named "reviews". Use when he asks what PRs there are to review or act on, asks to refresh the review list, or on the daily scheduled run.
 ---
 
 # Find reviews

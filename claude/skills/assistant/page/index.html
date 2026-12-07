@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Work</title>
 <link rel="icon" href="/icons/work.svg" type="image/svg+xml">
+<script src="theme.js"></script>
 <style>
   :root {
     color-scheme: light;
@@ -20,27 +21,27 @@
     --failure: #c4372a;
     --on-accent: #ffffff;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --page: #0e0e10;
-      --card: #19191c;
-      --text: #e9e9ec;
-      --muted: #8b8d96;
-      --faint: #55575f;
-      --line: #2d2d33;
-      --field: #232327;
-      --accent: #8f94f2;
-      --track: #2a2c40;
-      --failure: #ef8a7b;
-      --on-accent: #14141c;
-    }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --page: #0e0e10;
+    --card: #19191c;
+    --text: #e9e9ec;
+    --muted: #8b8d96;
+    --faint: #55575f;
+    --line: #2d2d33;
+    --field: #232327;
+    --accent: #8f94f2;
+    --track: #2a2c40;
+    --failure: #ef8a7b;
+    --on-accent: #14141c;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  html, body { overflow-anchor: none; }
   body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
-  main { max-width: 880px; margin: 0 auto; padding: 0 44px 96px; }
-  main.wide { max-width: 1180px; }
+  main { --wide: max(100%, min(1092px, 100vw - 88px)); max-width: 880px; margin: 0 auto; padding: 0 44px 96px; }
+  main.wide #view { width: var(--wide); margin-left: calc((100% - var(--wide)) / 2); }
+  .top { position: sticky; top: 0; z-index: 3; margin: 0 calc((100% - var(--wide)) / 2) -12px; padding: 0 calc((var(--wide) - 100%) / 2) 12px; background: var(--page); }
   button { font: inherit; color: inherit; background: transparent; border: 0; border-radius: 6px; cursor: pointer; padding: 0; }
   button:disabled { cursor: default; }
   button, input, textarea { transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
@@ -93,7 +94,20 @@
   .ask .line-input { min-height: 34px; padding: 6px 10px; margin-top: 6px; }
   .questions-button { position: relative; }
   .questions-button b { position: absolute; top: 2px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--failure); }
-  #help-button { font-size: 14px; font-weight: 600; }
+  .settings-button { display: inline-grid; place-items: center; width: 30px; height: 26px; }
+  .settings-button svg { width: 16px; height: 16px; }
+  .menu li.theme-choices { display: flex; gap: 2px; margin: 2px 8px 6px; padding: 2px; background: var(--field); border-radius: 8px; }
+  .menu li.theme-choices button { justify-content: center; padding: 3px 8px; font-size: 13px; color: var(--muted); }
+  .menu li.theme-choices button:hover { background: transparent; color: var(--text); }
+  .menu li.theme-choices button[aria-pressed=true] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+  .menu li .local-app { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--text); }
+  .menu li .local-app:hover { background: var(--field); text-decoration: none; }
+  .local-app em { font-style: normal; }
+  .local-app small { margin-left: auto; color: var(--faint); font-size: 12px; }
+  .local-app i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid var(--faint); }
+  .local-app i.answering { background: #2f9e5b; border-color: #2f9e5b; }
+  .local-app.down em { color: var(--muted); }
+  .menu li.divider { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px; }
   .sync-button { display: inline-grid; place-items: center; width: 30px; height: 26px; }
   .sync-button svg { width: 16px; height: 16px; }
   .sync-button.good { color: #2f9e5b; }
@@ -138,20 +152,20 @@
   .bot { display: inline-flex; align-items: center; gap: 5px; }
   .bot svg { width: 15px; height: 15px; flex-shrink: 0; }
 
-  .trackers { display: grid; gap: 6px; margin-top: 14px; width: 324px; max-width: 100%; }
-  .tracker-row { display: grid; grid-template-columns: minmax(0, 298px) 20px; column-gap: 6px; align-items: start; }
-  .tracker-undo { width: 20px; height: 20px; color: var(--muted); line-height: 1; visibility: hidden; }
+  .trackers { display: grid; gap: 4px; margin-top: 12px; width: 324px; max-width: 100%; }
+  .tracker-row { display: grid; grid-template-columns: minmax(0, 302px) 18px; column-gap: 4px; align-items: center; }
+  .tracker-undo { width: 18px; height: 14px; color: var(--muted); font-size: 13px; line-height: 1; visibility: hidden; }
   .tracker-row:hover .tracker-undo, .tracker-undo:focus-visible { visibility: visible; }
   .tracker-undo:hover { background: var(--field); color: var(--text); }
   @media (hover: none) { .tracker-undo { display: none; } }
-  .tracker { display: grid; grid-template-columns: 48px 1fr; align-items: center; column-gap: 10px; font-size: 13px; }
+  .tracker { display: grid; grid-template-columns: 14px minmax(0, 1fr) 62px; align-items: center; column-gap: 9px; height: 14px; color: var(--muted); }
   .tracker[data-tracker] { cursor: pointer; text-align: left; }
-  .tracker b { line-height: 20px; }
-  .tracker i { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-  .tracker i u { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 160ms; }
-  .tracker span { grid-column: 2; color: var(--muted); font-size: 12px; line-height: 1.3; }
-  .tracker b { font-weight: 400; }
-  .tracker.due b, .tracker.due span { color: var(--failure); }
+  .tracker svg { width: 14px; height: 14px; }
+  .tracker[data-tracker]:hover svg { color: var(--text); }
+  .tracker i { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+  .tracker i u { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width 160ms; }
+  .tracker span { height: 14px; font-size: 11px; line-height: 14px; white-space: nowrap; }
+  .tracker.due svg, .tracker.due span { color: var(--failure); }
   .tracker.due i u { background: var(--failure); }
 
   nav { display: flex; gap: 22px; margin-top: 26px; }
@@ -228,6 +242,7 @@
   .actions button.card-icon { border-color: transparent; color: var(--muted); min-width: 28px; height: 26px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border-radius: 6px; font-size: 12px; }
   .actions button.card-icon:hover, .actions button.card-icon.open { color: var(--text); background: var(--field); border-color: transparent; }
   .card-icon svg { width: 15px; height: 15px; }
+  .actions button.card-icon.off, .actions button.card-icon.off:hover { color: var(--faint); background: transparent; border-color: var(--line); border-style: dashed; cursor: not-allowed; }
   .card-icon.on-hover { visibility: hidden; }
   .task:hover .card-icon.on-hover, .task:focus-within .card-icon.on-hover { visibility: visible; }
   @media (hover: none) { .card-icon.on-hover { visibility: visible; } }
@@ -267,6 +282,8 @@
   .facts .size { height: 20px; }
   .facts > span:last-child { white-space: normal; }
   .group { margin-bottom: 6px; }
+  .start-backlog { margin-top: 18px; }
+  .start-backlog > .group-body { padding-left: 16px; }
   .group-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 2px; margin: 0 0 6px -2px; font-weight: 600; font-size: 14px; }
   .group-head:hover { background: var(--card); }
   .group-head svg { width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); transition: transform 0.2s ease; }
@@ -385,6 +402,7 @@
   .pull .days { text-align: right; color: var(--muted); white-space: nowrap; }
   .pull .days.old { color: var(--failure); }
   .pull .state, .task .state { align-self: center; font-size: 11px; line-height: 18px; padding: 0 8px; border-radius: 999px; white-space: nowrap; color: var(--hue, var(--muted)); background: color-mix(in srgb, var(--hue, var(--muted)) 9%, transparent); border: 1px solid color-mix(in srgb, var(--hue, var(--muted)) 22%, transparent); }
+  [data-theme=dark] .pull .state, [data-theme=dark] .task .state { color: color-mix(in srgb, var(--hue, var(--muted)) 65%, white); background: color-mix(in srgb, var(--hue, var(--muted)) 16%, transparent); border-color: color-mix(in srgb, var(--hue, var(--muted)) 40%, transparent); }
   .pull .state:not([data-section]), .task .state:not([data-section]) { background: transparent; border-style: dashed; border-color: var(--line); }
   .pull .state[data-pill-card]:hover, .task .state[data-pill-card]:hover { cursor: pointer; text-decoration: underline; }
   .task .state { flex-shrink: 0; margin-left: 8px; }
@@ -461,7 +479,7 @@
   .typing i:nth-child(2) { animation-delay: 0.2s; }
   .typing i:nth-child(3) { animation-delay: 0.4s; }
   @keyframes typing { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
-  .chat-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; border-top: 1px solid var(--line); }
+  .chat-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 6px; border-top: 1px solid var(--line); }
   .draft-image { position: relative; display: inline-block; }
   .draft-image img { display: block; height: 56px; max-width: 120px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
   .draft-image button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); font-size: 12px; line-height: 14px; padding: 0; }
@@ -472,7 +490,7 @@
   .draft-chip span, .ref-chip { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .draft-chip button { width: 18px; height: 18px; color: var(--muted); }
   .draft-chip button:hover { background: var(--card); color: var(--text); }
-  .ref-chip { padding: 2px 8px; margin-top: 4px; text-align: left; cursor: pointer; }
+  .ref-chip { padding: 3px 9px; margin: 7px 0 3px; text-align: left; cursor: pointer; }
   .bubble.me .ref-chip { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.35); color: inherit; }
   .bubble.me .ref-chip svg { color: inherit; }
   .chat-compose { display: flex; gap: 8px; align-items: flex-end; padding: 8px 10px 10px; border-top: 1px solid var(--line); }
@@ -501,19 +519,21 @@
 </head>
 <body>
 <main id="main">
-  <div class="head">
-    <h1 id="date"></h1>
-    <div class="head-buttons">
-      <button class="bad" id="offline" title="Click to clear this message" hidden></button>
-      <span class="menu"><button class="sync-button" id="sync"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 6.5A5.5 5.5 0 0 0 3.4 4.6M2.5 9.5a5.5 5.5 0 0 0 10.1 1.9"/><path d="M3.2 1.8v3h3M12.8 14.2v-3h-3"/></svg></button><div class="questions" id="sync-list" hidden></div></span>
-      <span class="menu"><button class="bot" id="agents"></button><ul id="agents-list" hidden></ul></span>
-      <span class="menu"><button class="bot questions-button" id="questions"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h7a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H7.5l-3 2.5V11a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2z"/></svg><b id="questions-dot" hidden></b></button><div class="questions" id="questions-list" hidden></div></span>
-      <button id="help-button" title="How this page works">?</button>
+  <div class="top" id="top">
+    <div class="head">
+      <h1 id="date"></h1>
+      <div class="head-buttons">
+        <button class="bad" id="offline" title="Click to clear this message" hidden></button>
+        <span class="menu"><button class="sync-button" id="sync"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 6.5A5.5 5.5 0 0 0 3.4 4.6M2.5 9.5a5.5 5.5 0 0 0 10.1 1.9"/><path d="M3.2 1.8v3h3M12.8 14.2v-3h-3"/></svg></button><div class="questions" id="sync-list" hidden></div></span>
+        <span class="menu"><button class="bot" id="agents"></button><ul id="agents-list" hidden></ul></span>
+        <span class="menu"><button class="bot questions-button" id="questions"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h7a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H7.5l-3 2.5V11a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2z"/></svg><b id="questions-dot" hidden></b></button><div class="questions" id="questions-list" hidden></div></span>
+        <span class="menu"><button class="settings-button" id="settings" title="Settings: dark mode, the local apps, and how this page works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><ul id="settings-list" hidden></ul></span>
+      </div>
     </div>
+    <div class="trackers" id="trackers"></div>
+    <nav id="nav"></nav>
+    <nav class="sub" id="sub"></nav>
   </div>
-  <div class="trackers" id="trackers"></div>
-  <nav id="nav"></nav>
-  <nav class="sub" id="sub"></nav>
   <div id="view"></div>
 </main>
 <button class="chat-button" id="chat-button"><span>+</span><b id="chat-dot" hidden></b></button>
@@ -537,7 +557,7 @@
       <dt>1 Questions</dt><dd>An agent, or the assistant itself, asked you a question, or an agent stopped. It does nothing more until you answer. The Status tab carries a red dot while a question here has no answer. Each question has an "agent" button that opens that agent's session in Ghostty.</dd>
       <dt>2 Merge</dt><dd>Every pull request of yours that GitHub calls approved, whatever its agent is doing. Ready: mergeable now, "needs you: merge" (you merge on GitHub; the page has no merge button). Blocked: something holds the merge, with the reason as the card's last line (checks failing or running, a thread to answer, waits for #84, do not merge label); its copy under PRs is in Waiting for Me only when one of those is yours, such as a thread to answer. A frontend pull request waits for its backend half; the backend half does not wait for it. Then Complete: merged today. In merge order. One approval short of GitHub's decision is not here; it shows "1 approval" where it is. The page never merges by itself.</dd>
       <dt>3 Review</dt><dd>A teammate's pull request that asks for you by name or for the move-ins team (drafts wait until they are ready for review), one you reviewed, or one an agent is preparing for you. Other teams' requests are left out.</dd>
-      <dt>4 PRs</dt><dd>Every open pull request of yours, drafts included. The ones you are reviewing sit on top with no heading, then Queued (prepared for you, or queued by you), Waiting for Me (drafts, open threads, requested changes, while no agent is working on them), Waiting for Review (nothing for you: it waits on a reviewer or is in an agent's hands), Blocked and Complete. Failing checks alone never put one in front of you: they show only as a reason on an approved pull request in Merge → Blocked. A card sits in Questions, Merge's ready group, Queued, Waiting for Me or Ask only when the page can name what you are to do, and its status line starts with it: "needs you: reply to Jesse's 1 thread".</dd>
+      <dt>4 PRs</dt><dd>Every open pull request of yours, drafts included. The ones you are reviewing sit on top with no heading, then Queued (prepared for you, or queued by you), Queueing (you pressed queue and an agent is still preparing it), Waiting for Me (drafts, open threads, requested changes, while no agent is working on them), Waiting for Review (nothing for you: it waits on a reviewer or is in an agent's hands), Blocked and Complete. Failing checks alone never put one in front of you: they show only as a reason on an approved pull request in Merge → Blocked. A card sits in Questions, Merge's ready group, Queued, Waiting for Me or Ask only when the page can name what you are to do, and its status line starts with it: "needs you: reply to Jesse's 1 thread".</dd>
       <dt>5 Ask</dt><dd>Your pull requests to ask someone to review now: in each stack the earliest one no teammate has reviewed, plus more in a deep stack so no more than three unreviewed ones wait un-asked. Tick it once you asked.</dd>
       <dt>6 Start</dt><dd>Tasks nobody has started (no agent, no pull request), grouped by project in the Projects tab's order, each in its project's own order, with its size, the project's due date in the heading, and its start button. The first five of a longer project show, with "and N more" for the rest. Its number is how many there are; nothing here needs you, so it never adds a red dot. Snoozed and dismissed tasks stay out. Dragging here reorders the project, as on the Projects tab.</dd>
     </dl>
@@ -561,12 +581,12 @@
     <dl>
       <dt>answer</dt><dd>On a card whose agent asked you something: opens the question with its options and a box for your words. Open by default in Questions.</dd>
       <dt>The row</dt><dd>Every card has queue, review, block, to queue, dismiss. There is no merge button: you merge on GitHub, and a card ready to merge says "needs you: merge". A button that cannot act yet is dashed, and its tooltip says why. The robot at the card's top right opens its Claude session in Ghostty.</dd>
-      <dt>queue</dt><dd>Starts an agent that prepares what you need to review (addresses comments, fixes CI, or puts the review together); it shows "preparing" and lands in Queued when ready. Off once something is prepared.</dd>
+      <dt>queue</dt><dd>Starts an agent that prepares what you need to review (addresses comments, fixes CI, or puts the review together); the card sits in Queueing, its button reading "queueing…", and lands in Queued when ready. On in every Review → Backlog card, off in Queued and Queueing.</dd>
       <dt>to queue</dt><dd>Moves a card you are reviewing, or a blocked one, back to Queued. No agent is started.</dd>
       <dt>block</dt><dd>Type in a line what it is blocked on: it moves to Blocked, the reason goes in its comments and to the assistant, which unblocks it when the reason no longer holds.</dd>
       <dt>Tick</dt><dd>Done: the card stays ticked while the assistant checks. Done for real, it moves to Complete; not done, it comes back unticked with a red border and the reason.</dd>
       <dt>Pencil and speech bubble</dt><dd>Small icons at the card's top right, beside the arrow. The pencil (with the count once the card has comments) is comment: a private reminder to yourself, never sent to any agent or posted anywhere. Both icons show when you hover the card; the pencil always shows, with a count, once the card has comments. Clicking it opens a dropdown: a box to add one (Enter saves, Shift+Enter starts a new line), then your comments newest first with when you wrote them, edit and remove. An outside click, Escape or a second click closes it. It stays with the card wherever it goes until you remove it, and the pencil's tooltip shows the newest, also on a ticked card. It never moves a card or changes a tick. The speech bubble is message: it opens the chat with this card attached as a chip above the field (press it on more cards to attach several). Type what you want ("complete this") and send; the message carries the card, and the chip in the sent bubble jumps to it. Both stay on a ticked card.</dd>
-      <dt>review</dt><dd>Opens every page prepared for the review in one Safari tab group and moves it to In Progress (the Now tab). On in every Queued card: one with nothing recorded to open asks its agent to open what it prepared instead. Send comments is on the bar above difit.</dd>
+      <dt>review</dt><dd>Opens every page prepared for the review in one Safari tab group and moves it to In Progress. On in every Queued card: one with nothing recorded to open asks its agent to open what it prepared instead. Off in Review → Backlog (queue it first) and in Queueing. Send comments is on the bar above difit.</dd>
       <dt>dismiss</dt><dd>Hides the card for good. Hidden cards are listed under the section to restore.</dd>
       <dt>start</dt><dd>Starts an agent on a task you added by hand.</dd>
     </dl>
@@ -576,12 +596,12 @@
       <dt>Sync arrows</dt><dd>GitHub sync: green when it last synced within 5 minutes, red when later or when the last sync failed (then the page shows what it read last), turning while a sync runs. Click for the history (when, what changed, how long) and "sync now".</dd>
       <dt>Robot</dt><dd>How many of the sessions it lists are busy right now, with a red dot when one is waiting for you (ready, a question, an approval). Lists the assistant and, for every card with an agent, the one session recorded on that card: the live ones under the section their card is in, and the finished ones in a folded "Finished" group, newest first. Background sessions on no card, and any other session with a card's name, are counted on a last faint line, "N other sessions", which opens them in place; pick one to open it in a terminal (the row says "opened ✓" or why not), or → to go to its card.</dd>
       <dt>Speech bubble</dt><dd>Agents' questions, with a red dot while one is open. Each open question is its own block under "Needs your answer": answer right there (the list stays open for the next one), or click the question to go to its card. After you send, your answer stays in its block with what happened to it, until the agent has actually picked it up; only then it moves down to Answered, the quieter list below, where a click shows the whole question and your answer.</dd>
-      <dt>Day, Water, Stand</dt><dd>Day is how much of 8 am to 6 pm has gone. Each click on Water or Stand adds one and moves its bar one step toward 8 for the day; Option-click, press and hold, or the "−" beside it takes the last one off. Under the bar, when you last marked it; it turns red when that was over an hour ago.</dd>
+      <dt>Gear</dt><dd>Settings. Appearance: System follows the Mac's light or dark setting, Light and Dark keep that one; this browser remembers the choice. Local apps: the apps the assistant keeps running, each opening in a new tab, with a green dot when it answered the server's last check and a hollow one when it did not (the list is in config.json, so the assistant changes it when a port moves). Help opens this page.</dd>
+      <dt>Day, Water, Stand</dt><dd>The three bars under the date: the sun is Day, how much of 8 am to 6 pm has gone; the drop is Water and the figure is Stand. Each click on Water or Stand adds one and moves its bar one step toward 8 for the day; Option-click, press and hold, or the "−" beside it takes the last one off. Beside the bar, the time now or when you last marked it. Water or Stand is blue for an hour after you mark it, then red until the next one.</dd>
     </dl>
 
     <h3>The other tabs</h3>
     <dl>
-      <dt>Now</dt><dd>Only what you are reviewing right now: every card you pressed review on and have not queued, blocked or finished.</dd>
       <dt>Projects</dt><dd>Each project's progress and due date. Open one for its cards, and add a task by hand at the bottom. Each project has its own row of tabs, with counts (faint when empty): All, Not Started (a task with no agent and no pull request), then the Status sections. All shows every card with a pill saying where it stands; click the pill to go to the card on Status. The page remembers the tab you chose per project. Drag to reorder in any tab: in a tab that shows only some cards, the dragged card lands right after the card now above it (or right before the one below, at the top) in the project's one order.</dd>
       <dt>PRs</dt><dd>Every open pull request in one list: yours, and the ones waiting on others, with stack position and age (red after 4 days).</dd>
       <dt>+ at the bottom right</dt><dd>The Log: a chat with the assistant, a background session that posts what changed when it starts and every hour, and acts on what you write: says where something stands, adds a task, passes an instruction to an agent, starts work. It never merges, pushes or posts under your name. The robot icon in its header opens the assistant's own session in Ghostty (on the machine running this page), with a ✓ beside it once opened or a red "retry" when it was not. It opens from any tab, with a red dot when the assistant wrote since you last looked. Enter sends, Shift+Enter starts a new line, Cmd+Enter sends and closes the chat (with nothing typed it only closes). The + key opens it from anywhere on the page outside a text box. Scrolling over the chat never scrolls the page behind it. Under your message it says sending, then delivered, then ✓ once it is in the Log, and dots show until the assistant writes back, for up to two minutes.</dd>
@@ -606,7 +626,7 @@
 <script>
   const robot = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.5" y="5" width="11" height="8" rx="2"/><path d="M8 5V2.5M6 9v1M10 9v1"/></svg>'
   const chevron = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>'
-  const tabs = ['Now', 'Status', 'Projects', 'PRs']
+  const tabs = ['Status', 'Projects', 'PRs']
   const greptileIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M10.4 6.3A2.7 2.7 0 1 0 10.7 9H8.4"/></svg>'
   const teammateIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"/></svg>'
   const flowHelp = { 'not-started': 'Nothing is prepared for you yet: queue has an agent prepare it', preparing: 'An agent is putting the review together; it lands in Queued when ready', queued: 'Prepared for your review: press review', 'in-progress': 'You are reviewing it now', blocked: 'Blocked: the reason is on the card', complete: 'Done' }
@@ -624,6 +644,8 @@
   const nav = document.getElementById('nav')
   const sub = document.getElementById('sub')
   const view = document.getElementById('view')
+  const bars = document.getElementById('top')
+  new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${bars.offsetHeight}px` }).observe(bars)
   const lightbox = document.getElementById('lightbox')
   const commentsMenu = document.getElementById('comments-menu')
   const help = document.getElementById('help')
@@ -850,7 +872,7 @@
     const busy = waitingOn(item.id)
     return `<div class="buttons">${drawn.map((name) => {
       const off = name === 'answer' ? '' : buttonOff(name, item, sectionName)
-      const label = buttonLabels[name] || name
+      const label = buttonLabel(name, item)
       const part = name === 'block' || name === 'answer' ? name : null
       const behaviour = off || busy ? 'aria-disabled="true"' : part ? `data-toggle="${part}"` : `data-action="${name}"`
       const classes = `small${off ? ' off' : ''}${busy && !off ? ' busy' : ''}${part && !off && isOpen(part, place, item.id, part === 'answer' && place === 'Questions') ? ' open' : ''}`
@@ -1000,10 +1022,20 @@
   }
 
   const startable = (id) => notStarted(id) && !sectionOf(id) && !(state.hidden || []).some((hiddenCard) => hiddenCard.id === id)
-  const startGroups = () => state.projects.map((project) => ({ project: project, cards: project.cards.filter(startable) })).filter((group) => group.cards.length)
+  const startGroups = (backlog = false) => state.projects.filter((project) => Boolean(project.backlog) === backlog).map((project) => ({ project: project, cards: project.cards.filter(startable) })).filter((group) => group.cards.length)
   const startView = () => {
     const groups = startGroups()
-    if (!groups.length) return '<p class="empty">Nothing waiting to be started.</p>'
+    const backlogGroups = startGroups(true)
+    if (!groups.length && !backlogGroups.length) return '<p class="empty">Nothing waiting to be started.</p>'
+    const backlogOpen = Boolean(groupsOpen['Start:Backlog'])
+    const backlog = backlogGroups.length ? `
+      <section class="group start-backlog${backlogOpen ? ' open' : ''}">
+        <button class="group-head${backlogOpen ? ' open' : ''}" data-group="Start:Backlog" title="${backlogOpen ? 'Hide' : 'Show'} the projects put aside for later, not counted on Start">${chevron}<span>Backlog</span><b>${backlogGroups.reduce((total, group) => total + group.cards.length, 0)}</b></button>
+        <div class="group-body" ${backlogOpen ? '' : 'hidden'}>${startProjects(backlogGroups)}</div>
+      </section>` : ''
+    return `${groups.length ? startProjects(groups) : '<p class="empty">Nothing waiting to be started outside the backlog.</p>'}${backlog}`
+  }
+  const startProjects = (groups) => {
     return groups.map(({ project, cards }) => {
       const key = `Start:${project.name}`
       const open = key in groupsOpen ? groupsOpen[key] : true
@@ -1040,13 +1072,6 @@
         <div class="group-body" ${open ? '' : 'hidden'}>${group.cards.length ? listOf(key, group.cards) : ''}</div>
       </section>`
     }).join('')}${hiddenBlock}`
-  }
-
-  const inProgressIds = () => state.sections.flatMap((entry) => entry.cards).filter((id, index, all) => all.indexOf(id) === index && state.cards[id] && state.cards[id].state === 'in-progress')
-  const nowView = () => {
-    const ids = inProgressIds()
-    if (!ids.length) return '<p class="empty">Nothing in progress. Press review on a queued card to start one.</p>'
-    return `<div class="list" data-list="now">${ids.map((id) => card(id, 'now', { state: false })).join('')}</div>`
   }
 
   const notStarted = (id) => Boolean(state.cards[id]) && !state.cards[id].agent && !state.cards[id].done && !/#\d+$/.test(id)
@@ -1148,17 +1173,22 @@
     const start = new Date(now)
     start.setHours(8, 0, 0, 0)
     const share = Math.min(1, Math.max(0, (now - start) / (10 * 3600000)))
+    const icon = (paths) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
+    const icons = {
+      Day: icon('<circle cx="8" cy="8" r="2.6"/><path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1"/>'),
+      Water: icon('<path d="M8 1.8c2.4 3 4.3 5.3 4.3 7.8a4.3 4.3 0 0 1-8.6 0c0-2.5 1.9-4.8 4.3-7.8z"/>'),
+      Stand: icon('<circle cx="8" cy="2.9" r="1.4"/><path d="M8 5.8v4.4M8 10.2l-2.1 4M8 10.2l2.1 4M8 6.4l-2.8 2.6M8 6.4l2.8 2.6"/>')
+    }
     const tracker = (label, name) => {
       const marks = ((state.trackers || {})[name] || []).filter((mark) => localDate(new Date(mark)) === localDate(now))
       const last = marks.length ? marks.reduce((latest, mark) => new Date(mark) > new Date(latest) ? mark : latest) : null
       const minutes = last ? minutesSince(last) : null
-      const sinceStart = Math.floor((now - start) / 60000)
       const since = minutes === null ? '' : minutes === 0 ? 'just now' : minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''} ago` : `${minutes}m ago`
       const width = Math.min(100, marks.length / trackerGoal * 100)
-      const due = (minutes === null ? sinceStart : minutes) > 60
-      return `<div class="tracker-row"><button class="tracker${due ? ' due' : ''}" data-tracker="${name}" title="${marks.length} of ${trackerGoal} today. Click to add one; Option-click, or press and hold, to undo the last"><b>${label}</b><i><u style="width:${width}%"></u></i><span>${since}</span></button><button class="tracker-undo" data-undo-tracker="${name}" title="Undo the last one" ${marks.length ? '' : 'disabled'}>−</button></div>`
+      const due = !last || now - new Date(last) >= 3600000
+      return `<div class="tracker-row"><button class="tracker${due ? ' due' : ''}" data-tracker="${name}" aria-label="${label}" title="${label}: ${marks.length} of ${trackerGoal} today${since ? `, last ${since}` : ''}. Click to add one; Option-click, or press and hold, to undo the last">${icons[label]}<i><u style="width:${width}%"></u></i><span>${since}</span></button><button class="tracker-undo" data-undo-tracker="${name}" title="Undo the last one" ${marks.length ? '' : 'disabled'}>−</button></div>`
     }
-    document.getElementById('trackers').innerHTML = `<div class="tracker-row"><div class="tracker"><b>Day</b><i><u style="width:${Math.round(share * 100)}%"></u></i><span>${clockOf(now)}</span></div></div>${tracker('Water', 'water')}${tracker('Stand', 'stood')}`
+    document.getElementById('trackers').innerHTML = `<div class="tracker-row"><div class="tracker" title="Day: 8 am to 6 pm">${icons.Day}<i><u style="width:${Math.round(share * 100)}%"></u></i><span>${clockOf(now)}</span></div></div>${tracker('Water', 'water')}${tracker('Stand', 'stood')}`
   }
 
   const chatLanded = () => Boolean(chat.sent) && state.log.some((message) => message.from === 'me' && message.text === chat.sent.text.trim() && Date.parse(message.at) > chat.sent.at - 60000)
@@ -1226,6 +1256,15 @@
     list.innerHTML = `<button class="sync-now" data-sync-now title="Read GitHub again now. It also syncs by itself every 2 minutes while this page is open or an agent is working, else every 10, and pauses after GitHub's rate limit"${running ? ' disabled' : ''}>sync now</button>${pressText}<h3>History</h3><ul>${rows || '<li class="sync-row"><span>No syncs recorded yet</span></li>'}</ul>`
   }
 
+  const renderSettings = () => {
+    const choice = savedTheme()
+    const themeRow = `<li class="heading">Appearance</li><li class="theme-choices">${themeChoices.map((name) => `<button data-theme-choice="${name}" aria-pressed="${name === choice}" title="${name === 'system' ? 'Follow the system setting, light or dark' : `Always ${name}`}">${name[0].toUpperCase()}${name.slice(1)}</button>`).join('')}</li>`
+    const apps = (state && Array.isArray(state.localApps) ? state.localApps : []).filter((app) => app && app.url)
+    const appWord = (app) => app.answering === true ? 'answering now' : app.answering === false ? 'not answering right now' : 'not checked yet'
+    const appRows = apps.length ? `<li class="heading">Local apps</li>${apps.map((app) => `<li><a class="local-app${app.answering === false ? ' down' : ''}" href="${escape(app.url)}" target="_blank" rel="noopener" title="Open ${escape(app.url)} in a new tab · ${appWord(app)}"><i class="${app.answering === true ? 'answering' : ''}"></i><em>${escape(app.label || app.url)}</em><small>${escape(app.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></a></li>`).join('')}` : ''
+    document.getElementById('settings-list').innerHTML = `${themeRow}${appRows}<li class="divider"><button data-help title="How this page works: every section, card and button">Help<span>How this page works</span></button></li>`
+  }
+
   const render = () => {
     try {
       drawPage()
@@ -1268,6 +1307,7 @@
     const otherRows = otherSessions.length ? `<li class="finished-group"><button class="finished-head other-head${ui.otherSessionsOpen ? ' open' : ''}" data-others-toggle title="${ui.otherSessionsOpen ? 'Hide' : 'Show'} the background sessions that work on no card">${chevron}${otherSessions.length} other session${otherSessions.length === 1 ? '' : 's'}</button></li>${ui.otherSessionsOpen ? otherSessions.map((agent) => sessionRow(agent, false)).join('') : ''}` : ''
     document.getElementById('agents-list').innerHTML = `${liveRows}${finishedRows}${otherRows}`
     renderSync()
+    renderSettings()
     const answerOpen = openQuestionIds()
     const waiting = [...answerOpen, ...Object.keys(state.cards).filter((id) => !answerOpen.includes(id) && asking(state.cards[id]))].filter((id) => state.cards[id] && !addressed(state.cards[id])).length
     document.getElementById('questions-dot').hidden = !waiting
@@ -1282,10 +1322,11 @@
     const subTabs = [...state.sections.map((entry) => ({ name: entry.name, count: countOf(entry) })), { name: 'Start', count: startGroups().reduce((total, group) => total + group.cards.length, 0) }]
     sub.innerHTML = subTabs.map((entry, index) => `<button data-name="${escape(entry.name)}" title="${escape(sectionHelp[entry.name] || '')}" class="${entry.count ? '' : 'none'}${entry.name === section ? ' on' : ''}"><i>${index + 1}</i>${escape(entry.name)}<b>${entry.count}</b></button>`).join('')
     main.classList.toggle('wide', tab === 'PRs')
-    const views = { Now: nowView, Status: statusView, Projects: projectsView, PRs: pullsView }
+    const views = { Status: statusView, Projects: projectsView, PRs: pullsView }
     view.innerHTML = views[tab]()
     const elsewhere = Object.keys(pending).filter((id) => !view.querySelector(`.task[data-id="${CSS.escape(id)}"]`))
     if (elsewhere.length) view.insertAdjacentHTML('afterbegin', `<div class="notices">${elsewhere.map((id) => `<div><b>${escape(pending[id].title)}</b>${pressLine(id)}</div>`).join('')}</div>`)
+    keepAnchor()
     renderChat()
     renderCommentsMenu(false)
   }
@@ -1310,6 +1351,71 @@
     return Boolean(element && element !== chatField && (element.matches('input[type=text], textarea') || element.isContentEditable))
   }
   const videoPlaying = () => [...document.querySelectorAll('video')].some((video) => !video.paused && !video.ended)
+
+  const anchorSelector = '.task[data-id], .group-head, .stream-head, .pull'
+  const anchorKeyName = 'work-page-anchor'
+  let heldPlaces = null
+  let pointer = null
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(anchorKeyName))
+    if (Array.isArray(saved) && saved.every((entry) => entry && typeof entry.key === 'string' && Number.isFinite(entry.top))) heldPlaces = saved
+  } catch (error) {}
+  history.scrollRestoration = 'manual'
+  const anchorKey = (element) => {
+    if (element.matches('.task')) return `task|${element.closest('[data-list]') ? element.closest('[data-list]').dataset.list : ''}|${element.dataset.place}|${element.dataset.id}`
+    if (element.matches('.group-head')) return `group|${element.dataset.group}`
+    if (element.matches('.stream-head')) return `project|${element.dataset.project}`
+    let heading = element.previousElementSibling
+    while (heading && heading.tagName !== 'H3') heading = heading.previousElementSibling
+    const number = element.querySelector('.number')
+    return `pull|${heading ? heading.firstChild.textContent : ''}|${number ? number.textContent : element.textContent}`
+  }
+  const anchorElements = () => [...view.querySelectorAll(anchorSelector)].filter((element) => element.getClientRects().length)
+  const takeAnchor = () => {
+    if (!state) return
+    const elements = anchorElements()
+    if (!elements.length) {
+      heldPlaces = []
+      return
+    }
+    const boxes = elements.map((element) => element.getBoundingClientRect())
+    const barsBottom = bars.getBoundingClientRect().bottom
+    const onScreen = (index) => index >= 0 && boxes[index].bottom > barsBottom && boxes[index].top < window.innerHeight
+    const focused = fieldFocused() ? elements.indexOf(document.activeElement.closest(anchorSelector)) : -1
+    const hovered = pointer ? document.elementFromPoint(pointer.x, pointer.y) : null
+    const pointed = hovered ? elements.indexOf(hovered.closest(anchorSelector)) : -1
+    const reading = (barsBottom + window.innerHeight) / 2
+    const distances = boxes.map((box) => box.top > reading ? box.top - reading : box.bottom < reading ? reading - box.bottom : 0)
+    const openDistances = distances.map((distance, index) => onScreen(index) && elements[index].querySelector('[data-toggle="detail"].open') ? distance : Infinity)
+    const nearestOpen = openDistances.indexOf(Math.min(...openDistances))
+    const chosen = onScreen(focused) ? focused : onScreen(pointed) ? pointed : openDistances[nearestOpen] < Infinity ? nearestOpen : distances.indexOf(Math.min(...distances))
+    const order = [chosen]
+    for (let index = chosen - 1; index >= 0; index -= 1) order.push(index)
+    for (let index = chosen + 1; index < elements.length; index += 1) order.push(index)
+    heldPlaces = order.map((index) => ({ key: anchorKey(elements[index]), top: boxes[index].top }))
+  }
+  const keepAnchor = () => {
+    if (heldPlaces && state) {
+      const present = new Map(anchorElements().map((element) => [anchorKey(element), element]))
+      const kept = heldPlaces.find((entry) => present.has(entry.key))
+      const shift = kept ? present.get(kept.key).getBoundingClientRect().top - kept.top : 0
+      if (Math.abs(shift) >= 0.5) window.scrollBy(0, shift)
+    }
+    takeAnchor()
+  }
+  window.addEventListener('scroll', takeAnchor, { passive: true })
+  document.addEventListener('focusin', takeAnchor)
+  document.addEventListener('mouseover', (event) => {
+    pointer = { x: event.clientX, y: event.clientY }
+    takeAnchor()
+  })
+  document.addEventListener('mouseout', (event) => { if (!event.relatedTarget) pointer = null })
+  window.addEventListener('pagehide', () => {
+    try { sessionStorage.setItem(anchorKeyName, JSON.stringify(heldPlaces || [])) } catch (error) {}
+  })
+  const anchorWatch = new ResizeObserver(keepAnchor)
+  anchorWatch.observe(view)
+  anchorWatch.observe(bars)
 
   const redrawKeepingFocus = () => {
     const element = document.activeElement
@@ -1488,7 +1594,7 @@
     section = button.dataset.name
     showTab('Status')
   })
-  const showMenu = (shown) => ['sync', 'agents', 'questions'].forEach((name) => {
+  const showMenu = (shown) => ['sync', 'agents', 'questions', 'settings'].forEach((name) => {
     document.getElementById(`${name}-list`).hidden = name !== shown
     document.getElementById(name).setAttribute('aria-expanded', String(name === shown))
   })
@@ -1501,6 +1607,24 @@
   document.getElementById('questions').addEventListener('click', () => {
     showMenu(document.getElementById('questions-list').hidden ? 'questions' : null)
   })
+  document.getElementById('settings').addEventListener('click', () => {
+    showMenu(document.getElementById('settings-list').hidden ? 'settings' : null)
+  })
+  document.getElementById('settings-list').addEventListener('click', (event) => {
+    const theme = event.target.closest('[data-theme-choice]')
+    if (theme) {
+      chooseTheme(theme.dataset.themeChoice)
+      renderSettings()
+      return
+    }
+    if (event.target.closest('[data-help]')) {
+      showMenu(null)
+      help.hidden = false
+      return
+    }
+    if (event.target.closest('.local-app')) showMenu(null)
+  })
+  window.addEventListener('storage', (event) => { if (event.key === themeKey) renderSettings() })
   document.getElementById('sync-list').addEventListener('click', async (event) => {
     if (!event.target.closest('[data-sync-now]') || (ui.syncPress && !ui.syncPress.answered)) return
     const press = { at: new Date().toISOString() }
@@ -1742,7 +1866,6 @@
   document.addEventListener('click', (event) => {
     if (!event.composedPath().some((element) => element.classList && element.classList.contains('menu'))) showMenu(null)
   })
-  document.getElementById('help-button').addEventListener('click', () => { help.hidden = false })
   document.getElementById('help-close').addEventListener('click', () => { help.hidden = true })
   help.addEventListener('click', (event) => {
     if (event.target === help) help.hidden = true
@@ -1922,6 +2045,13 @@
     if (action === 'enlarge') { enlarge(cardElement); return }
     if (action === 'context') { enlarge(cardElement, Number(target.dataset.index)); return }
     if (action === 'terminal') { post('/api/terminal', { id: id }); return }
+    const item = state.cards[id]
+    if (action === 'review' && item.state === 'queued' && !(item.materials || []).length && item.agent && item.agent.state === 'done' && item.explanation) {
+      ui.open[`detail|${place}|${id}`] = true
+      ui.panel[id] = 'Explanation'
+      render()
+      return
+    }
     if (action === 'queue' || action === 'review' || action === 'requeue' || action === 'dismiss') { press(id, action, `/api/${action}`, { id: id }); return }
     if (action === 'block-send') { sendBlock(id, place); return }
     if (action === 'message') { messageAbout(id); return }
@@ -2115,6 +2245,7 @@
 
   loadPlace()
   savePlace()
+  renderSettings()
   fetchState(true)
   setInterval(() => {
     if (!chat.sent) return

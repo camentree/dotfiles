@@ -27,7 +27,7 @@ No other classes and no inline styles. `~/.claude/skills/review/summary-example.
 
 ## What goes in each
 
-- **What the PR does:** the change in very simple terms, a story with a resident and real amounts when the change has a user, then its pieces and the author's questions. Then whatever shows it best: the proof's recording (captions above the picture, as the proof skill says, a screenshot as poster), screenshots, or the curls to try.
+- **What the PR does:** the change in very simple terms, a story with a resident and real amounts when the change has a user, then its pieces and the author's questions. Then whatever shows it best: the proof's recording (captions above the picture, as the proof skill says, a screenshot as poster), screenshots, or the curls to try. A change with anything on screen always has its recording or screenshots here, not only in Behavior review (2026-12-02).
 - **Run the app:** what is running and where.
 - **Code review:** each finding in plain words, the author's questions answered, what held behind a toggle; a companion pull request's findings and CI under their own `<h3>`.
 - **Behavior review:** the verdict, what looks off, then behind toggles what the recording doesn't cover and how it was run.

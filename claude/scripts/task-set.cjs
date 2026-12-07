@@ -10,7 +10,7 @@ const materialKinds = ['pr', 'difit', 'context', 'proof', 'linear', 'other']
 const videoExtensions = ['.mp4', '.mov', '.webm', '.m4v']
 const imageExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg']
 const usage = `usage: node task-set.cjs [--task <repo>/<branch>] [--title "..."] [--kind ${kinds.join('|')}] [--project "..."] [--pull <url>] [--ticket <url>] [--base <branch>]
-  [--state ${states.join('|')}] [--doing "..."] [--session "<name>"] [--session-id <uuid>] [--agent-kind fix|address|review|start] [--ready ${readies.join('|')}]
+  [--state ${states.join('|')}] [--doing "..."] [--own-session] [--session "<name>"] [--session-id <uuid>] [--agent-kind fix|address|review|start] [--ready ${readies.join('|')}]
   [--explanation "..."] [--description-file <path>] [--label <label>]...
   [--decision "<title>" --why "..." [--alternative "..."]] [--finding "<title>" --detail "..." [--reproduced]]
   [--proof <file> --caption "..."] [--proof-clear] [--findings-clear] [--decisions-clear]
@@ -25,9 +25,17 @@ const fail = (message) => {
 }
 
 const git = (args) => childProcess.execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+const listedSessions = () => {
+  try {
+    const output = childProcess.execFileSync('claude', ['agents', '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20000 })
+    return JSON.parse(output.slice(output.indexOf('['), output.lastIndexOf(']') + 1))
+  } catch (error) {
+    return []
+  }
+}
 
 const valueFlags = ['--task', '--title', '--kind', '--project', '--pull', '--ticket', '--base', '--state', '--doing', '--session', '--session-id', '--agent-kind', '--ready', '--explanation', '--description-file', '--label', '--decision', '--why', '--alternative', '--finding', '--detail', '--proof', '--context', '--caption', '--question', '--explanation-q', '--why-q', '--option', '--picture', '--review-file', '--material', '--tab-group']
-const switchFlags = ['--reproduced', '--proof-clear', '--context-clear', '--findings-clear', '--decisions-clear', '--question-clear', '--material-clear', '--json']
+const switchFlags = ['--reproduced', '--own-session', '--proof-clear', '--context-clear', '--findings-clear', '--decisions-clear', '--question-clear', '--material-clear', '--json']
 
 const flags = process.argv.slice(2)
 const options = { labels: [], decisions: [], findings: [], proofs: [], contexts: [], materials: [], question: null }
@@ -87,6 +95,18 @@ for (let index = 0; index < flags.length; index += 1) {
 if (options.kind && !kinds.includes(options.kind)) fail(`--kind must be one of ${kinds.join(', ')}`)
 if (options.state && !states.includes(options.state)) fail(`--state must be one of ${states.join(', ')}`)
 if (options.ready && !readies.includes(options.ready)) fail(`--ready must be one of ${readies.join(', ')}`)
+if (options['own-session']) {
+  if (!process.env.CLAUDE_CODE_SESSION_ID) fail('--own-session needs CLAUDE_CODE_SESSION_ID, set only inside a Claude Code session')
+  if (options.session || options['session-id']) fail('--own-session takes the place of --session and --session-id')
+  options['session-id'] = process.env.CLAUDE_CODE_SESSION_ID
+  const own = listedSessions().find((session) => session.sessionId === options['session-id'])
+  options.session = own && own.name ? own.name : null
+} else if (options.session && !options['session-id']) {
+  const named = listedSessions()
+    .filter((session) => (session.name || '').toLowerCase() === options.session.toLowerCase())
+    .sort((first, second) => second.startedAt - first.startedAt)
+  options['session-id'] = named.length ? named[0].sessionId : null
+}
 
 let repo
 let branch
@@ -171,9 +191,12 @@ const agentFlags = ['state', 'doing', 'ready', 'session', 'session-id', 'agent-k
 const agentActivity = agentFlags.some((name) => options[name] !== undefined) || options.decisions.length > 0 || options.findings.length > 0 || options.proofs.length > 0 || options.materials.length > 0 || Boolean(options.question)
 if (agentActivity) {
   const agent = task.agent || { session: null, sessionId: null, state: null, doing: null, since: null, heartbeat: null }
-  if (options.session) agent.session = options.session
-  if (options['session-id'] && options['session-id'] !== agent.sessionId) delete agent.kind
-  if (options['session-id']) agent.sessionId = options['session-id']
+  if (options.session !== undefined) agent.session = options.session
+  if (options['session-id'] !== undefined && options['session-id'] !== agent.sessionId) {
+    delete agent.kind
+    if (agent.sessionId && !(agent.former || []).includes(agent.sessionId)) agent.former = [...(agent.former || []), agent.sessionId].slice(-20)
+    agent.sessionId = options['session-id']
+  }
   if (options['agent-kind']) agent.kind = options['agent-kind']
   if (options.doing) agent.doing = options.doing
   if (options.question) {

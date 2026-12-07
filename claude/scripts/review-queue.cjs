@@ -3,7 +3,7 @@ const path = require('node:path')
 const { checksFields, directory, graphql, plainTitle, areaOf, checksOf, readMarks, stamp } = require('./pull-common.cjs')
 
 const owner = 'augusthealth'
-const repositories = ['valinor', 'august-backend', 'august-frontend', 'Experimental-Tools']
+const repositories = ['valinor', 'Experimental-Tools']
 const migratedFromPattern = /Migrated from (https:\/\/github\.com\/augusthealth\/august-(?:backend|frontend)\/pull\/\d+)/
 const me = 'camentree'
 const team = 'move-ins'
@@ -47,7 +47,7 @@ const watchedPulls = () => new Set(taskFiles(tasksDirectory).map((file) => {
   }
 }).filter(Boolean))
 
-const buildQueue = ({ open, myTeams, watched, movedFrom }) => {
+const buildQueue = ({ open, myTeams, watched, movedFrom, mentioned = new Set() }) => {
   const dismissed = readMarks().dismissed
   const queue = []
   const details = []
@@ -67,8 +67,9 @@ const buildQueue = ({ open, myTeams, watched, movedFrom }) => {
       const askedTeam = everAsked.has(team)
       const teamsPending = pending.filter((name) => myTeams.includes(name))
       const isWatched = watched.has(pullRequest.url)
-      if (!askedMe && !askedTeam && !mine && !isWatched) continue
-      if (pullRequest.isDraft && !isWatched) continue
+      const isMentioned = mentioned.has(pullRequest.url)
+      if (!askedMe && !askedTeam && !mine && !isWatched && !isMentioned) continue
+      if (pullRequest.isDraft && !isWatched && !isMentioned) continue
       const lastCommitDates = pullRequest.commits.nodes.length ? pullRequest.commits.nodes[0].commit : null
       const lastCommit = lastCommitDates ? (carriedReviews.includes(mine) ? lastCommitDates.authoredDate : lastCommitDates.committedDate) : null
       const teammateReviews = reviews.filter((review) => teammates.includes(review.author.login))
@@ -88,7 +89,7 @@ const buildQueue = ({ open, myTeams, watched, movedFrom }) => {
       } else {
         queued = false
         needsMe = false
-        why = teamsPending.length ? `asks for ${teamsPending.join(' and ')}${askedTeam ? ', and a move-ins teammate has reviewed' : ''}` : 'an agent has a task on it'
+        why = teamsPending.length ? `asks for ${teamsPending.join(' and ')}${askedTeam ? ', and a move-ins teammate has reviewed' : ''}` : isWatched ? 'an agent has a task on it' : 'mentions you'
       }
       const isDismissed = Boolean(dismissed[pullRequest.url])
       if (isDismissed) {
@@ -116,7 +117,7 @@ const buildQueue = ({ open, myTeams, watched, movedFrom }) => {
         title: plainTitle(pullRequest.title),
         author,
         createdAt: pullRequest.createdAt,
-        area: name === 'august-frontend' ? 'frontend' : name === 'august-backend' ? 'backend' : null,
+        area: null,
         teams,
         reviewCount: reviews.filter((review) => !review.author.login.endsWith('[bot]') && review.author.login !== 'greptile-apps').length,
         draft: pullRequest.isDraft,
@@ -124,7 +125,7 @@ const buildQueue = ({ open, myTeams, watched, movedFrom }) => {
         reviewedByMe: Boolean(mine),
         pushedSince,
         section: isDismissed ? 'dismissed' : mine && pushedSince && mine.state !== 'APPROVED' ? 're-review' : mine ? 'reviewed' : 'needs-you',
-        reason: askedMe ? 'asks you' : askedTeam ? 'asks move-ins' : teamsPending.length ? `asks ${teamsPending.join(' and ')}` : 'watched',
+        reason: askedMe ? 'asks you' : askedTeam ? 'asks move-ins' : teamsPending.length ? `asks ${teamsPending.join(' and ')}` : isWatched ? 'watched' : 'mentions you',
         needsMe,
         why,
         requestedMe: pending.includes(me),
@@ -134,7 +135,8 @@ const buildQueue = ({ open, myTeams, watched, movedFrom }) => {
         myReview: mine ? { state: mine.state, at: mine.submittedAt } : null,
         pendingReview: pullRequest.pendingReviews.nodes.some((review) => review.author && review.author.login === me),
         lastCommit,
-        watched: isWatched
+        watched: isWatched,
+        mentionOnly: !askedMe && !askedTeam && !mine && !isWatched
       })
     }
   }

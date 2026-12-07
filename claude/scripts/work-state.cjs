@@ -17,8 +17,10 @@ const teamsMilliseconds = 24 * 60 * 60 * 1000
 const batchSize = 10
 
 const listFields = 'number url state isDraft updatedAt headRefOid author { login }'
-const knownFields = `${listFields} mergeable mergeStateStatus
+const knownFields = `${listFields} mergeable mergeStateStatus reviewDecision
   commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+  reviews(first: 1) { totalCount }
+  reviewRequests(first: 1) { totalCount }
   pendingReviews: reviews(states: PENDING, first: 5) { totalCount }`
 
 const fullFields = `number url title body isDraft createdAt state updatedAt author { login } baseRefName headRefName headRefOid additions deletions reviewDecision mergeable mergeStateStatus
@@ -29,6 +31,7 @@ const fullFields = `number url title body isDraft createdAt state updatedAt auth
   latestReviews(first: 20) { nodes { author { __typename login } state submittedAt } }
   pendingReviews: reviews(states: PENDING, first: 5) { nodes { author { login } } }
   reviewThreads(first: 100) { nodes { isResolved comments(first: 20) { nodes { author { __typename login } createdAt body } } ${lastCommentField} } }
+  comments(last: 50) { nodes { author { __typename login } createdAt body } }
   timelineItems(first: 50, itemTypes: [REVIEW_REQUESTED_EVENT]) { nodes { ... on ReviewRequestedEvent { requestedReviewer { __typename ... on User { login } ... on Team { slug } } } } }
   requestEvents: timelineItems(last: 50, itemTypes: [REVIEW_REQUESTED_EVENT]) { nodes { ... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { login } ... on Team { slug } } } } }`
 
@@ -56,7 +59,7 @@ const byNumberQuery = (pulls, selection) => repositories.map((repository) => {
 }).join('\n')
 const byNumberNodes = (data, pulls) => pulls.map((pull) => data[aliasOf(pull.repository)] && data[aliasOf(pull.repository)][`pull${pull.number}`]).filter(Boolean)
 const rollupStateOf = (node) => (node.commits && node.commits.nodes.length && node.commits.nodes[0].commit.statusCheckRollup ? node.commits.nodes[0].commit.statusCheckRollup.state : null)
-const fingerprintOf = (node) => JSON.stringify([node.updatedAt, node.headRefOid, node.isDraft, rollupStateOf(node), node.pendingReviews ? node.pendingReviews.totalCount : null])
+const fingerprintOf = (node) => JSON.stringify([node.updatedAt, node.headRefOid, node.isDraft, rollupStateOf(node), node.pendingReviews ? node.pendingReviews.totalCount : null, node.reviewDecision || null, node.reviews ? node.reviews.totalCount : null, node.reviewRequests ? node.reviewRequests.totalCount : null])
 
 const cache = readJson(cachePath, { fullScanAt: null, teams: null, pulls: {} })
 const startedAt = Date.now()
@@ -68,16 +71,20 @@ const searches = {
   mine: `is:pr is:open author:${me} repo:${owner}/valinor`,
   requested: `is:pr is:open review-requested:${me} ${repositoryFilter}`,
   teamRequested: `is:pr is:open team-review-requested:${owner}/${team} ${repositoryFilter}`,
-  reviewed: `is:pr is:open reviewed-by:${me} ${repositoryFilter}`
+  reviewed: `is:pr is:open reviewed-by:${me} ${repositoryFilter}`,
+  mentioned: `is:pr is:open mentions:${me} ${repositoryFilter}`
 }
 const known = [...Object.keys(cache.pulls).filter((url) => cache.pulls[url].member), ...watched].map(pullOf).filter((pull) => pull && repositories.includes(pull.repository))
 const scanField = (repository, after) => `scan${aliasOf(repository)}: repository(owner: "${owner}", name: "${repository}") { pullRequests(states: OPEN, first: 100${after ? `, after: "${after}"` : ''}) { pageInfo { hasNextPage endCursor } nodes { ${listFields} } } }`
 
-const listing = graphql(`query {
-  ${Object.entries(searches).map(([alias, text]) => `${alias}: search(query: "${text}", type: ISSUE, first: 100) { issueCount nodes { ... on PullRequest { ${listFields} } } }`).join('\n')}
+const listing = {}
+for (const [alias, text] of Object.entries(searches)) Object.assign(listing, graphql(`query { ${alias}: search(query: "${text}", type: ISSUE, first: 100) { issueCount nodes { ... on PullRequest { ${listFields} } } } }`))
+if (known.length || teamsStale) {
+  Object.assign(listing, graphql(`query {
   ${byNumberQuery(known, knownFields)}
   ${teamsStale ? `organization(login: "${owner}") { teams(first: 50, userLogins: ["${me}"]) { nodes { slug } } }` : ''}
-}`)
+}`))
+}
 for (const alias of Object.keys(searches)) if (listing[alias].issueCount > 100) console.error(`search ${alias} has ${listing[alias].issueCount} results, only 100 read`)
 const lights = Object.keys(searches).flatMap((alias) => listing[alias].nodes)
 if (fullScan) {
@@ -92,16 +99,18 @@ if (fullScan) {
 }
 lights.push(...byNumberNodes(listing, known))
 const myTeams = teamsStale ? listing.organization.teams.nodes.map((node) => node.slug) : cache.teams.slugs
+const mentionUrls = new Set(listing.mentioned.nodes.map((light) => light.url).filter(Boolean))
 
 const lightByUrl = new Map()
 for (const light of lights) if (light.number && pullOf(light.url)) lightByUrl.set(light.url, light)
 for (const [url, light] of lightByUrl) if (light.state !== 'OPEN') lightByUrl.delete(url)
 const myUrls = new Set([...lightByUrl.values()].filter((light) => light.author && light.author.login === me && pullOf(light.url).repository === 'valinor').map((light) => light.url))
-const considered = [...lightByUrl.values()].filter((light) => myUrls.has(light.url) || ((!light.author || light.author.login !== me) && (!light.isDraft || watched.has(light.url))))
+const considered = [...lightByUrl.values()].filter((light) => myUrls.has(light.url) || ((!light.author || light.author.login !== me) && (!light.isDraft || watched.has(light.url) || mentionUrls.has(light.url))))
 const needsFetch = (light) => {
   const cached = cache.pulls[light.url]
   if (!cached || cached.fingerprint !== fingerprintOf(light)) return true
-  if (!cached.node) return watched.has(light.url) || myUrls.has(light.url)
+  if (!cached.node) return watched.has(light.url) || myUrls.has(light.url) || mentionUrls.has(light.url)
+  if (!cached.member) return false
   return startedAt - Date.parse(cached.fetchedAt) > staleMilliseconds
 }
 const toFetch = considered.filter(needsFetch).map((light) => pullOf(light.url))
@@ -142,6 +151,21 @@ for (const light of considered) {
 const nodeOf = (url) => nodes.get(url)
 const sourceNodeOf = (url) => (sources.get(url) || {}).node || null
 
+const isBotAuthor = (author) => author.__typename === 'Bot' || author.login.endsWith('[bot]')
+const mentionPattern = new RegExp(`@${me}\\b`, 'i')
+const mentionOf = (node) => {
+  const comments = [...(node.comments ? node.comments.nodes : []), ...node.reviewThreads.nodes.flatMap((thread) => thread.comments.nodes)]
+  const mentions = comments.filter((comment) => comment.author && comment.author.login !== me && !isBotAuthor(comment.author) && mentionPattern.test(comment.body || '')).sort((first, second) => first.createdAt.localeCompare(second.createdAt))
+  const last = mentions.pop()
+  if (!last) return null
+  const mineAfter = [
+    ...comments.filter((comment) => comment.author && comment.author.login === me).map((comment) => comment.createdAt),
+    ...node.latestReviews.nodes.filter((review) => review.author && review.author.login === me).map((review) => review.submittedAt)
+  ].some((moment) => moment > last.createdAt)
+  return mineAfter ? null : { by: last.author.login, at: last.createdAt }
+}
+const mentioned = new Set([...nodes.values()].filter((node) => !myUrls.has(node.url) && mentionOf(node)).map((node) => node.url))
+
 const myNodes = [...myUrls].map(nodeOf).filter(Boolean)
 const originals = Object.fromEntries(myNodes.filter((node) => sources.has(node.url)).map((node) => [`pull${node.number}`, { pullRequest: sourceNodeOf(node.url) }]))
 const myResult = buildPulls(myNodes, originals)
@@ -153,7 +177,7 @@ const open = repositories.map((repository) => ({
   name: repository,
   pullRequests: [...nodes.values()].filter((node) => !myUrls.has(node.url) && pullOf(node.url).repository === repository).sort((first, second) => lightByUrl.get(second.url).updatedAt.localeCompare(lightByUrl.get(first.url).updatedAt))
 }))
-const built = buildQueue({ open, myTeams, watched, movedFrom: (url) => (url ? sourceByUrl.get(url) || null : null) })
+const built = buildQueue({ open, myTeams, watched, movedFrom: (url) => (url ? sourceByUrl.get(url) || null : null), mentioned })
 addExtras(built.details, (entry) => nodeOf(entry.url))
 const members = new Set([...myUrls, ...built.details.map((entry) => entry.url)])
 const { queue, pulls: reviewDetails } = writeReviews(built)
@@ -182,7 +206,6 @@ const threadsOf = (extra, counted) => {
   }
 }
 
-const isBotAuthor = (author) => author.__typename === 'Bot' || author.login.endsWith('[bot]')
 const reviewedByOf = (extra, author) => {
   const reviewAuthors = extra.latestReviews.nodes.map((review) => review.author)
   const commentAuthors = extra.reviewThreads.nodes.filter(openThread).flatMap((thread) => thread.comments.nodes.map((comment) => comment.author && lastSpeakerOf(comment) !== comment.author.login ? { login: lastSpeakerOf(comment) } : comment.author))
@@ -248,7 +271,8 @@ const mine = myPulls.map((pull) => {
     waits: waits.length ? waits.join(', ') : null,
     lastPush: pull.lastPush,
     lastReview: lastReviewOf(extra),
-    stateSince
+    stateSince,
+    mention: mentionOf(extra)
   }
 })
 
@@ -303,6 +327,8 @@ const teammates = reviewDetails.map((entry) => {
     respondedSinceReview: Boolean(myReview) && Boolean(authorActivity) && authorActivity > myReview.submittedAt,
     pendingReview: Boolean(entry.pendingReview),
     watched: Boolean(entry.watched),
+    mentionOnly: Boolean(entry.mentionOnly),
+    mention: mentionOf(extra),
     askedAt: asked,
     mergeable: extra.mergeable,
     mergeState: extra.mergeStateStatus,
@@ -333,8 +359,8 @@ const pulls = fullScan ? {} : Object.fromEntries(Object.entries(cache.pulls).fil
 for (const light of lightByUrl.values()) {
   const url = light.url
   const cached = cache.pulls[url]
-  if (fetched.has(url) && members.has(url)) pulls[url] = { fingerprint: fingerprintOf(light), fetchedAt, member: true, node: fetched.get(url), source: sources.get(url) || null }
-  else if (nodes.has(url) && members.has(url)) pulls[url] = cached
+  if (fetched.has(url) && (members.has(url) || mentionUrls.has(url))) pulls[url] = { fingerprint: fingerprintOf(light), fetchedAt, member: members.has(url), node: fetched.get(url), source: sources.get(url) || null }
+  else if (nodes.has(url) && (members.has(url) || mentionUrls.has(url))) pulls[url] = { ...cached, member: members.has(url) }
   else pulls[url] = { fingerprint: fingerprintOf(light), member: false }
 }
 writeJson(cachePath, { fullScanAt: fullScan ? fetchedAt : cache.fullScanAt, teams: teamsStale ? { at: fetchedAt, slugs: myTeams } : cache.teams, pulls })

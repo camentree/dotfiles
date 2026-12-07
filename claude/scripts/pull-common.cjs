@@ -28,13 +28,18 @@ const retryMomentOf = (headers) => {
   return null
 }
 const rateLimited = (error) => /rate limit/i.test(`${error.stderr || ''} ${error.stdout || ''}`)
-const graphql = (text, variables = []) => {
+const gatewayFailed = (error) => /HTTP 50[234]/.test(error.stderr || '')
+const graphql = (text, variables = [], attempt = 1) => {
   usage.calls += 1
   const counted = text.replace(/}\s*$/, ' rateLimit { cost remaining } }')
   let output
   try {
     output = childProcess.execFileSync('gh', ['api', '-i', 'graphql', '-f', `query=${counted}`, ...variables], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: ghEnvironment, stdio: ['ignore', 'pipe', 'pipe'] })
   } catch (error) {
+    if (!rateLimited(error) && gatewayFailed(error) && attempt === 1) {
+      console.error(`${error.stderr.trim()} (retried once)`)
+      return graphql(text, variables, 2)
+    }
     if (!rateLimited(error)) throw new Error((error.stderr || error.message).trim())
     const retryAt = error.stdout ? retryMomentOf(splitResponse(error.stdout).headers) : null
     throw new Error(`gh: GitHub rate limit: ${(error.stderr || '').replace(/^gh:\s*/, '').trim()}${retryAt ? ` retry after ${retryAt}` : ''}`)

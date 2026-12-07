@@ -19,6 +19,7 @@
     ngrok
     postgresql
     protobuf_21
+    scalafmt
     # nixpkgs builds snowflake-cli without boto3, so the AWS workload-identity
     # login abulafia uses crashes; add the connector's boto extra.
     (snowflake-cli.overridePythonAttrs (old: {

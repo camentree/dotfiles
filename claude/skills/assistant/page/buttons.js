@@ -1,4 +1,5 @@
 const buttonLabels = { open: 'review', requeue: 'to queue' }
+const buttonLabel = (name, item) => name === 'queue' && item.queueing ? 'queueing…' : buttonLabels[name] || name
 
 const buttonHelp = (name, sectionName) => ({
   answer: "Answer the agent's question. A box opens with the question, its options and a field for your words",
@@ -23,12 +24,14 @@ const buttonOff = (name, item, sectionName) => {
   const reviewing = Boolean(item.agent) && item.agent.state === 'reviewing'
   const working = Boolean(item.agent) && item.agent.state === 'working'
   if (name === 'queue' && item.waitsOnTeammate) return "nothing for you to review: it waits on a teammate's review. It turns on once something comes back to you (threads, failing checks, changes requested)"
-  if (name === 'queue' && item.state === 'preparing') return 'an agent is preparing it; it lands in Queued when ready'
+  if (name === 'queue' && item.state === 'preparing') return 'queueing in progress: an agent is preparing it, and it lands in Queued when ready'
   if (name === 'queue' && item.state === 'in-progress') return 'you are reviewing it. Press to queue to move it back to Queued'
   if (name === 'queue' && item.state !== 'queued' && (item.materials || []).length) return 'its review is already prepared. Press to queue to move it to Queued'
-  if (name === 'queue') return 'it is already in Queued'
+  if (name === 'queue') return 'already queued'
   if (name === 'requeue' && item.state === 'queued') return 'it is already in Queued'
   if (name === 'requeue') return 'only a card in progress or blocked moves back to Queued. Press queue to have it prepared'
+  if (name === 'review' && item.queueing) return 'queueing in progress: it opens once the agent has it ready'
+  if (name === 'review' && (item.buttons || []).includes('queue')) return 'queue it first'
   if (name === 'review') return 'nothing to review yet: it has no review materials. Press queue to have them prepared'
   if (name === 'block') return 'it is already blocked'
   if (name === 'agent') return 'no agent can be started or reached on this card'
@@ -42,8 +45,9 @@ const buttonOff = (name, item, sectionName) => {
 const buttonTitle = (name, item, sectionName) => {
   const live = name === 'agent' && Boolean(item.agent) && !['done', 'stopped'].includes(item.agent.state)
   if (name === 'open' && item.agent && item.agent.state === 'reviewing') return 'It is open in difit: opens it in a new tab. If its difit server has stopped, the agent is asked to open it again'
-  const materials = item.materials || []
+  const materials = (item.buttons || []).includes('review') ? item.materials || [] : []
   if (name === 'review' && materials.length) return `Open ${materials.map((material) => material.label).join(', ')} in one Safari tab group named "${item.tabGroup}", and move it to In Progress`
+  if (name === 'review' && item.state === 'queued' && item.agent && item.agent.state === 'done' && item.explanation) return "Open the agent's result in the explanation below. Tick it done once you have read it"
   if (name === 'review' && item.state === 'queued') return 'Nothing to open is recorded on it: asks its agent to open what it prepared, and moves it to In Progress'
   const help = buttonHelp(live ? 'note' : name, sectionName)
   const off = buttonOff(name, item, sectionName)

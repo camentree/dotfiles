@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>(difit) Review</title>
 <link rel="icon" href="/icons/difit.svg" type="image/svg+xml">
+<script src="theme.js"></script>
 <style>
   :root {
     color-scheme: light;
@@ -18,19 +19,17 @@
     --accent: #5b5bd6;
     --failure: #c4372a;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --page: #0e0e10;
-      --card: #19191c;
-      --text: #e9e9ec;
-      --muted: #8b8d96;
-      --faint: #55575f;
-      --line: #2d2d33;
-      --field: #232327;
-      --accent: #8f94f2;
-      --failure: #ef8a7b;
-    }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --page: #0e0e10;
+    --card: #19191c;
+    --text: #e9e9ec;
+    --muted: #8b8d96;
+    --faint: #55575f;
+    --line: #2d2d33;
+    --field: #232327;
+    --accent: #8f94f2;
+    --failure: #ef8a7b;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
