@@ -155,7 +155,7 @@ On each comment the difit comment watch reports (or a leftover `[comments sent]`
 
 His branch:
 
-- A change request, or a yes to a finding's fix: say in the thread whether you agree before touching code — "agree, doing it: <the change in a line>", or what you'd do instead and why. Then a commit of its own. Reply `done in <sha>` plus one line on what changed. Then run the tests that cover it.
+- A change request, or a yes to a finding's fix: say in the thread whether you agree before touching code — "agree, doing it: <the change in a line>", or what you'd do instead and why. Then a commit of its own. Reply `done in <sha>` plus one line on what changed. No compile or test run while the review is open; run the affected specs once it closes (he asked, 2026-12-07: waiting on a compile slowed the loop).
 - Never amend, fixup, rebase, reset, or force-push: a `done in <sha>` must stay a commit he can open, here and on GitHub. When the base branch has moved and the branch needs it (conflicts, or a merged stack parent padding the pull request's diff), `git merge origin/<base branch>`, resolve and commit without asking (he said not to ask, 2026-11-19).
 - What a difit comment of his lets you push or post is the table in `push-and-post.md` beside this skill and nothing wider: his "looks good" or `accept:` on one server covers that server's commit and no other (he said, 2026-11-24).
 

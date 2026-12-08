@@ -68,30 +68,73 @@ on showGroup(windowId, groupName)
 	repeat with attempt from 1 to 30
 		if showsGroup(windowId, groupName) then return true
 		if attempt mod 10 = 1 then
-			set groupRow to groupRowNamed(groupName)
-			if groupRow is not missing value then
-				tell application "System Events" to set selected of groupRow to true
-			end if
+			try
+				set groupRow to groupRowNamed(groupName)
+				if groupRow is not missing value then
+					tell application "System Events" to set selected of groupRow to true
+				end if
+			end try
 		end if
 		delay 0.1
 	end repeat
 	return false
 end showGroup
 
+on clickViewMenu(itemName)
+	tell application "System Events" to tell process "Safari"
+		click menu item itemName of menu "View" of menu bar 1
+	end tell
+end clickViewMenu
+
 on run arguments
 	set groupName to item 1 of arguments
 	set pageUrls to rest of arguments
 	tell application "Safari"
-		if (count of windows) = 0 then make new document
 		activate
+		repeat 30 times
+			if (count of windows) > 0 then exit repeat
+			delay 0.1
+		end repeat
+		if (count of windows) = 0 then make new document
 	end tell
 	delay 0.3
 	tell application "Safari" to set windowId to id of front window
+	set sidebarShown to false
 	try
-		set namesBefore to groupNames()
+		groupNames()
 	on error
-		return "not opened: Safari's sidebar could not be read, so no group was made or renamed"
+		try
+			clickViewMenu("Show Sidebar")
+			set sidebarShown to true
+		end try
 	end try
+	try
+		set how to openGroup(windowId, groupName, pageUrls)
+	on error errorText
+		set how to "not opened: " & errorText
+	end try
+	if sidebarShown then
+		repeat 10 times
+			try
+				clickViewMenu("Hide Sidebar")
+				exit repeat
+			end try
+			delay 0.2
+		end repeat
+	end if
+	return how
+end run
+
+on openGroup(windowId, groupName, pageUrls)
+	set namesBefore to missing value
+	repeat 20 times
+		try
+			set namesBefore to groupNames()
+			exit repeat
+		end try
+		delay 0.1
+	end repeat
+	if namesBefore is missing value then return "not opened: Safari's sidebar could not be read, so no group was made or renamed"
 	if namesBefore contains groupName then
 		set how to "opened in the existing group"
 	else
@@ -100,7 +143,9 @@ on run arguments
 		end tell
 		set newRow to missing value
 		repeat 50 times
-			set newRow to newGroupRow(namesBefore)
+			try
+				set newRow to newGroupRow(namesBefore)
+			end try
 			if newRow is not missing value then exit repeat
 			delay 0.1
 		end repeat
@@ -141,4 +186,4 @@ on run arguments
 		end repeat
 	end tell
 	return how
-end run
+end openGroup

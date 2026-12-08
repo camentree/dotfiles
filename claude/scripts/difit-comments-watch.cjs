@@ -12,7 +12,7 @@ const givenPorts = rest.filter((argument) => /^\d+$/.test(argument))
 const seenPath = path.join(taskDirectory, 'difit-comments-seen.json')
 const pollMilliseconds = 3000
 const goneLimit = 5
-const idleMinutes = 90
+const idleMinutes = 60
 
 const readSeen = () => {
   try {
@@ -28,33 +28,50 @@ const writeSeen = (seen) => {
   fs.renameSync(temporaryPath, seenPath)
 }
 
-const portsOf = () => {
-  const ports = new Set(givenPorts)
+const serversOf = () => {
+  const servers = new Map(givenPorts.map((port) => [port, null]))
   for (const name of fs.readdirSync(taskDirectory)) {
     if (!name.endsWith('difit.json')) continue
     try {
       const server = JSON.parse(fs.readFileSync(path.join(taskDirectory, name), 'utf8'))
       const port = server.url ? new URL(server.url).port : server.port
-      if (port) ports.add(String(port))
+      if (port) servers.set(String(port), path.join(taskDirectory, name.replace(/difit\.json$/, 'comments.json')))
     } catch (error) {
       continue
     }
   }
-  return [...ports]
+  return servers
 }
 
-const threadsOf = async (port) => {
+const bodyOf = async (port) => {
   const response = await fetch(`http://localhost:${port}/api/comments-json`, { cache: 'no-store', signal: AbortSignal.timeout(5000) })
   if (!response.ok) throw new Error(`answered ${response.status}`)
-  const body = await response.json()
-  return body.threads || []
+  return response.json()
+}
+
+const save = (commentsPath, body) => {
+  const text = JSON.stringify(body, null, 2)
+  let saved = null
+  try {
+    saved = fs.readFileSync(commentsPath, 'utf8')
+  } catch (error) {
+    saved = null
+  }
+  if (saved === text) return
+  const savedCount = saved ? (JSON.parse(saved).threads || []).length : 0
+  if ((body.threads || []).length < savedCount) {
+    fs.writeFileSync(commentsPath.replace(/\.json$/, `.${new Date().toISOString().replace(/[:.]/g, '-')}.json`), saved)
+  }
+  fs.writeFileSync(`${commentsPath}.tmp`, text)
+  fs.renameSync(`${commentsPath}.tmp`, commentsPath)
 }
 
 const oneLine = (text) => String(text || '').replace(/\s*\n\s*/g, ' / ').trim()
 
 const placeOf = (thread) => {
   const position = thread.position || {}
-  return `${thread.filePath}:${position.line}${position.side === 'old' ? ' (old side)' : ''}`
+  const line = typeof position.line === 'object' ? `${position.line.start}-${position.line.end}` : position.line
+  return `${thread.filePath}:${line}${position.side === 'old' ? ' (old side)' : ''}`
 }
 
 const announce = (port, thread, seen) => {
@@ -80,14 +97,17 @@ const main = async () => {
   const startedAt = Date.now()
   let goneRounds = 0
   while (true) {
-    const ports = portsOf()
+    const servers = serversOf()
+    const ports = [...servers.keys()]
     let answered = 0
     let changed = false
     let printed = 0
-    for (const port of ports) {
+    for (const [port, commentsPath] of servers) {
       try {
-        const threads = await threadsOf(port)
+        const body = await bodyOf(port)
+        const threads = body.threads || []
         answered += 1
+        if (commentsPath) save(commentsPath, body)
         for (const thread of threads) {
           const sizeBefore = seen.size
           printed += announce(port, thread, seen)

@@ -35,7 +35,7 @@ Posting: `curl -X POST localhost:4990/api/log -H 'Content-Type: application/json
 
 On start, run `python3 -I ~/.claude/scripts/assistant-outbox-watch.py --once` as a background Bash (`run_in_background`), and start it again after handling and acking what it printed. It exits only when a message arrives, so it costs a turn per message and none while idle; a Monitor also woke the session at every 30-minute expiry (he pays for each turn, 2026-11-25). While he has this session open in Ghostty the server holds messages for it in the outbox instead of delivering, so this watch is how they reach you; handle each, then `POST /api/outbox-ack` it (he hops into the tab at any time, 2026-11-25).
 
-On start only, never on `[hourly]`, also run `open -a Safari http://localhost:4990`: he asked for the page in front of him when he runs `/assistant` (2026-11-24), and an hourly open would steal focus.
+On start only, never on `[hourly]`, also run `osascript ~/.claude/scripts/safari-work-page.applescript`, never `open -a Safari`: he asked for the page in front of him when he runs `/assistant` (2026-11-24), an hourly open would steal focus, and the script brings forward the tab already showing it instead of adding another (several starts a day left him extra Safari windows and tabs, 2026-12-08).
 
 On start only, also start three standing subagents and reuse them all day with SendMessage, so no question or proof pays the start-up cost again (his idea, 2026-11-24): a `driver` that runs master of valinor in its own `wk` worktree with its own database, plus master of Experimental-Tools against that backend (its own repo until it joins the monorepo; he asked 2026-12-03, since the Task Definer lives there), and keeps both apps up between requests (screens as they are today, context pictures, quick proofs), and two `scout`s, one for valinor's backend and one for its frontend, each told to orient itself first and then answer questions. A question about the code or the running app goes to one of these before a fresh agent is spawned.
 
@@ -68,7 +68,7 @@ An agent may ask you instead of him. Answer by the rule every agent follows: eas
 
 ## Never
 
-- Merge, push, open a pull request, post or reply on GitHub, Linear or Slack, or anything else under his name.
+- Merge, push, open a pull request, post or reply on GitHub, Linear or Slack, or anything else under his name. The exception: a Linear ticket he asks for is created directly (2026-12-07, "You can create linear tickets").
 - Answer a question about what a feature should do.
 - Restart stopped work without his word.
 - Read code or run a build yourself: a subagent does work, you pass messages and keep the record.
