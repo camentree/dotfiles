@@ -27,14 +27,6 @@
       "Bash(rm -rf ~/*)",
       "Bash(rm -rf $HOME*)",
       "Bash(sudo rm *)",
-      "Bash(git push --force)",
-      "Bash(git push --force *)",
-      "Bash(git push -f *)",
-      "Bash(git push --force-with-lease*)",
-      "Bash(git push * --force-with-lease*)",
-      "Bash(git push * --force*)",
-      "Bash(git push * -f *)",
-      "Bash(git push * +*)",
       "Bash(chmod -R 777 *)",
       "Bash(curl * | sh)",
       "Bash(curl * | bash)",
@@ -83,6 +75,11 @@
           {
             "type": "command",
             "command": "bash ~/.claude/scripts/update-tab-status.sh working"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/work-page-prompt.sh clear",
+            "timeout": 5
           }
         ]
       }
@@ -93,6 +90,11 @@
           {
             "type": "command",
             "command": "bash ~/.claude/scripts/update-tab-status.sh working"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/work-page-prompt.sh clear",
+            "timeout": 5
           }
         ]
       }
@@ -114,6 +116,11 @@
           {
             "type": "command",
             "command": "bash ~/.claude/scripts/update-tab-status.sh blocked"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/work-page-prompt.sh waiting",
+            "timeout": 5
           }
         ]
       }
@@ -135,6 +142,11 @@
           {
             "type": "command",
             "command": "bash ~/.claude/scripts/update-tab-status.sh done"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/work-page-prompt.sh clear",
+            "timeout": 5
           }
         ]
       }
@@ -194,7 +206,7 @@
   "fileCheckpointingEnabled": true,
   "remoteControlAtStartup": true,
   "crossSessionInbound": "accept",
-  "inputNeededNotifEnabled": true,
+  "inputNeededNotifEnabled": false,
   "agentPushNotifEnabled": true,
   "useAutoModeDuringPlan": true
 }

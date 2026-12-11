@@ -11,7 +11,7 @@ const videoExtensions = ['.mp4', '.mov', '.webm', '.m4v']
 const imageExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg']
 const usage = `usage: node task-set.cjs [--task <repo>/<branch>] [--title "..."] [--kind ${kinds.join('|')}] [--project "..."] [--pull <url>] [--ticket <url>] [--base <branch>]
   [--state ${states.join('|')}] [--doing "..."] [--own-session] [--session "<name>"] [--session-id <uuid>] [--agent-kind fix|address|review|start] [--ready ${readies.join('|')}]
-  [--explanation "..."] [--description-file <path>] [--label <label>]...
+  [--explanation "..."] [--back "..."] [--back-clear] [--description-file <path>] [--label <label>]...
   [--decision "<title>" --why "..." [--alternative "..."]] [--finding "<title>" --detail "..." [--reproduced]]
   [--proof <file> --caption "..."] [--proof-clear] [--findings-clear] [--decisions-clear]
   [--context <file> --caption "..."] [--context-clear]
@@ -34,8 +34,8 @@ const listedSessions = () => {
   }
 }
 
-const valueFlags = ['--task', '--title', '--kind', '--project', '--pull', '--ticket', '--base', '--state', '--doing', '--session', '--session-id', '--agent-kind', '--ready', '--explanation', '--description-file', '--label', '--decision', '--why', '--alternative', '--finding', '--detail', '--proof', '--context', '--caption', '--question', '--explanation-q', '--why-q', '--option', '--picture', '--review-file', '--material', '--tab-group']
-const switchFlags = ['--reproduced', '--own-session', '--proof-clear', '--context-clear', '--findings-clear', '--decisions-clear', '--question-clear', '--material-clear', '--json']
+const valueFlags = ['--task', '--title', '--kind', '--project', '--pull', '--ticket', '--base', '--state', '--doing', '--session', '--session-id', '--agent-kind', '--ready', '--explanation', '--back', '--description-file', '--label', '--decision', '--why', '--alternative', '--finding', '--detail', '--proof', '--context', '--caption', '--question', '--explanation-q', '--why-q', '--option', '--picture', '--review-file', '--material', '--tab-group']
+const switchFlags = ['--reproduced', '--own-session', '--back-clear', '--proof-clear', '--context-clear', '--findings-clear', '--decisions-clear', '--question-clear', '--material-clear', '--json']
 
 const flags = process.argv.slice(2)
 const options = { labels: [], decisions: [], findings: [], proofs: [], contexts: [], materials: [], question: null }
@@ -162,7 +162,8 @@ try {
   }
 }
 
-for (const field of ['title', 'kind', 'project', 'pull', 'ticket', 'base', 'explanation']) if (options[field] !== undefined) task[field] = options[field]
+for (const field of ['title', 'kind', 'project', 'pull', 'ticket', 'base', 'explanation', 'back']) if (options[field] !== undefined) task[field] = options[field]
+if (options['back-clear']) task.back = null
 if (worktree && !task.worktree) task.worktree = worktree
 if (options.ready) task.ready = options.ready === 'none' ? null : options.ready
 if (options['description-file']) task.description = fs.readFileSync(options['description-file'], 'utf8')

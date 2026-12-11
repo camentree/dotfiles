@@ -33,7 +33,8 @@ const fullFields = `number url title body isDraft createdAt state updatedAt auth
   reviewThreads(first: 100) { nodes { isResolved comments(first: 20) { nodes { author { __typename login } createdAt body } } ${lastCommentField} } }
   comments(last: 50) { nodes { author { __typename login } createdAt body } }
   timelineItems(first: 50, itemTypes: [REVIEW_REQUESTED_EVENT]) { nodes { ... on ReviewRequestedEvent { requestedReviewer { __typename ... on User { login } ... on Team { slug } } } } }
-  requestEvents: timelineItems(last: 50, itemTypes: [REVIEW_REQUESTED_EVENT]) { nodes { ... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { login } ... on Team { slug } } } } }`
+  requestEvents: timelineItems(last: 50, itemTypes: [REVIEW_REQUESTED_EVENT]) { nodes { ... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { login } ... on Team { slug } } } } }
+  readyEvents: timelineItems(last: 1, itemTypes: [READY_FOR_REVIEW_EVENT]) { nodes { ... on ReadyForReviewEvent { createdAt } } }`
 
 const readJson = (file, fallback) => {
   try {
@@ -247,6 +248,7 @@ const mine = myPulls.map((pull) => {
     stackedOn: pull.stack ? pull.stack.below : null,
     stack: pull.stack ? { position: pull.stack.position, size: pull.stack.size, bottom: pull.stack.id } : null,
     createdAt: pull.createdAt,
+    readyAt: extra.readyEvents && extra.readyEvents.nodes.length ? extra.readyEvents.nodes[0].createdAt : null,
     additions: pull.additions,
     deletions: pull.deletions,
     lines: pull.size,

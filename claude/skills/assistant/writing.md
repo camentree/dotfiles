@@ -1,6 +1,6 @@
 # Writing for Camen
 
-Read before writing anything he or a teammate reads: an explanation, a question, a decision, a difit thread or walkthrough, a review comment, a reply, a task title, a pull request description, a Log message.
+Read before writing anything he or a teammate reads: an explanation, a question, a decision, a difit thread, a review comment, a reply, a task title, a pull request description, a Log message.
 
 ## Who reads it
 
@@ -20,13 +20,12 @@ Read before writing anything he or a teammate reads: an explanation, a question,
 - **Explanation** (`task.json`): two to four sentences. What the product does today, what changes, for whom.
 - **Question**: the question in one sentence ending in a question mark. When it is about what a user sees or does, a screenshot or recording of that behavior with real values is required (`--picture`, .png or .mp4), since he can't answer one he can't picture (2026-11-25). The options, each with what it costs, the recommendation first. The long explanation and why it could not be decided go behind it, in `--explanation-q` and `--why-q`, never in front. When the question is complicated, also write the task's own `--explanation` for it (what is going on, in plain words, with a screenshot or recording where one helps, `--context`): the card's Explanation tab is where he looks, and it read "No explanation written yet" under a question about "the sbt deadlock" (his words, 2026-12-04: "questions should use the explanation field of the task where the question is complicated. Same niceties of screenshots/recordings where helpful").
 - **Decision**: what was chosen, in a few words; then why, in a sentence; then what was rejected. "Copies documents in batches of 100. The job timed out on 4,000 in one transaction. Rejected: one transaction for the whole facility."
-- **Finding**: the behavior in a user's words, the steps with real values, expected against what happened. The code and the fix come last.
+- **Finding**: a user story: who (CX, a nurse) does what, with which resident and values, and what they see against what they expected. The code and the fix come last. The same for any explanation he asks for (he asked on #567, 2026-12-09, after findings that read as code behavior).
 - **Task title**: what changes for a user, as a phrase: "Editable care rate on move-in agreements". No `feat:` or other prefix, no ticket id.
 - **Pull request description**: short bullets for someone scanning. What behavior changed, how it was tested, the proof. No rationale or file names unless a reviewer needs them.
 - **Review comment for a teammate**: a question or a suggestion to a peer, never a verdict. One behavior per comment.
 - **Reply to a reviewer**: for a change the reviewer asked for, the commit's full hash alone; for a question, the answer in a sentence or two. No thanks, no apology.
 - **Log message**: a short list, one line per item, each naming the thing in words and what happened to it. Nothing when nothing happened.
-- **Walkthrough thread**: what the change does, then only the context a reader would otherwise ask for.
 
 ## Never
 

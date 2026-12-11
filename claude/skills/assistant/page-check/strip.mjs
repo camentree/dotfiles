@@ -1,0 +1,32 @@
+import { createRequire } from 'node:module'
+const require = createRequire('/Users/camen/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/')
+const { webkit } = require('playwright-core')
+const [port] = process.argv.slice(2)
+const browser = await webkit.launch({ executablePath: `${process.env.HOME}/Library/Caches/ms-playwright/webkit-2370/pw_run.sh` })
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 800 } })).newPage()
+const problems = []
+page.on('pageerror', (error) => problems.push(error.message))
+await page.route('**/api/**', (route) => (route.request().method() === 'POST' ? route.fulfill({ contentType: 'application/json', body: '{"ok":true}' }) : route.continue()))
+const report = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`)
+await page.goto(`http://localhost:${port}/#view=focus`)
+await page.waitForSelector('#view > *', { state: 'attached' })
+await page.waitForTimeout(500)
+await page.keyboard.press(']')
+await page.waitForTimeout(600)
+const open = () => page.evaluate(() => document.documentElement.classList.contains('panel-open'))
+await page.locator('#edge [data-edge-status="Blocked"]').hover()
+await page.waitForTimeout(300)
+report('hovering a dot row does nothing but highlight', !(await open()) && (await page.evaluate(() => document.documentElement.dataset.view)) === 'focus')
+await page.locator('#edge [data-edge-status="Not Started"]').click()
+await page.waitForTimeout(1200)
+const landed = await page.evaluate(() => {
+  const section = document.querySelector('#view section[data-key="everything:Not Started"]')
+  const box = section ? section.getBoundingClientRect() : null
+  return { view: document.documentElement.dataset.view, open: Boolean(section && section.querySelector('.group-head.open')), top: box ? Math.round(box.top) : null, cards: section ? section.querySelectorAll('.task').length : 0, panel: document.documentElement.classList.contains('panel-open') }
+})
+report('clicking a dot row goes to that section on Everything, unfolded, sidebar still closed', landed.view === 'everything' && landed.open && landed.cards > 0 && landed.top >= 0 && landed.top < 400 && !landed.panel, JSON.stringify(landed))
+await page.locator('#edge b').click()
+await page.waitForTimeout(600)
+report('clicking the top of the strip opens the sidebar', await open())
+report('no page errors', problems.length === 0, problems.join(' | '))
+await browser.close()

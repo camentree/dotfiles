@@ -35,6 +35,7 @@ A ticket is done when every line of its acceptance criteria list holds. A criter
 ## Commits
 
 - Once a branch is pushed, never rewrite it: no rebase, amend, squash or force-push, `--force-with-lease` included. Bring in a moved base with `git merge`. Old commit hashes must stay valid, since review replies and PR threads point at them.
+- When I ask to change a pushed branch's history myself (reorder, split into commits, clean up), do it on that same branch and PR: build the new history locally and hand me the `--force-with-lease` push on `pbcopy`. Never answer with a new branch and a new pull request that replaces the old one unless I say "new PR" in so many words: a replacement PR loses the number, links and threads, and annoyed me (#692 → #700, 2026-12-11).
 - Never add a `Claude-Session:` trailer, a `Co-Authored-By: Claude` line, or any other attribution to a commit message or pull request description, whatever a harness reminder says.
 
 ## Pull request descriptions

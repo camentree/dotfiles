@@ -20,8 +20,22 @@
     --track: #dfdff0;
     --failure: #c4372a;
     --on-accent: #ffffff;
+    --agent: #1f8a5b;
+    --others: #9a6a12;
+    --ready: #0e7fa8;
+    --waiting: #a8518a;
+    --reviewed: #b8560f;
+    --merge: #5f7d0e;
+    --hover: #ecebfa;
   }
   :root[data-theme=dark] {
+    --agent: #5cc493;
+    --others: #d9a94a;
+    --ready: #5bb8dc;
+    --waiting: #d98cc0;
+    --reviewed: #e8975a;
+    --merge: #a8c957;
+    --hover: #20203a;
     color-scheme: dark;
     --page: #0e0e10;
     --card: #19191c;
@@ -39,9 +53,21 @@
   [hidden] { display: none !important; }
   html, body { overflow-anchor: none; }
   body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
-  main { --wide: max(100%, min(1092px, 100vw - 88px)); max-width: 880px; margin: 0 auto; padding: 0 44px 96px; }
-  main.wide #view { width: var(--wide); margin-left: calc((100% - var(--wide)) / 2); }
-  .top { position: sticky; top: 0; z-index: 3; margin: 0 calc((100% - var(--wide)) / 2) -12px; padding: 0 calc((var(--wide) - 100%) / 2) 12px; background: var(--page); }
+  .shell { transition: padding-right 350ms ease; }
+  html.panel-open .shell { padding-right: 420px; }
+  main { max-width: 900px; margin: 0 auto; padding: 0 16px 96px; }
+  .top { position: sticky; top: 0; z-index: 3; padding-bottom: 10px; transition: transform 0.22s ease; }
+  .top::before { content: ""; position: absolute; inset: 0 -100vw; z-index: -1; background: color-mix(in srgb, var(--page) 78%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid transparent; transition: border-color 0.2s ease; }
+  .top.floating::before { border-bottom-color: var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); }
+  .top.away { transform: translateY(-115%); }
+  html[data-view=focus] { overflow: hidden; }
+  html[data-view=focus] main { max-width: 820px; height: 100vh; display: flex; flex-direction: column; padding: 0 32px; }
+  html[data-view=focus] .top { position: static; flex: none; padding-bottom: 0; }
+  html[data-view=focus] .top::before { display: none; }
+  html[data-view=focus] #view { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 8px -8px 0 -6px; padding: 0 20px 40px 8px; }
+  html[data-view=focus] #to-focus, html[data-view=focus] #date, html[data-view=focus] #chips { display: none; }
+  html[data-view=everything] #clock, html[data-view=everything] #focus-date, html[data-view=everything] #trackers { display: none; }
+  .shell { overflow-x: clip; }
   button { font: inherit; color: inherit; background: transparent; border: 0; border-radius: 6px; cursor: pointer; padding: 0; }
   button:disabled { cursor: default; }
   button, input, textarea { transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
@@ -53,11 +79,56 @@
   input[type=checkbox]:checked { background: var(--muted); border-color: var(--muted); }
   input[type=checkbox]:checked::after { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--card); border-bottom: 2px solid var(--card); transform: rotate(-45deg) translateY(-1px); }
 
-  .head { display: flex; justify-content: space-between; align-items: flex-start; padding: 32px 0 0; }
+  .head { display: flex; align-items: center; gap: 8px; padding: 18px 0 0; }
   h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
-  .head-buttons { display: flex; gap: 4px; align-items: center; color: var(--muted); font-size: 13px; margin-right: -8px; }
+  .head-buttons { display: flex; gap: 4px; align-items: center; color: var(--muted); font-size: 13px; margin-left: auto; }
+  .toolbar { display: flex; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
   .head-buttons > button, .menu > button { padding: 4px 8px; }
-  .head-buttons > button:hover, .menu > button:hover, .menu > button[aria-expanded=true] { background: var(--card); color: var(--text); }
+  .toolbar .menu > button { height: 28px; min-width: 32px; border-radius: 7px; }
+  .head-buttons > button:hover, .menu > button:hover, .menu > button[aria-expanded=true] { background: var(--field); color: var(--text); }
+  .back-btn { font-size: 17px; width: 30px; height: 30px; margin-left: -6px; color: var(--muted); border-radius: 7px; }
+  .back-btn:hover { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+  .filters { display: flex; flex-wrap: wrap; gap: 4px; margin-left: 8px; }
+  .filters .tag { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin: 0; }
+  .filters .tag:hover { border-color: var(--text); color: var(--text); }
+  .clock { font-size: 64px; font-weight: 200; letter-spacing: -1px; line-height: 1; margin-top: 14px; }
+  .clock .onward { font-size: 30px; font-weight: 300; color: var(--faint); margin-left: 16px; vertical-align: middle; letter-spacing: 0; }
+  .clock .onward:hover { color: var(--text); }
+  .focus-date { color: var(--muted); font-size: 16px; margin-top: 6px; }
+  #now { margin-top: 10px; }
+  html[data-view=focus] #now { max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; margin-top: 16px; }
+  .quick { max-width: 560px; margin: -2px 0 10px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .quick p { margin: 0 0 8px; }
+  .quick .asks { display: block; margin-bottom: 6px; }
+  .quick .pressed { margin-left: 0; }
+  html[data-view=focus].notice-open .top { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  html[data-view=focus].notice-open .top > * { flex: none; }
+  html[data-view=focus].notice-open #now { flex: 1; min-height: 0; max-height: none; display: flex; flex-direction: column; padding-bottom: 22px; }
+  html[data-view=focus].notice-open #now > * { flex: none; }
+  html[data-view=focus].notice-open #now > .quick { flex: 1 0 auto; margin-bottom: 0; }
+  html[data-view=focus].notice-open #view { display: none; }
+  .notice .whole { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; vertical-align: -5px; border-radius: 6px; color: var(--muted); opacity: 0; transition: opacity 120ms ease; }
+  .notice:hover .whole, .notice .whole.on { opacity: 1; }
+  .notice .whole:hover { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+  .notice .whole svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .notice { display: flex; gap: 10px; align-items: center; width: 100%; max-width: 560px; text-align: left; background: var(--card); border: 1px solid var(--failure); border-radius: 999px; padding: 7px 16px 7px 14px; margin-bottom: 8px; }
+  .notice:hover { background: var(--hover); }
+  .notice > div { flex: 1; min-width: 0; }
+  .notice b { font-weight: 600; }
+  .notice .where { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .notice > span { color: var(--failure); font-weight: 600; font-size: 13px; white-space: nowrap; }
+  html[data-view=focus] .notice { border-radius: 9px; padding: 5px 12px; margin-bottom: 4px; }
+  html[data-view=focus] .notice > div { display: flex; align-items: baseline; gap: 9px; }
+  html[data-view=focus] .notice > div > b { flex: none; }
+  html[data-view=focus] .notice > div > .where { flex: 1; min-width: 0; font-size: 12.5px; }
+  html[data-view=focus] .notice .whole { flex: none; order: 3; margin: 0; align-self: center; }
+  .nowbar { border: 1px solid var(--accent); background: var(--card); border-radius: 10px; padding: 5px 6px; font-size: 13.5px; }
+  .nowbar .line { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 3px 6px; border-radius: 6px; }
+  .nowbar .line:hover { background: var(--hover); }
+  .nowbar .line > span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nowbar .lead { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); width: 82px; flex: none; }
+  .nowbar .lead.needs { color: var(--failure); }
+  .nowbar .tag { margin: 0; flex: none; }
   .menu { position: relative; }
   .menu ul, .questions { position: absolute; right: 0; top: 32px; z-index: 3; width: 320px; list-style: none; margin: 0; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1); }
   .menu li button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 6px 8px; text-align: left; color: var(--text); }
@@ -92,8 +163,6 @@
   .ask .option, .ask .send { padding-left: 0; }
   .ask .send { align-items: center; }
   .ask .line-input { min-height: 34px; padding: 6px 10px; margin-top: 6px; }
-  .questions-button { position: relative; }
-  .questions-button b { position: absolute; top: 2px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--failure); }
   .settings-button { display: inline-grid; place-items: center; width: 30px; height: 26px; }
   .settings-button svg { width: 16px; height: 16px; }
   .menu li.theme-choices { display: flex; gap: 2px; margin: 2px 8px 6px; padding: 2px; background: var(--field); border-radius: 8px; }
@@ -168,17 +237,6 @@
   .tracker.due svg, .tracker.due span { color: var(--failure); }
   .tracker.due i u { background: var(--failure); }
 
-  nav { display: flex; gap: 22px; margin-top: 26px; }
-  nav button { padding: 4px 0; color: var(--muted); border-radius: 0; border-bottom: 2px solid transparent; }
-  nav button:hover { color: var(--text); }
-  nav button.on { color: var(--text); border-bottom-color: var(--text); }
-  nav.sub { margin-top: 12px; gap: 6px; flex-wrap: wrap; }
-  nav.sub button { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 14px; background: var(--card); }
-  nav.sub button:hover { border-color: var(--muted); }
-  nav.sub button.on { border-color: var(--text); font-weight: 600; }
-  nav.sub button i { font-style: normal; color: var(--faint); margin-right: 6px; font-weight: 400; }
-  nav.sub button b { margin-left: 7px; font-weight: 600; color: var(--text); }
-  nav.sub button.none, nav.sub button.none b { color: var(--faint); font-weight: 400; }
   #view { margin-top: 18px; }
   .empty { color: var(--muted); font-size: 14px; margin: 4px 0 14px; }
 
@@ -248,7 +306,7 @@
   @media (hover: none) { .card-icon.on-hover { visibility: visible; } }
   .more svg, .stream .line svg { width: 16px; height: 16px; transform: rotate(-90deg); transition: transform 0.2s ease; }
   .more.open svg, .stream.open .line svg { transform: none; }
-  .comments-menu { position: absolute; z-index: 5; width: 340px; max-width: calc(100vw - 16px); max-height: 60vh; overflow-y: auto; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1); font-size: 13px; color: var(--text); }
+  .comments-menu { position: fixed; z-index: 8; width: 340px; max-width: calc(100vw - 16px); max-height: 60vh; overflow-y: auto; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1); font-size: 13px; color: var(--text); }
   .comment-box { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 4px; }
   .comment-box textarea { flex: 1; }
   .comment { padding: 6px 4px; border-top: 1px solid var(--line); }
@@ -282,8 +340,38 @@
   .facts .size { height: 20px; }
   .facts > span:last-child { white-space: normal; }
   .group { margin-bottom: 6px; }
-  .start-backlog { margin-top: 18px; }
-  .start-backlog > .group-body { padding-left: 16px; }
+  .start-backlog { margin: 0 0 4px 14px; }
+  .start-backlog .group-head { margin: 2px 0 6px -2px; font-weight: 500; font-size: 13px; color: var(--muted); }
+  .ready-check { display: inline-flex; flex: none; color: var(--agent); }
+  .ready-check svg { width: 17px; height: 17px; }
+  .quiet .ready-check { margin-left: 6px; vertical-align: -3px; }
+  .quiet .ready-check svg { width: 14px; height: 14px; }
+  .run-mark { display: inline-flex; flex: none; color: var(--muted); }
+  .run-mark svg { width: 16px; height: 16px; animation: spin 1.2s linear infinite; animation-delay: var(--phase, 0ms); }
+  .quiet .run-mark { margin-left: 6px; vertical-align: -3px; }
+  .quiet .run-mark svg { width: 13px; height: 13px; }
+  .ask-mark { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; background: var(--failure); color: var(--card); font-style: normal; font-size: 10px; font-weight: 700; vertical-align: 1px; }
+  @media (prefers-reduced-motion: reduce) { .run-mark svg { animation: none; } }
+  .tcard .marks { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding-left: 8px; }
+  .next-press { flex: none; align-self: center; }
+  .tcard .marks .cta { flex: none; margin: 0; color: var(--text); text-decoration: none; font-weight: 500; }
+  .tools .target.on, .tools .target.on:hover { color: var(--accent); }
+  .tcard.focused { border-color: var(--accent); }
+  #view .group.split { margin-top: 30px; padding-top: 4px; border-top: 1px solid var(--line); }
+  #side section.split { margin-top: 20px; border-top: 1px solid var(--line); }
+  .edge span.split { margin-top: 6px; }
+  .edge span.split::before { content: ""; position: absolute; left: 2px; right: 2px; top: -9px; border-top: 1px solid var(--line); }
+  .edge span { position: relative; }
+  .tag.blocked-tag { border-color: transparent; background: var(--muted); color: var(--on-accent); font-weight: 600; }
+  .tcard.held > .thead .title, .tcard.held > .line, .tcard.held > .status-line > span { opacity: 0.6; }
+  .tcard.held > .status-line { color: var(--muted); font-weight: 400; }
+  .dot.merge { background: var(--merge); }
+  .status-line.merge { color: var(--merge); font-weight: 600; }
+  .tag.tone.merge { color: var(--merge); }
+  .state-number { margin-right: 6px; font-style: normal; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .project-head { font-size: 13.5px; }
+  .group > .project-head:first-of-type { margin-top: 4px; }
+  .project-note { margin: 8px 0 1px; font-size: 11.5px; font-weight: 600; color: var(--faint); }
   .group-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 2px; margin: 0 0 6px -2px; font-weight: 600; font-size: 14px; }
   .group-head:hover { background: var(--card); }
   .group-head svg { width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); transition: transform 0.2s ease; }
@@ -343,7 +431,7 @@
   .stepper button { width: 30px; height: 26px; border: 1px solid var(--line); font-size: 17px; line-height: 1; color: var(--text); }
   .stepper button:hover:not(:disabled) { background: var(--field); border-color: var(--faint); }
   .stepper button:disabled { color: var(--faint); }
-  .side { display: flex; flex-direction: column; min-height: 0; }
+  .words { display: flex; flex-direction: column; min-height: 0; }
   .detail-tabs { display: flex; gap: 16px; font-size: 13px; margin-bottom: 6px; }
   .detail-tabs button { color: var(--muted); }
   .detail-tabs button:hover { color: var(--text); }
@@ -406,11 +494,6 @@
   .pull .state:not([data-section]), .task .state:not([data-section]) { background: transparent; border-style: dashed; border-color: var(--line); }
   .pull .state[data-pill-card]:hover, .task .state[data-pill-card]:hover { cursor: pointer; text-decoration: underline; }
   .task .state { flex-shrink: 0; margin-left: 8px; }
-  .state[data-section="Questions"] { --hue: #b5544a; }
-  .state[data-section="Merge"] { --hue: #3f8a5a; }
-  .state[data-section="Review"] { --hue: #6a6ac4; }
-  .state[data-section="PRs"] { --hue: #a87a2e; }
-  .state[data-section="Ask"] { --hue: #3c8a8a; }
   .task .state[data-flow] { margin: 0 8px 0 0; vertical-align: 1px; display: inline-block; border-style: solid; }
   .state[data-flow="in-progress"] { --hue: #5b5bd6; }
   .state[data-flow="queued"] { --hue: #3f8a5a; }
@@ -433,9 +516,6 @@
   .agent-line .unticked-note { flex-shrink: 0; white-space: nowrap; color: var(--failure); font-weight: 600; }
   .agent-line .needs-note { flex-shrink: 0; white-space: nowrap; color: var(--text); font-weight: 600; }
   .strip.block-strip input { flex: 1; }
-  nav.sub.project-tabs { margin: 0 0 12px; }
-  nav.sub.project-tabs button { font-size: 13px; padding: 2px 10px; }
-  nav button .tab-dot { display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--failure); vertical-align: 6px; }
   .agent-link.ok { font-weight: 600; }
   .agent-link.bad { color: var(--failure); border-color: var(--failure); font-weight: 600; }
   .ask .agent-row { display: flex; margin-top: 6px; }
@@ -450,13 +530,13 @@
   .bubble div:empty { height: 0.6em; }
   .stamp { font-size: 11px; color: var(--muted); text-align: center; margin: 10px 0 4px; }
 
-  .chat-button { position: fixed; right: 20px; bottom: 20px; z-index: 4; width: 44px; height: 44px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); font-size: 24px; font-weight: 300; line-height: 1; display: grid; place-items: center; }
+  .chat-button { position: fixed; left: 22px; bottom: 22px; z-index: 4; width: 44px; height: 44px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); font-size: 24px; font-weight: 300; line-height: 1; display: grid; place-items: center; }
   .chat-button:hover { background: var(--field); border-color: var(--faint); }
   .chat-button:active { transform: scale(0.94); }
   .chat-button span { transition: transform 0.2s ease; }
   .chat-button.open span { transform: rotate(45deg); }
   .chat-button b { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--failure); }
-  .chat-popup { position: fixed; right: 20px; bottom: 76px; z-index: 4; width: min(380px, calc(100vw - 40px)); height: min(560px, calc(100vh - 100px)); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18); overflow: hidden; transform-origin: bottom right; animation: chat-open 0.16s ease-out; }
+  .chat-popup { position: fixed; left: 22px; bottom: 78px; z-index: 7; width: min(380px, calc(100vw - 40px)); height: min(560px, calc(100vh - 100px)); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18); overflow: hidden; transform-origin: bottom left; animation: chat-open 0.16s ease-out; }
   @keyframes chat-open { from { opacity: 0; transform: scale(0.96) translateY(6px); } }
   .chat-head { position: relative; padding: 9px 14px; border-bottom: 1px solid var(--line); text-align: left; font-size: 13px; font-weight: 600; }
   .chat-head .agent-link { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 3px 5px; border: none; border-radius: 6px; background: none; color: var(--muted); }
@@ -515,27 +595,246 @@
   @media (max-width: 760px) { .help { padding: 18px 16px 20px; } .help dl { grid-template-columns: 1fr; } .help dd { margin-bottom: 6px; } }
   .lightbox { position: fixed; inset: 0; z-index: 6; background: rgba(0, 0, 0, 0.7); display: grid; place-items: center; cursor: zoom-out; }
   .lightbox img, .lightbox video { width: min(1000px, 90vw); max-height: 90vh; object-fit: contain; border-radius: 12px; background: var(--card); }
+
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot.progress { background: var(--accent); }
+  .dot.needs { background: var(--failure); }
+  .dot.ready { background: var(--ready); }
+  .dot.waiting { background: var(--waiting); }
+  .dot.reviewed { background: var(--reviewed); }
+  .on-mark { margin-left: 7px; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .chase { display: inline-flex; align-items: center; gap: 3px; margin-left: 7px; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--failure); white-space: nowrap; vertical-align: 1px; }
+  .chase::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--failure); }
+  .chase-corner { position: absolute; top: -6.5px; left: -6.5px; width: 12px; height: 12px; border-radius: 50%; background: var(--failure); z-index: 1; }
+  .dot.agent { background: var(--agent); }
+  .dot.others { background: var(--others); }
+  .dot.blocked { background: var(--muted); }
+  .dot.idle { background: transparent; border: 1.5px solid var(--faint); }
+  .dot.done { background: var(--faint); }
+  .status-line { display: flex; gap: 7px; align-items: baseline; margin-top: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .status-line .dot { align-self: center; }
+  .status-line > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-line { display: flex; gap: 7px; align-items: baseline; margin-top: 3px; font-size: 12.5px; color: var(--muted); min-width: 0; cursor: pointer; }
+  .note-line svg { width: 9px; height: 9px; flex: none; align-self: center; opacity: 0.7; }
+  .note-line > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-line > small { flex: none; font-size: 11.5px; opacity: 0.75; }
+  .note-line:hover > span { color: var(--text); }
+  .tcard.done > .note-line { opacity: 0.6; }
+  .tcard .more .note-line { margin: -3px 0 6px; }
+  .status-line.progress { color: var(--accent); font-weight: 600; }
+  .status-line.needs { color: var(--failure); font-weight: 600; }
+  .status-line.ready { color: var(--ready); font-weight: 600; }
+  .status-line.waiting { color: var(--waiting); font-weight: 600; }
+  .status-line.reviewed { color: var(--reviewed); font-weight: 600; }
+  .status-line.agent { color: var(--agent); }
+  .status-line.others { color: var(--others); }
+  .dim { opacity: 0.2; }
+
+  h4.lead { font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; display: flex; gap: 7px; align-items: center; }
+  h4.lead:first-child { margin-top: 8px; }
+  .where { font-size: 12.5px; color: var(--muted); }
+  .empty-state { margin: 0 0 14px 34px; }
+  .group-head { width: 100%; text-align: left; cursor: pointer; user-select: none; margin: 16px 0 7px -2px; }
+  .track-head { display: flex; align-items: center; gap: 6px; margin: 14px 0 7px; font-weight: 600; font-size: 14px; }
+  .track-head b { font-weight: 400; color: var(--muted); }
+  h4.lead + .track-head { margin-top: 0; }
+  .group-head .chev { color: var(--muted); font-weight: 400; width: 10px; display: inline-block; transition: transform 0.15s; }
+  .group-head.open .chev { transform: rotate(90deg); }
+
+  .task.tcard { padding: 9px 12px; margin-bottom: 7px; cursor: pointer; box-shadow: none; scroll-margin-top: 110px; }
+  .task.tcard:hover { background: var(--hover); }
+  .tcard.done > .thead, .tcard.done > .line, .tcard.done > .status-line { opacity: 0.6; }
+  .tcard.chosen { box-shadow: 0 0 0 2px var(--text); }
+  .tcard .thead { display: flex; gap: 6px; align-items: center; }
+  .tcard .thead .tag { flex: none; margin: 0; vertical-align: 0; border-color: var(--line); white-space: nowrap; }
+  .tcard .thead > .title { min-width: 0; }
+  .tcard .thead > .marks { flex: none; }
+  .tcard .thead .tag.kind { border-color: transparent; background: var(--field); font-weight: 600; }
+  .tcard .title { font-weight: 600; }
+  .tcard .caret { color: var(--muted); transition: transform 0.15s; display: inline-block; }
+  .tcard.open .caret { transform: rotate(90deg); }
+  .tcard .line { color: var(--muted); font-size: 13px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard .part-of { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .tcard .pressed, .tcard .check-failed-why, .tcard .blocked-why { margin-left: 0; }
+  html[data-view=focus] .tcard { padding: 14px 16px; }
+  html[data-view=focus] .tcard .title { font-size: 16px; }
+  .tools { display: flex; align-items: center; gap: 2px; margin: 4px 0 0 -5px; cursor: default; }
+  .tools .tool-gap { flex: 1; }
+  .tools .next-press { margin: 0 0 0 6px; }
+  .tools a.tool { text-decoration: none; }
+  .tools .tool > b { font-weight: 500; font-size: 12.5px; }
+  .tools .tool { position: relative; display: flex; align-items: center; gap: 3px; height: 26px; min-width: 26px; padding: 0 5px; justify-content: center; border-radius: 6px; color: var(--muted); font-size: 12px; }
+  .tools .tool:hover, .tools .tool.open { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+  .tools .tool.off { opacity: 0.35; cursor: not-allowed; }
+  .tools .tool i { font-style: normal; }
+  .tools svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .tools .tmenu { display: none; position: absolute; top: 26px; right: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); padding: 4px; min-width: 150px; z-index: 6; }
+  .tools .tool:hover .tmenu { display: block; }
+  .tools .tmenu button { display: block; width: 100%; text-align: left; padding: 4px 9px; border-radius: 5px; color: var(--text); font-size: 13px; white-space: nowrap; }
+  .tools .tmenu button:hover { background: var(--field); }
+  .tools .tmenu button.off, .tools .tmenu button.off:hover { color: var(--faint); background: transparent; cursor: not-allowed; }
+  .tools .tmenu button.main { font-weight: 600; }
+  .tcard .more { margin-top: 8px; cursor: default; }
+  .tcard .more .meta { color: var(--muted); font-size: 13px; display: flex; gap: 4px 14px; flex-wrap: wrap; align-items: center; }
+  .tcard .more .meta input[type=checkbox] { margin: 0; }
+  .tcard .more .meta .count { display: inline-flex; align-items: center; gap: 4px; }
+  .tcard .more .meta .count svg { width: 13px; height: 13px; }
+  .tcard .more .links { margin-top: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .tcard .strip { padding: 10px 0 0; }
+  .tcard .detail { border-top: 0; padding: 12px 0 2px; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; height: auto; }
+  .tcard .detail.no-proof { grid-template-columns: minmax(0, 1fr); max-height: none; }
+  .tcard .detail .proof { height: 190px; }
+  .tcard .detail .panel { max-height: 340px; }
+  .agentline { display: flex; gap: 6px; align-items: flex-start; color: var(--accent); font-size: 13.5px; margin: 0 0 6px; }
+  .agentline.stopped { color: var(--failure); }
+  .agentline.finished { color: var(--muted); }
+  .agentline svg { width: 15px; height: 15px; flex-shrink: 0; margin-top: 3px; }
+  .back { border-left: 3px solid var(--others); background: color-mix(in srgb, var(--others) 12%, transparent); border-radius: 0 7px 7px 0; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; }
+  .back b { color: var(--others); font-weight: 600; }
+  .panel .asks { display: block; margin-bottom: 6px; }
+  .panel .asks small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  @media (max-width: 900px) { .tcard .detail { grid-template-columns: minmax(0, 1fr); } }
+
+  .side { position: fixed; top: 0; right: 0; bottom: 0; z-index: 5; width: 420px; max-width: 100vw; background: var(--field); border-left: 1px solid var(--line); padding: 18px 24px 60px; overflow-y: auto; overscroll-behavior: contain; transform: translateX(100%); transition: transform 350ms ease; }
+  html.panel-open .side { transform: none; }
+  .switch-mode { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--line); border-radius: 9px; padding: 3px; font-size: 13px; margin-bottom: 8px; }
+  .switch-mode .knob { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); background: var(--card); border-radius: 7px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); transition: transform 0.16s ease; }
+  .switch-mode.project .knob { transform: translateX(100%); }
+  .modal { z-index: 30; }
+  .lightbox { z-index: 31; }
+  .tcard.ticked .title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+  .switch-mode button { position: relative; text-align: center; padding: 4px 0; color: var(--muted); font-weight: 500; }
+  .switch-mode button.on { color: var(--text); font-weight: 600; }
+  .switch-mode button:hover { color: var(--text); }
+  .side .group-head { flex-wrap: wrap; margin: 18px 0 6px -8px; padding: 3px 8px; font-size: 13px; border-radius: 6px; width: calc(100% + 8px); }
+  .side .group-head:hover, .quiet:hover { background: var(--hover); }
+  .side .group-head .chev { opacity: 0; margin-left: -14px; }
+  .side .group-head:hover .chev { opacity: 1; }
+  .side .group-head .of { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .side .group-head .bar { flex-basis: 100%; height: 3px; border-radius: 2px; background: var(--track); display: block; position: relative; margin-top: 2px; }
+  .side .group-head .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }
+  .quiet { display: flex; gap: 9px; width: calc(100% + 8px); text-align: left; padding: 5px 8px; margin-left: -8px; border-radius: 7px; }
+  .quiet .dot { margin-top: 7px; }
+  .quiet > span { min-width: 0; }
+  .quiet .title { display: block; font-weight: 500; font-size: 14px; }
+  .quiet .where { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side .new-task { margin: 4px 0 0; }
+  .side .new-task .line-input { min-height: 32px; padding: 5px 10px; font-size: 13px; background: transparent; }
+  .side .section-note { margin: 22px 0 0; font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+  .edge { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 6; background: var(--card); border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; padding: 10px 7px; display: grid; gap: 8px; justify-items: center; color: var(--muted); font-size: 12.5px; transition: right 350ms ease; }
+  .edge:hover { color: var(--text); border-color: var(--text); }
+  html.panel-open .edge { right: 420px; padding: 14px 5px; }
+  .edge span { display: flex; align-items: center; gap: 4px; }
+  .edge b { font-weight: 400; font-size: 15px; line-height: 1; }
+  #preview { position: fixed; z-index: 20; width: 340px; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); color: var(--muted); font-size: 12.5px; pointer-events: none; }
+  #preview .tag { margin: 0 4px 0 0; }
+  #preview .title { color: var(--text); font-weight: 600; font-size: 13.5px; margin: 3px 0; }
+  #preview .edge-head { margin-bottom: 4px; color: var(--text); font-weight: 600; font-size: 13px; }
+  #preview .edge-head b { color: var(--muted); font-weight: 400; }
+  #preview .quiet .title { margin: 0; font-weight: 500; }
+  #preview .edge-more { padding: 4px 0 0 17px; }
+  @keyframes opening-pulse { 50% { opacity: 0.45; } }
+  .tools .tool.opening, .tools .tool.opening:hover, .agent-link.opening, .agent-link.opening:hover, .menu li.session button.opening { color: var(--accent); cursor: progress; animation: opening-pulse 1s ease-in-out infinite; }
+  .menu li.session button.opening span { color: var(--accent); }
+  .small.agent-link.opening { border-color: var(--accent); }
+  .tools .tool.bad, .chat-head .agent-link.bad { color: var(--failure); }
+  .sheet-body .hidden-row { border-top: 1px solid var(--line); }
+  .sheet-body .columns > div { border: 0; padding: 0; }
+  .state[data-status="Ready to Merge"] { --hue: #5f7d0e; }
+  .state[data-status="Review agents' work"] { --hue: #0e7fa8; }
+  .state[data-status="Review others' work"] { --hue: #a8518a; }
+  .state[data-status="Waiting on Others"] { --hue: #9a6a12; }
+
+  .shell { padding-right: 76px; }
+  .chat-button { left: auto; right: 22px; z-index: 9; background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); }
+  .chat-button:hover { background: var(--accent); border-color: var(--accent); filter: brightness(1.1); }
+  .chat-popup { left: auto; right: 22px; z-index: 9; }
+  .chat-button b { border: 2px solid var(--page); width: 12px; height: 12px; top: 0; right: 0; }
+  html.panel-open .shell { padding-right: 420px; }
+  main { transition: opacity 90ms ease; }
+  html { overflow: hidden; }
+  html[data-view=everything] main { position: relative; height: 100vh; display: flex; flex-direction: column; padding: 0 16px; }
+  html[data-view=everything] .top { position: absolute; top: 0; left: 16px; right: 16px; }
+  html[data-view=everything] #view { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px 0 -6px; padding: calc(var(--top-height, 140px) + 8px) 20px 96px 8px; }
+  .edge { justify-items: start; }
+  .edge b { justify-self: center; }
+  .edge span { width: 100%; justify-content: flex-start; padding: 2px 4px; margin: -2px -4px; border-radius: 5px; box-sizing: content-box; }
+  .edge span:hover { background: var(--hover); color: var(--text); }
+  .edge:has(span:hover) { border-color: var(--line); }
+  .edge span .dot { width: 9px; }
+  main.fading { opacity: 0; }
+  @keyframes fade-in { from { opacity: 0; } }
+  .task.tcard { --pad-y: 9px; --pad-x: 12px; padding: var(--pad-y) var(--pad-x); transition: background-color 120ms ease, box-shadow 120ms ease; }
+  html[data-view=focus] .task.tcard { --pad-y: 14px; --pad-x: 16px; padding: var(--pad-y) var(--pad-x); }
+  .task.tcard.open:hover { background: var(--card); }
+  .tcard.open > .thead { margin: calc(0px - var(--pad-y)) calc(0px - var(--pad-x)) 0; padding: var(--pad-y) var(--pad-x) 6px; border-radius: 9px 9px 0 0; transition: background-color 120ms ease; }
+  .tcard.open:hover > .thead { background: var(--hover); }
+  .task.growing .more, .opened.growing > .task { animation: fade-in 240ms ease both; }
+  .task.tcard.check-failed { border: 1px solid var(--failure); }
+  .tcard .check-failed-why { color: color-mix(in srgb, var(--failure) 65%, var(--muted)); }
+  .tcard .thead .tag.alert { border-color: transparent; background: var(--failure); color: var(--on-accent); font-weight: 600; }
+  .tcard .more .status-line { margin: 0 0 6px; }
+  .tcard .more .status-line > span { white-space: normal; }
+  .tcard .more .meta label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  #side section { display: flow-root; margin: 0 -8px; padding: 0 8px; }
+  #side section section .group-head { margin-top: 4px; margin-bottom: 2px; color: var(--muted); font-weight: 500; }
+  #view section.group, #view .opened { display: flow-root; }
+  .side .group-head > * { order: 3; }
+  .side .group-head > .name { order: 1; flex: none; font-weight: inherit; }
+  .side .group-head > .chev { order: 2; margin-left: 0; }
+  .side .group-head > .of { order: 5; }
+  .side .group-head > .bar { order: 6; }
+  .tag.tone { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--muted); border-color: currentColor; vertical-align: 2px; }
+  .tag.tone .dot { width: 7px; height: 7px; }
+  .tag.tone.progress { color: var(--accent); }
+  .tag.tone.needs { color: var(--failure); }
+  .tag.tone.ready { color: var(--ready); }
+  .tag.tone.waiting { color: var(--waiting); }
+  .tag.tone.reviewed { color: var(--reviewed); }
+  .tag.tone.agent { color: var(--agent); }
+  .tag.tone.others { color: var(--others); }
+  #preview { animation: fade-in 120ms ease; pointer-events: auto; }
+  #preview::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 16px; }
+  .chat-popup { animation: chat-rise 150ms ease-out; }
+  @keyframes chat-rise { from { opacity: 0; transform: translateY(8px); } }
+  .side .group-head .of { margin-left: auto; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
 </style>
 </head>
 <body>
+<div class="shell" id="shell">
 <main id="main">
   <div class="top" id="top">
     <div class="head">
+      <button class="back-btn" id="to-focus" title="Back to Focus">←</button>
       <h1 id="date"></h1>
+      <span class="filters" id="chips"></span>
       <div class="head-buttons">
         <button class="bad" id="offline" title="Click to clear this message" hidden></button>
+        <span class="toolbar">
         <span class="menu"><button class="sync-button" id="sync"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 6.5A5.5 5.5 0 0 0 3.4 4.6M2.5 9.5a5.5 5.5 0 0 0 10.1 1.9"/><path d="M3.2 1.8v3h3M12.8 14.2v-3h-3"/></svg></button><div class="questions" id="sync-list" hidden></div></span>
         <span class="menu"><button class="bot" id="agents"></button><ul id="agents-list" hidden></ul></span>
-        <span class="menu"><button class="bot questions-button" id="questions"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h7a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H7.5l-3 2.5V11a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2z"/></svg><b id="questions-dot" hidden></b></button><div class="questions" id="questions-list" hidden></div></span>
         <span class="menu"><button class="settings-button" id="settings" title="Settings: dark mode, the local apps, and how this page works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><ul id="settings-list" hidden></ul></span>
+        </span>
       </div>
     </div>
+    <div class="clock" id="clock"><span id="clock-time"></span><button class="onward" id="to-everything" title="Everything: every card by status">→</button></div>
+    <div class="focus-date" id="focus-date"></div>
     <div class="trackers" id="trackers"></div>
-    <nav id="nav"></nav>
-    <nav class="sub" id="sub"></nav>
+    <div id="now"></div>
   </div>
   <div id="view"></div>
 </main>
+<aside class="side" id="side"></aside>
+</div>
+<button class="edge" id="edge"></button>
+<div id="preview" hidden></div>
+<div class="modal" id="sheet" hidden>
+  <div class="help">
+    <button class="close" id="sheet-close" title="Close">×</button>
+    <div class="sheet-body" id="sheet-body"></div>
+  </div>
+</div>
 <button class="chat-button" id="chat-button"><span>+</span><b id="chat-dot" hidden></b></button>
 <div class="chat-popup" id="chat-popup" hidden>
   <div class="chat-head">Assistant<span id="chat-agent"></span></div>
@@ -550,60 +849,58 @@
   <div class="help">
     <button class="close" id="help-close" title="Close">×</button>
     <h2>How this page works</h2>
-    <p>Every piece of work is shown by whose hands it is in. Facts come from GitHub every 2 minutes while the page is open, agents write what they know about their task, and the page saves what you do here: ticks, order, the Day, answers.</p>
+    <p>Every piece of work is one card in one state. Facts come from GitHub every 2 minutes while the page is open, agents write what they know about their task, and the page saves what you do here: starts, stops, ticks, blocks, notes, order, answers.</p>
 
-    <h3>Status: five sections in the order to work them, then Start</h3>
+    <h3>States</h3>
     <dl>
-      <dt>1 Questions</dt><dd>An agent, or the assistant itself, asked you a question, or an agent stopped. It does nothing more until you answer. The Status tab carries a red dot while a question here has no answer. Each question has an "agent" button that opens that agent's session in Ghostty.</dd>
-      <dt>2 Merge</dt><dd>Every pull request of yours that GitHub calls approved, whatever its agent is doing. Ready: mergeable now, "needs you: merge" (you merge on GitHub; the page has no merge button). Blocked: something holds the merge, with the reason as the card's last line (checks failing or running, a thread to answer, waits for #84, do not merge label); its copy under PRs is in Waiting for Me only when one of those is yours, such as a thread to answer. A frontend pull request waits for its backend half; the backend half does not wait for it. Then Complete: merged today. In merge order. One approval short of GitHub's decision is not here; it shows "1 approval" where it is. The page never merges by itself.</dd>
-      <dt>3 Review</dt><dd>A teammate's pull request that asks for you by name or for the move-ins team (drafts wait until they are ready for review), one you reviewed, or one an agent is preparing for you. Other teams' requests are left out.</dd>
-      <dt>4 PRs</dt><dd>Every open pull request of yours, drafts included. The ones you are reviewing sit on top with no heading, then Queued (prepared for you, or queued by you), Queueing (you pressed queue and an agent is still preparing it), Waiting for Me (drafts, open threads, requested changes, while no agent is working on them), Waiting for Review (nothing for you: it waits on a reviewer or is in an agent's hands), Blocked and Complete. Failing checks alone never put one in front of you: they show only as a reason on an approved pull request in Merge → Blocked. A card sits in Questions, Merge's ready group, Queued, Waiting for Me or Ask only when the page can name what you are to do, and its status line starts with it: "needs you: reply to Jesse's 1 thread".</dd>
-      <dt>5 Ask</dt><dd>Your pull requests to ask someone to review now: in each stack the earliest one no teammate has reviewed, plus more in a deep stack so no more than three unreviewed ones wait un-asked. Tick it once you asked.</dd>
-      <dt>6 Start</dt><dd>Tasks nobody has started (no agent, no pull request), grouped by project in the Projects tab's order, each in its project's own order, with its size, the project's due date in the heading, and its start button. The first five of a longer project show, with "and N more" for the rest. Its number is how many there are; nothing here needs you, so it never adds a red dot. Snoozed and dismissed tasks stay out. Dragging here reorders the project, as on the Projects tab.</dd>
+      <dt>A card's state</dt><dd>Your next move on it. It changes only when that move changes hands: an agent starting, finishing or getting your fixes never moves it. What flickers is a mark on the card.</dd>
+      <dt>1 Ready to Merge</dt><dd>Your pull request that is approved, green, with nothing under it unmerged and no do-not-merge label. You merge on GitHub; the page never merges.</dd>
+      <dt>2 Review others' work</dt><dd>A teammate's pull request waiting for your review: with a spinner while an agent prepares the review, with the green check once it is prepared. When you post your review it goes to Waiting on Others, and comes back here if you are asked again.</dd>
+      <dt>3 Review agents' work</dt><dd>Your own card that an agent works on for you. Queue or start an agent on a task and it comes here at once with a spinner; when the agent finishes the spinner becomes the green check; send it fixes and the spinner is back. Your pull request with a reviewer's threads or requested changes is here too, with "address comments" until an agent takes them.</dd>
+      <dt>4 Start new work</dt><dd>Your own tasks nothing has happened on yet, listed by project, and your drafts to finish. Under each project a folded Backlog row holds its tasks whose ticket is in Linear's Backlog status; the section's number leaves those out.</dd>
+      <dt>Waiting on Others</dt><dd>Your pushed work up for review, a review you posted, checks, or a hold on the pull request. A red dot on the card's top-left corner means ask the reviewer again: your pull request has waited over 2 working days since it was opened, marked ready or last had a review requested, nothing is left for you to do on it, and it is no deeper than third among the unmerged pull requests of its stack (in the sidebar the dot follows the title with "3d"). A "review" button and the green check: an agent addressed comments and its fixes wait for your look. A "queue" button: there are review comments no agent has picked up, and it starts the address agent. Failing checks or a conflict keep it here, with queue in its menu for the fix agent.</dd>
+      <dt>Done</dt><dd>Finished today: merged, or marked done and checked.</dd>
+      <dt>Marks</dt><dd>None of them moves a card. A spinner: an agent is working on it. A green check: you can act now, something is prepared (a review, built work, fixes, an agent's result, a pull request you can merge). A red "needs you" (a "?" on a row): an agent or the assistant asked you something, stopped, or waits for an approval; it is also at the top of Focus, answered right there. A red dot on a card's corner: ask its reviewer again. "focused" and "blocked" are below. The button left of the green check is the card's next step, named for its state: merge, queue or review, review, start, and on Waiting on Others review or queue when an agent's fixes or unhandled comments are there. Inside a section: checks first, then what you can act on with nothing prepared, then what waits on others, then spinners, then blocked cards.</dd>
+      <dt>Blocked</dt><dd>Not a state: a mark on a card of any state, with the reason. Your own block, or a do-not-merge label on the pull request. The card stays in its state, greyed and last, with a "blocked" tag and "blocked: …" on its status line.</dd>
+      <dt>Focused</dt><dd>Not a state: a mark on a card of any state, for what you are working on now, as many as you like, outlined in purple. "focus" in the card's menu puts it on (so does review; pause takes it off a review), "unfocus" takes it off. While it is focused the card never changes state, whatever happens to it; only its marks and words update, and its status line says where it goes when you unfocus.</dd>
     </dl>
-    <p>The number on a section counts the cards that still need you. Review and Address are split into groups with their own counts; click a group's name to fold it, and the page remembers. Review: In Progress (an agent or your own unsent review is on it, or the author answered your review: pushed, replied in a thread, or asked you again), High Priority (urgent, or asked only of you and waiting over 2 days), Backlog (everything else waiting for your review), then Complete (you reviewed and it is in the author's hands; a card you ticked there comes back unticked when the author answers). Address: In Progress (an agent is on it or its fixes wait for you), Waiting for Me, and Waiting for Review (waiting on a reviewer, nothing for you). Every section ends with a folded Complete group, not counted, holding what is done: answered, merged today, fixes pushed with nothing left for you today, reviewers asked, reviews you submitted. Questions, Merge and Address clear it at midnight; a card comes back out as soon as it needs you again.</p>
-    <p>Cards keep their place: a refresh never reorders a list, a new card goes to the end, and only your drag moves one. The exception is your own pull requests in Address and Merge: they are in merge order (a pull request after the one it sits on or waits for, stacks in stack order, "3/10" on each), which changes only when a dependency does; a drag there holds until it does. When a card leaves a list, a grey copy of it, as it was, stays in its place until you remove it. The pill on its top edge says where it went (Complete, Waiting for Me, merged…): click it to go to the card. The round × removes the copy; ticking its box (the only live thing in it) ticks the real card and removes the copy too. A card that moves again updates its copy, and one that comes back removes it. Past three copies in a group the rest sit behind "and N more moved", with "× all". None for a card you ticked done. Every move is also listed in the sync arrows' history.</p>
+
+    <h3>Focus and Everything</h3>
+    <dl>
+      <dt>Focus</dt><dd>Opens first and never scrolls as a whole. Under the time and the Day, Water and Stand bars, a strip of red rows, one per card with an open question (an agent's or the assistant's question, a stopped agent, an approval prompt), which opens right there for your answer; the card stays in its own state. Under them: your focused cards under "Focused", then under "Tracking" the cards you track. Track any card, whatever its status, with its target (purple while tracked) or from its menu ("track", then "stop tracking"): it shows here as the same card with its own status, so you can watch it move; tracking changes nothing about the card and tells no agent. A tracked card that finishes stays for that day. The → beside the time goes to Everything.</dd>
+      <dt>Everything</dt><dd>Every card grouped by state, in your order: 1 Ready to Merge, 2 Review others' work, 3 Review agents' work, 4 Start new work, Waiting on Others, Done. The numbers are the order to work the numbered states in. Each group folds (Start new work and Done start folded; the page remembers). A line separates the four numbered states from the rest, here, in the sidebar and on its collapsed strip. Under the date, one row per focused card and per card that needs you: click it to jump to the card, outlined until you hover it, click or scroll. The header hides as you scroll down and returns as you scroll up. The ← goes back to Focus.</dd>
+      <dt>Sidebar</dt><dd>On the right in both views. Status lists Needs you (questions and stopped agents, in red on the strip), then each state, with its cards and their marks. Project lists each project with "11 of 21", its bar and its open cards, backlog projects and ones with nothing open folded at the end. To add a task, ask the assistant through the + at the bottom right. Hover a row for a preview, click it to go to the card on Everything. Click a section's title to fold it. Closed, the sidebar is a tab on the right edge with a count per section: click it to open or close, or press ]. It never opens on hover.</dd>
+    </dl>
 
     <h3>A card</h3>
     <dl>
-      <dt>Title</dt><dd>Opens the pull request or ticket. The tags say backend or frontend.</dd>
-      <dt>Robot line</dt><dd>Under the buttons: the agent on this card in a few words (working, reviewing, ready; red when it waits for you or stopped; faint "finished 2h ago" when it is done and nothing runs). Hover for its whole line; the robot at the top right opens the session. With no agent it shows where the card stands. After you press a button the same line shows what happened to the press, then goes back to the agent's status.</dd>
-      <dt>Facts line</dt><dd>Number and the branch it merges into, author, age, size, CI, reviews, then the standing: one phrase for where it stands and for how long.</dd>
-      <dt>Arrow</dt><dd>Points right when the card is closed, down when open. Opens the proof (recordings, screenshots) and the tabs: Explanation (what the agent is doing, the explanation, and pictures taken before any work of where the feature goes or what the bug is; click one to enlarge), the question, the decisions the agent made without asking, and its own review. Every card looks the same closed, wherever it is.</dd>
-      <dt>Tick</dt><dd>Yours only: the card stays where it is but shrinks to its title row, the title in grey (a red dot if something on it still needs you; click the title or the arrow to open the whole card). The section's number stops counting it, and the assistant checks it is really done. If something puts it back in your hands later (the author answered your review, a new review or comment on yours, checks start failing, it became mergeable, an agent asks you something or stops), the tick clears by itself and the card says "unticked: …" and why for a few minutes. On an Ask card it records that you asked the reviewer instead.</dd>
-      <dt>Drag</dt><dd>Drag cards to reorder a list.</dd>
+      <dt>Closed</dt><dd>Four lines. Tags (what it is, its author or project, its place in a stack), the title, and on the right the next-step button and the spinner or green check. The links on the left, the icons on the right. One grey line of explanation. The status line in its state's colour (on Focus it starts with the state's name). A fifth line with your newest note, when there is one. A focused card has a purple border; the target is purple on a tracked or focused card. "part of: …" marks one of several pieces of the same task.</dd>
+      <dt>Buttons</dt><dd>Always shown. Top row, left of the green check: one next-step button by state. Ready to Merge: merge (opens the pull request on GitHub). Review others' work: queue (an agent prepares the review), then review once it is prepared. Review agents' work: review. Review focuses the card (with review pages prepared it also opens them in one Safari tab group and tells the agent), then reads pause: that unfocuses it and its agent keeps the threads and what it prepared, so review picks it up again. Start new work: start, which starts its agent without focusing the card. Second row, left: the pull request on GitHub and the ticket in Linear (each only when the card has one). Right, before the menu, the target: track the card, purple while tracked or focused. Right: speech bubble (message the assistant with this card attached), the robot (open the card's Claude session in Ghostty; with none recorded it starts one and records it), pencil (your notes, never sent anywhere, with the count once there are some). Menu: the card's main action (answer, queue, asked…), focus or unfocus, address comments, mark done, block, waiting, track, dismiss; a grey row is not possible now, and its tooltip says why.</dd>
+      <dt>Open</dt><dd>Click the card. Facts and links on top; recordings and screenshots on the left; on the right the agent's status line, then Explanation, Decisions and the agent's own review. An open question adds a Question tab first, with its options and a box for your words. A card that came back says why above its explanation: "Back because: …".</dd>
+      <dt>Mark done</dt><dd>In the card's menu (the three dots), with "not done" to undo: the assistant checks it is really done. Done for real, it moves to Done; not done, it comes back with "Not done: …" and a red border until you hover it. If something puts it back in your hands later (the author answered your review, a new review or comment on yours, checks start failing, it became mergeable, an agent asks you something or stops), the tick clears by itself and the status line says "unticked: …" and why for a few minutes. On a card that asks you to ask a reviewer, it records that you asked instead.</dd>
+      <dt>After a press</dt><dd>A line on the card says what is happening: first that it is going through, then what the server did with it, then a tick once the page has seen it happen. Red means it was refused or failed, and stays until you clear it or it comes true after all.</dd>
+      <dt>Drag</dt><dd>Drag cards to reorder a group. A refresh never reorders one, and a new card goes to the end.</dd>
     </dl>
 
-    <h3>Buttons</h3>
-    <p>A card always shows every button its kind can have, in the same order. A faint dashed one is not available yet: hover it for why. Hover any button for what it does.</p>
-    <p>Any pull request number on the page (#87) is a link. Hover it for its title, whose it is, where it sits on the page, its standing and checks. Click it to go to its card, unfolding the group; when it has no card here it opens on GitHub, and cmd- or ctrl-click always opens GitHub.</p>
-    <p>After a press, a line on the card says what is happening: first that it is going through, then what the server did with it, then a tick once the page has seen it actually happen (the agent is working, the review is open, the pull request merged). If it was delivered but the agent has not reported anything yet, the line says so quietly in grey; if the server gave no answer at all (or none within 30 seconds), it says "no answer from the server, checking…", never presses again for you, and keeps checking whether it happened anyway, and only says so in red when nothing showed up; red means it was refused, failed to deliver, or the agent stopped, and stays until you clear it or what it complained about comes true after all, when it turns into the tick by itself.</p>
+    <h3>The menu's actions</h3>
     <dl>
-      <dt>answer</dt><dd>On a card whose agent asked you something: opens the question with its options and a box for your words. Open by default in Questions.</dd>
-      <dt>The row</dt><dd>Every card has queue, review, block, to queue, dismiss. There is no merge button: you merge on GitHub, and a card ready to merge says "needs you: merge". A button that cannot act yet is dashed, and its tooltip says why. The robot at the card's top right opens its Claude session in Ghostty.</dd>
-      <dt>queue</dt><dd>Starts an agent that prepares what you need to review (addresses comments, fixes CI, or puts the review together); the card sits in Queueing, its button reading "queueing…", and lands in Queued when ready. On in every Review → Backlog card, off in Queued and Queueing.</dd>
-      <dt>to queue</dt><dd>Moves a card you are reviewing, or a blocked one, back to Queued. No agent is started.</dd>
-      <dt>block</dt><dd>Type in a line what it is blocked on: it moves to Blocked, the reason goes in its comments and to the assistant, which unblocks it when the reason no longer holds.</dd>
-      <dt>Tick</dt><dd>Done: the card stays ticked while the assistant checks. Done for real, it moves to Complete; not done, it comes back unticked with a red border and the reason.</dd>
-      <dt>Pencil and speech bubble</dt><dd>Small icons at the card's top right, beside the arrow. The pencil (with the count once the card has comments) is comment: a private reminder to yourself, never sent to any agent or posted anywhere. Both icons show when you hover the card; the pencil always shows, with a count, once the card has comments. Clicking it opens a dropdown: a box to add one (Enter saves, Shift+Enter starts a new line), then your comments newest first with when you wrote them, edit and remove. An outside click, Escape or a second click closes it. It stays with the card wherever it goes until you remove it, and the pencil's tooltip shows the newest, also on a ticked card. It never moves a card or changes a tick. The speech bubble is message: it opens the chat with this card attached as a chip above the field (press it on more cards to attach several). Type what you want ("complete this") and send; the message carries the card, and the chip in the sent bubble jumps to it. Both stay on a ticked card.</dd>
-      <dt>review</dt><dd>Opens every page prepared for the review in one Safari tab group and moves it to In Progress. On in every Queued card: one with nothing recorded to open asks its agent to open what it prepared instead. Off in Review → Backlog (queue it first) and in Queueing. Send comments is on the bar above difit.</dd>
-      <dt>dismiss</dt><dd>Hides the card for good. Hidden cards are listed under the section to restore.</dd>
-      <dt>start</dt><dd>Starts an agent on a task you added by hand.</dd>
+      <dt>answer</dt><dd>On a card whose agent asked you something: opens the card on its Question tab.</dd>
+      <dt>queue</dt><dd>Starts an agent that prepares what you need to look at (addresses comments, fixes CI, or puts the review together); the card shows a spinner while it works and the green check when what it prepared is ready. On your own task it moves the card to Review agents' work at once; a fix agent leaves the card where it is.</dd>
+      <dt>block</dt><dd>Type in a line what it is blocked on: it stays in its state with a "blocked" mark, the reason goes in your notes and to the assistant, which unblocks it when the reason no longer holds. Start on a blocked card clears the block.</dd>
+      <dt>dismiss</dt><dd>Hides the card for good. Restore it from Hidden cards in the gear menu.</dd>
     </dl>
+    <p>Any pull request number on the page (#87) is a link. Hover it for its title, whose it is, its status, its standing and checks.</p>
 
     <h3>Top of the page</h3>
     <dl>
       <dt>Sync arrows</dt><dd>GitHub sync: green when it last synced within 5 minutes, red when later or when the last sync failed (then the page shows what it read last), turning while a sync runs. Click for the history (when, what changed, how long) and "sync now".</dd>
-      <dt>Robot</dt><dd>How many of the sessions it lists are busy right now, with a red dot when one is waiting for you (ready, a question, an approval). Lists the assistant and, for every card with an agent, the one session recorded on that card: the live ones under the section their card is in, and the finished ones in a folded "Finished" group, newest first. Background sessions on no card, and any other session with a card's name, are counted on a last faint line, "N other sessions", which opens them in place; pick one to open it in a terminal (the row says "opened ✓" or why not), or → to go to its card.</dd>
-      <dt>Speech bubble</dt><dd>Agents' questions, with a red dot while one is open. Each open question is its own block under "Needs your answer": answer right there (the list stays open for the next one), or click the question to go to its card. After you send, your answer stays in its block with what happened to it, until the agent has actually picked it up; only then it moves down to Answered, the quieter list below, where a click shows the whole question and your answer.</dd>
-      <dt>Gear</dt><dd>Settings. Appearance: System follows the Mac's light or dark setting, Light and Dark keep that one; this browser remembers the choice. Local apps: the apps the assistant keeps running, each opening in a new tab, with a green dot when it answered the server's last check and a hollow one when it did not (the list is in config.json, so the assistant changes it when a port moves). Help opens this page.</dd>
-      <dt>Day, Water, Stand</dt><dd>The three bars under the date: the sun is Day, how much of 8 am to 6 pm has gone; the drop is Water and the figure is Stand. Each click on Water or Stand adds one and moves its bar one step toward 8 for the day; Option-click, press and hold, or the "−" beside it takes the last one off. Beside the bar, the time now or when you last marked it. Water or Stand is blue for an hour after you mark it, then red until the next one.</dd>
+      <dt>Robot</dt><dd>How many of the sessions it lists are busy right now, with a red dot when one is waiting for you (ready, a question, an approval). Lists the assistant and, for every card with an agent, the one session recorded on that card: the live ones under their card's status, and the finished ones in a folded "Finished" group, newest first. Background sessions on no card are counted on a last faint line, "N other sessions", which opens them in place; pick one to open it in a terminal (the row says "opened ✓" or why not), or → to go to its card.</dd>
+      <dt>Gear</dt><dd>Settings. Appearance: System follows the Mac's light or dark setting, Light and Dark keep that one; this browser remembers the choice. Local apps: the apps the assistant keeps running, each opening in a new tab, with a green dot when it answered the server's last check. Pull requests: every open pull request in one table, yours and the ones waiting on others, with stack position and age. Hidden cards: what you dismissed, to restore. Your answers: your last 20 answers to agents. Notifications: a system notification when a card newly needs you; clicking it opens that card on Focus. Help opens this page.</dd>
+      <dt>Day, Water, Stand</dt><dd>The three bars under the date on Focus: the sun is Day, how much of 8 am to 6 pm has gone; the drop is Water and the figure is Stand. Each click on Water or Stand adds one and moves its bar one step toward 8 for the day; Option-click, press and hold, or the "−" beside it takes the last one off. Beside the bar, the time now or when you last marked it. Water or Stand is blue for an hour after you mark it, then red until the next one.</dd>
     </dl>
 
-    <h3>The other tabs</h3>
+    <h3>The chat</h3>
     <dl>
-      <dt>Projects</dt><dd>Each project's progress and due date. Open one for its cards, and add a task by hand at the bottom. Each project has its own row of tabs, with counts (faint when empty): All, Not Started (a task with no agent and no pull request), then the Status sections. All shows every card with a pill saying where it stands; click the pill to go to the card on Status. The page remembers the tab you chose per project. Drag to reorder in any tab: in a tab that shows only some cards, the dragged card lands right after the card now above it (or right before the one below, at the top) in the project's one order.</dd>
-      <dt>PRs</dt><dd>Every open pull request in one list: yours, and the ones waiting on others, with stack position and age (red after 4 days).</dd>
       <dt>+ at the bottom right</dt><dd>The Log: a chat with the assistant, a background session that posts what changed when it starts and every hour, and acts on what you write: says where something stands, adds a task, passes an instruction to an agent, starts work. It never merges, pushes or posts under your name. The robot icon in its header opens the assistant's own session in Ghostty (on the machine running this page), with a ✓ beside it once opened or a red "retry" when it was not. It opens from any tab, with a red dot when the assistant wrote since you last looked. Enter sends, Shift+Enter starts a new line, Cmd+Enter sends and closes the chat (with nothing typed it only closes). The + key opens it from anywhere on the page outside a text box. Scrolling over the chat never scrolls the page behind it. Under your message it says sending, then delivered, then ✓ once it is in the Log, and dots show until the assistant writes back, for up to two minutes.</dd>
     </dl>
 
@@ -626,26 +923,49 @@
 <script>
   const robot = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.5" y="5" width="11" height="8" rx="2"/><path d="M8 5V2.5M6 9v1M10 9v1"/></svg>'
   const chevron = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>'
-  const tabs = ['Status', 'Projects', 'PRs']
+  const questionTone = 'question'
+  const startWorkStatus = 'Start new work'
+  const needsStatus = 'Needs you'
+  const statusNames = ['Ready to Merge', "Review others' work", "Review agents' work", startWorkStatus, 'Waiting on Others', 'Done']
+  const statusList = () => (state && state.statuses && state.statuses.length ? state.statuses.map((entry) => entry.name) : statusNames)
+  const numberOf = (status) => (((state && state.statuses) || []).find((entry) => entry.name === status) || {}).number || null
+  const splitBefore = (statuses, index) => (index > 0 && !numberOf(statuses[index]) && Boolean(numberOf(statuses[index - 1])) ? ' split' : '')
+  const nameOf = (status) => `${numberOf(status) ? `<i class="state-number">${numberOf(status)}</i>` : ''}${status}`
+  const statusClass = { [questionTone]: 'needs', [needsStatus]: 'needs','Ready to Merge': 'merge', "Review others' work": 'waiting', "Review agents' work": 'ready', [startWorkStatus]: 'idle', 'Waiting on Others': 'others', Done: 'done' }
+  const statusHelp = { 'Ready to Merge': 'Your pull requests that are approved, green and free to merge', "Review others' work": "Teammates' pull requests waiting for your review, prepared or not, with the prep agent's spinner while it works", "Review agents' work": "Your own cards an agent works on or has worked on: a spinner while it works, a check when its fixes, built work or result are ready for you, and your pull requests with a reviewer's comments an agent can address", [startWorkStatus]: 'Your tasks nothing has happened on yet, and your drafts to finish', 'Waiting on Others': 'Waiting on a reviewer, on checks, or held by a block. A red dot on the corner means ask the reviewer again: your pull request has waited over 2 working days for a review with nothing left for you to do, and it is no deeper than third among the unmerged pull requests of its stack. Review and the check mean an agent addressed comments and the fixes wait for you; queue starts an agent on comments nobody has picked up', Done: 'Finished today' }
+  const spinIcon = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.25"/><path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+  const checkIcon = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.2l2.2 2.2 4.2-4.6" fill="none" stroke="var(--card)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  const targetIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.5"/><circle cx="8" cy="8" r="0.6" fill="currentColor"/></svg>'
+  const githubIcon = '<svg viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="12.5" r="1.5"/><path d="M4.5 5v6M11.5 11V6.5a2 2 0 0 0-2-2H7.5M9 3L7.5 4.5 9 6"/></svg>'
+  const linearIcon = '<svg viewBox="0 0 16 16"><path d="M3.6 4.1A6 6 0 1 1 11.9 12.4M2.3 7.1l6.6 6.6M2.9 10.4l2.7 2.7"/></svg>'
+  const foldedAtFirst = [startWorkStatus, 'Done']
+  const menuIcon = '<svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg>'
   const greptileIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M10.4 6.3A2.7 2.7 0 1 0 10.7 9H8.4"/></svg>'
   const teammateIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"/></svg>'
-  const flowHelp = { 'not-started': 'Nothing is prepared for you yet: queue has an agent prepare it', preparing: 'An agent is putting the review together; it lands in Queued when ready', queued: 'Prepared for your review: press review', 'in-progress': 'You are reviewing it now', blocked: 'Blocked: the reason is on the card', complete: 'Done' }
-  const flowWords = { 'not-started': 'not started', preparing: 'preparing', queued: 'queued', 'in-progress': 'in progress', blocked: 'blocked', complete: 'complete' }
   const pencilIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></svg>'
-  const buttonOrder = ['answer', 'queue', 'review', 'block', 'requeue', 'dismiss']
   const bubbleIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h7a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H7.5l-3 2.5V11a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2z"/></svg>'
-  const renamedSections = { Answer: 'Questions', Respond: 'PRs', Address: 'PRs', Solicit: 'Ask' }
   const assistantCard = 'notes/assistant'
   const fixture = new URLSearchParams(location.search).has('fixture')
   const storageKey = 'work-page'
   const trackerGoal = 8
 
   const main = document.getElementById('main')
-  const nav = document.getElementById('nav')
-  const sub = document.getElementById('sub')
   const view = document.getElementById('view')
+  const side = document.getElementById('side')
+  const edge = document.getElementById('edge')
+  const nowBox = document.getElementById('now')
+  const chips = document.getElementById('chips')
+  const preview = document.getElementById('preview')
+  const previewDelay = 300
+  const previewSwitchDelay = 120
+  const edgePreviewLimit = 10
+  const sheet = document.getElementById('sheet')
+  const sheetBody = document.getElementById('sheet-body')
   const bars = document.getElementById('top')
-  new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${bars.offsetHeight}px` }).observe(bars)
+  new ResizeObserver(() => requestAnimationFrame(() => {
+    view.style.scrollPaddingTop = `${bars.offsetHeight}px`
+    main.style.setProperty('--top-height', `${bars.offsetHeight}px`)
+  })).observe(bars)
   const lightbox = document.getElementById('lightbox')
   const commentsMenu = document.getElementById('comments-menu')
   const help = document.getElementById('help')
@@ -654,17 +974,21 @@
   const chatList = document.getElementById('chat-list')
   const chatField = document.getElementById('chat-field')
   const chatSeenKey = 'work-page-chat-seen'
-  const sectionHelp = { Start: 'Tasks nobody has started, by project, to pick the next one from', Questions: 'An agent or the assistant asked you a question, or an agent stopped', Merge: 'Your pull requests that are approved', Review: "Teammates' pull requests waiting for your review", PRs: 'All your open pull requests, and work an agent built that waits for your look', Ask: 'Your pull requests to ask someone to review now', Queued: 'Prepared for your review: press review to open it' }
 
   let state = null
   let stateText = ''
   let pageVersion = null
   let reloadWanted = false
-  let tab = 'Status'
-  let section = 'Questions'
+  let viewName = 'focus'
+  let panelOpen = true
+  let panelMode = 'status'
+  let hoverStatus = null
+  let headHidden = false
+  let knownNeeds = null
+  const filters = { statuses: new Set(), project: null }
   const pendingKey = 'work-page-pending'
   let pending = {}
-  const ui = { open: {}, fields: {}, panel: {}, proofIndex: {}, confirm: {}, commentAt: {}, opened: {} }
+  const ui = { open: {}, fields: {}, panel: {}, proofIndex: {}, confirm: {}, commentAt: {}, opened: {}, notice: {}, full: {}, chosen: null, sheet: null }
   const chat = { open: false, sent: null, html: '', cards: [], images: [] }
   const storedObject = (key) => {
     try {
@@ -675,13 +999,15 @@
     }
   }
   const groupsKey = 'work-page-groups'
-  const groupsOpen = Object.fromEntries(Object.entries(storedObject(groupsKey)).filter(([, open]) => typeof open === 'boolean').map(([key, open]) => {
-    const [name, ...rest] = key.split(':')
-    return [[renamedSections[name] || name, ...rest].join(':').replace(/:Waiting for me$/, ':Waiting for Me'), open]
-  }))
-  const projectTabsKey = 'work-page-project-tabs'
-  const projectTabs = Object.fromEntries(Object.entries(storedObject(projectTabsKey)).filter(([, chosen]) => typeof chosen === 'string'))
+  const groupsOpen = Object.fromEntries(Object.entries(storedObject(groupsKey)).filter(([key, open]) => typeof open === 'boolean' && /^(everything|panel|agents):/.test(key)))
+  const groupOpen = (key, closedAtFirst) => (key in groupsOpen ? groupsOpen[key] : !closedAtFirst)
+  const saveGroups = () => {
+    try { localStorage.setItem(groupsKey, JSON.stringify(groupsOpen)) } catch (error) {}
+  }
   let chatSeen = null
+  const checkSeenKey = 'work-page-check-seen'
+  const checkSeen = storedObject(checkSeenKey)
+  const checkSeenId = (item) => `${item.id}|${item.checkFailed.at}`
 
   const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character])
   const minutesSince = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000))
@@ -711,17 +1037,17 @@
   const pullSummary = (id) => {
     const item = state.cards[id]
     if (!item) return ''
-    const entry = state.sections.find((candidate) => candidate.cards.includes(id))
-    const group = entry && (entry.groups || []).find((candidate) => candidate.cards.includes(id))
-    const place = entry ? `${entry.name}${group && group.name ? ` → ${group.name}` : ''}` : 'not on the Status tab'
+    const place = item.listed ? item.status : 'not on the page'
     const checks = { pass: 'CI pass', fail: 'CI fail', pending: 'CI pending' }[item.checks]
     return [item.title, item.who === 'you' ? 'yours' : item.who ? `${item.who}'s` : '', place, item.standing, checks].filter(Boolean).join(' · ')
   }
   const paragraphs = (text) => text ? String(text).split(/\n\s*\n/).map((paragraph) => `<p>${pullRefs(paragraph)}</p>`).join('') : ''
-  const sectionOf = (id) => {
-    const homes = state.sections.filter((entry) => entry.cards.includes(id))
-    return (homes.find((entry) => !(entry.name === 'Merge' && state.cards[id] && state.cards[id].mergeBlockers) && !(entry.name === 'PRs' && state.cards[id] && state.cards[id].prsCopy)) || homes[0] || {}).name
-  }
+  const needsYou = (item) => Boolean(item) && Boolean(item.needsYou)
+  const needingIds = () => [...new Set(statusList().flatMap(idsOf))].filter((id) => needsYou(state.cards[id]))
+  const onIds = () => Object.keys(state.cards).filter((id) => statusOf(id) && state.cards[id].on).sort((first, second) => Date.parse(state.cards[first].on.since) - Date.parse(state.cards[second].on.since))
+  const statusOf = (id) => (state.cards[id] && state.cards[id].listed ? state.cards[id].status : null)
+  const idsOf = (status) => status === needsStatus ? needingIds() : ((state.statuses || []).find((entry) => entry.name === status) || { cards: [] }).cards.filter((id) => state.cards[id])
+  const dotOf = (status, extra) => `<i class="dot ${statusClass[status] || ''}${extra || ''}"></i>`
   const ticked = (item) => item.reviewer ? Boolean(item.asked) : Boolean(item.checked)
   const unanswered = (item) => item.question && !item.question.answer
   const awaiting = (item) => Boolean(item.question && item.question.answer && !item.question.received)
@@ -733,7 +1059,6 @@
   }
   const openAsk = (item) => Boolean(unanswered(item)) && !answering(item)
   const addressed = (item) => Boolean(item.question) && !openAsk(item) && !(item.agent && item.agent.state === 'stopped')
-  const countOf = (entry) => (entry.groups ? entry.groups.filter((group) => !['Complete', 'Waiting for Review', 'Blocked'].includes(group.name)).flatMap((group) => group.cards) : entry.cards).filter((id) => state.cards[id] && !ticked(state.cards[id]) && !state.cards[id].waits && !(entry.name === 'PRs' && state.cards[id].prsCopy) && !(entry.name === 'Questions' && addressed(state.cards[id]))).length
   const isOpen = (part, place, id, fallback) => {
     const key = `${part}|${place}|${id}`
     return key in ui.open ? ui.open[key] : fallback
@@ -741,17 +1066,14 @@
 
   const loadPlace = () => {
     const saved = storedObject(storageKey)
-    if (tabs.includes(saved.tab)) tab = saved.tab
-    if (typeof saved.section === 'string' && saved.section) section = saved.section
+    if (typeof saved.panelOpen === 'boolean') panelOpen = saved.panelOpen
+    if (['status', 'project'].includes(saved.panelMode)) panelMode = saved.panelMode
     const hash = new URLSearchParams(location.hash.slice(1))
-    if (tabs.includes(hash.get('tab'))) tab = hash.get('tab')
-    if (hash.get('section')) section = hash.get('section')
-    section = renamedSections[section] || section
+    viewName = hash.get('view') === 'everything' ? 'everything' : 'focus'
   }
   const savePlace = () => {
-    try { localStorage.setItem(storageKey, JSON.stringify({ tab: tab, section: section })) } catch (error) {}
-    const hash = tab === 'Status' ? `#tab=Status&section=${encodeURIComponent(section)}` : `#tab=${tab}`
-    history.replaceState(null, '', location.pathname + location.search + hash)
+    try { localStorage.setItem(storageKey, JSON.stringify({ panelOpen: panelOpen, panelMode: panelMode })) } catch (error) {}
+    history.replaceState(null, '', `${location.pathname}${location.search}#view=${viewName}`)
   }
 
   const proofView = (id, proof) => {
@@ -771,22 +1093,23 @@
       </div>`
   }
 
-  const detail = (id, proof, panels, open) => {
+  const detail = (id, proof, panels, lead) => {
     const names = Object.keys(panels)
     const chosen = names.includes(ui.panel[id]) ? ui.panel[id] : names[0]
-    const nothingRecorded = !proof.length && names.length === 1 && panels.Explanation.includes('No explanation written yet')
-    if (nothingRecorded) return `<div class="detail nothing" data-part="detail" ${open ? '' : 'hidden'}>Nothing recorded yet. An agent adds the explanation and proof when it works on this.</div>`
+    const nothingRecorded = !proof.length && names.length === 1 && panels.Explanation.includes('No explanation written yet') && !lead
+    if (nothingRecorded) return '<div class="detail nothing" data-part="detail">Nothing recorded yet. An agent adds the explanation and proof when it works on this.</div>'
     return `
-      <div class="detail${proof.length ? '' : ' no-proof'}" data-part="detail" ${open ? '' : 'hidden'}>
+      <div class="detail${proof.length ? '' : ' no-proof'}" data-part="detail">
         ${proof.length ? proofView(id, proof) : ''}
-        <div class="side">
+        <div class="words">
+          ${lead}
           <div class="detail-tabs">${names.map((name) => `<button class="${name === chosen ? 'on' : ''}" data-action="panel" data-panel="${escape(name)}">${escape(name)}</button>`).join('')}</div>
           ${names.map((name) => `<div class="panel" ${name === chosen ? '' : 'hidden'}>${panels[name]}</div>`).join('')}
         </div>
       </div>`
   }
 
-  const cardPanels = (item) => {
+  const cardLinks = (item) => {
     const linkUrl = (link) => {
       const address = new URL(link.url, location.href)
       if (link.label.startsWith('difit')) return `review.html?id=${encodeURIComponent(item.id)}&port=${address.port}`
@@ -812,13 +1135,17 @@
       const name = linkName(link).replace(/^difit:\s*/, '')
       return difitLinks.includes(link) && linkName(link).startsWith('difit:') ? `${linkUrl(link)}&name=${encodeURIComponent(name)}` : linkUrl(link)
     }
-    const links = uniqueLinks.length ? `<div class="links">${uniqueLinks.map((link) => `<a href="${escape(hrefOf(link))}" target="_blank" rel="noopener">${escape(linkName(link))}</a>`).join('')}</div>` : ''
-    const agent = item.agent
-    const finished = Boolean(agent) && agentWord(item).startsWith('finished')
-    const doing = agent && agent.doing ? `<p class="doing${finished ? ' finished' : ''}">${robot}<span>${escape(agentWord(item))}${agent.since && !finished ? `, ${ago(agent.since)}` : ''}: ${pullRefs(agent.doing, item.id)}</span></p>` : ''
+    const own = item.url ? `<a href="${escape(item.url)}" target="_blank" rel="noopener">${item.kind === 'task' ? 'ticket' : 'pull request'}</a>` : ''
+    const others = uniqueLinks.filter((link) => link.url !== item.url).map((link) => `<a href="${escape(hrefOf(link))}" target="_blank" rel="noopener">${escape(linkName(link))}</a>`).join('')
+    const proofPage = (item.materials || []).find((material) => material.kind === 'proof' && !uniqueLinks.some((link) => link.url === material.url))
+    return `${own}${others}${proofPage ? `<a href="${escape(proofPage.url)}" target="_blank" rel="noopener">proof</a>` : ''}`
+  }
+  const cardPanels = (item) => {
     const context = (item.context || []).length ? `<div class="context">${item.context.map((entry, index) => `<button class="context-item" data-action="context" data-index="${index}" title="Enlarge"><span class="thumb">${entry.kind === 'video' ? `<video muted preload="metadata" src="${escape(entry.url)}#t=0.1"></video><b>▶</b>` : `<img src="${escape(entry.url)}" alt="" draggable="false">`}</span><small>${escape(entry.caption)}</small></button>`).join('')}</div>` : ''
-    const panels = { Explanation: `${doing}${paragraphs(item.explanation) || '<p>No explanation written yet.</p>'}${context}${links}` }
-    if (asking(item)) panels.Question = `${paragraphs(item.question.explanation) || '<p>No explanation written yet.</p>'}${item.question.why ? `<p><b>Why you:</b> ${escape(item.question.why)}</p>` : ''}`
+    const back = item.back ? `<div class="back"><b>Back because:</b> ${pullRefs(item.back, item.id)}</div>` : ''
+    const panels = {}
+    if (asking(item)) panels.Question = `<div class="asks"><b>${pullRefs(item.question.text, item.id)}</b><small>asked ${ago(item.question.asked)} ago</small></div>${paragraphs(item.question.explanation)}${item.question.why ? `<p><b>Why you:</b> ${escape(item.question.why)}</p>` : ''}${answerBlock(item)}`
+    panels.Explanation = `${back}${paragraphs(item.explanation) || '<p>No explanation written yet.</p>'}${context}`
     if ((item.decisions || []).length) panels.Decisions = `<dl>${item.decisions.map((decision) => `<dt>${escape(decision.title)}</dt><dd>${pullRefs(decision.why, item.id)}${decision.alternative ? ` Alternative: ${pullRefs(decision.alternative, item.id)}.` : ''}</dd>`).join('')}</dl>`
     if ((item.findings || []).length) panels['Agent review'] = `<dl>${item.findings.map((finding) => `<dt>${escape(finding.title)}</dt><dd>${finding.reproduced ? 'Reproduced: ' : 'Not reproduced: '}${escape(finding.detail)}</dd>`).join('')}</dl>`
     return panels
@@ -846,39 +1173,107 @@
     const prefix = new RegExp(`^${label}(\\s*[:·—-]\\s*|\\s+)`, 'i')
     return { label, doing: starting ? 'starting' : label ? doing.replace(prefix, '') : doing }
   }
-  const needsNote = (item) => item.needs ? `<span class="needs-note" title="What this card needs from you. A card is in Questions, Merge's ready group, Queued, Waiting for Me or Ask only when the page can name it">needs you: ${pullRefs(item.needs, item.id)}</span>` : ''
-  const agentStatus = (item) => {
-    const needs = needsNote(item)
-    const needsFirst = needs ? `${needs}<span class="separator">·</span>` : ''
-    if (!item.agent && !asking(item)) return item.standing || needs ? `<p class="agent-line${needs ? ' with-unticked' : ''}">${item.standing ? `${needsFirst}<span class="status standing" title="${escape(item.standing)}"><span>${pullRefs(item.standing, item.id)}</span></span>` : needs}</p>` : ''
+  const agentWords = (item) => {
+    if (!item.agent && !asking(item)) return null
     const activity = item.agent ? agentActivity(item.agent) : { label: '', doing: '' }
     const word = item.agent && item.agent.state === 'working' && !asking(item) && activity.label ? activity.label : agentWord(item)
     const full = activity.doing
     const clause = full.replace(/https?:\S+/g, '').split(/:|;|\(| - |,/)[0].trim()
-    const short = clause.length > 30 ? `${clause.slice(0, 29).trim()}…` : clause
-    const text = short && short !== word && word !== 'needs approval' ? `${word} · ${short}` : word
+    const short = clause.length > 40 ? `${clause.slice(0, 39).trim()}…` : clause
     const since = item.agent && item.agent.since ? `, ${ago(item.agent.since)}` : ''
-    const title = `${word}${since}${full ? `: ${full}` : ''}`
-    const alarm = word === 'stopped' || word === 'needs approval' || word === 'waiting for you'
-    const finished = word.startsWith('finished')
-    const unticked = item.unticked ? `<span class="separator">·</span><span class="unticked-note" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</span>` : ''
-    return `<p class="agent-line${unticked || needs ? ' with-unticked' : ''}">${needsFirst}<span class="status${alarm ? ' stopped' : ''}${finished ? ' finished' : ''}" title="${escape(finished ? `${title}. Nothing is running on this card now` : title)}">${robot}<span>${pullRefs(text, item.id)}</span></span>${unticked}</p>`
+    return {
+      text: short && short !== word && word !== 'needs approval' ? `${word} · ${short}` : word,
+      full: `${word}${since}${full ? `: ${full}` : ''}`,
+      alarm: word === 'stopped' || word === 'needs approval' || word === 'waiting for you',
+      finished: word.startsWith('finished')
+    }
+  }
+  const shortRefs = (text) => String(text ?? '').replace(/https?:\/\/github\.com\/augusthealth\/[\w.-]+\/pull\/(\d+)[^\s)]*/g, '#$1')
+  const blockersOf = (item) => item.blockers || item.mergeBlockers || (item.block ? [{ text: item.block.reason }] : null)
+  const statusWords = (item) => {
+    const agent = agentWords(item)
+    const agentText = agent && !(item.agent && item.agent.state === 'idle') ? `agent ${agent.text}` : ''
+    const standing = item.standing && !['queued', 'in-progress', 'blocked', 'not-started', 'complete'].includes(item.standing) ? item.standing : ''
+    const blockers = blockersOf(item)
+    const held = blockers ? blockers.map((blocker) => shortRefs(blocker.text)).join(' · ') : ''
+    const lead = item.blocked && !needsYou(item) ? `blocked: ${shortRefs(item.blocked.reason).replace(/^blocked\s*(on\s+)?:?\s*/i, '')}`
+      : item.next && item.next.who === 'agent' && item.next.press ? item.next.what
+      : item.needs ? (needsYou(item) ? `needs you: ${item.needs}` : item.needs)
+      : item.on ? `focused${item.on.since ? `, since ${ago(item.on.since)} ago` : ''}${item.settlesIn ? `, goes to ${item.settlesIn} when you unfocus` : ''}`
+      : item.waitsOn && item.status === 'Waiting on Others' ? `waiting on ${shortRefs(item.waitsOn.who)}`
+      : item.status === 'Waiting on Others' && held ? `waiting on ${held.replace(/waits for (#\d+)/g, '$1 to merge')}`
+      : item.next && item.next.who === 'you' ? item.next.what
+      : item.status === 'Waiting on Others' && item.next && item.next.who === 'others' ? item.next.what
+      : ''
+    const unticked = item.unticked ? `unticked: ${item.unticked.why} ${clockOf(new Date(item.unticked.at))}` : ''
+    const quiet = item.blocked && standing === 'not started' ? '' : lead.startsWith('waiting on') && standing.startsWith('waiting on') ? '' : standing
+    const tail = item.running || needsYou(item) ? agentText || quiet : quiet || agentText
+    return [lead, unticked, tail].filter(Boolean).join(' · ') || item.status.toLowerCase()
+  }
+  const toneOf = (item, place) => (place === 'notice' ? questionTone : item.status)
+  const chaseMark = (item) => (item.chase ? `<i class="chase" title="${escape(item.chase.why)}">${item.chase.days ? `${item.chase.days}d` : ''}</i>` : '')
+  const onTag = (item) => (item.on ? `<span class="tag tone progress" title="You focused it${item.on.since ? ` ${ago(item.on.since)} ago` : ''}. It keeps its state; unfocus in its menu takes this mark off">focused</span>` : '')
+  const readyCheck = (item) => (item.ready ? `<i class="ready-check" title="${escape(`Ready for you: ${item.needs || (item.next && item.next.what) || 'something is prepared'}`)}">${checkIcon}</i>` : '')
+  const runMark = (item) => (item.running ? `<i class="run-mark" style="--phase: -${Date.now() % 1200}ms" title="${escape(`An agent is working on it${item.agent && item.agent.doing ? `: ${item.agent.doing}` : ''}`)}">${spinIcon}</i>` : '')
+  const askMark = (item) => (needsYou(item) ? `<i class="ask-mark" title="${escape(`Waits on you: ${item.needs || 'answer the agent'}. It is at the top of Focus too`)}">?</i>` : '')
+  const pullUrlOf = (item) => [item.url, ...(item.materials || []).filter((material) => material.kind === 'pr').map((material) => material.url)].find((url) => /github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(url || ''))
+  const ctaButton = (item) => {
+    if (item.blocked) return ''
+    const busy = waitingOn(item.id) ? 'the last press on this card is still going through' : ''
+    const button = (action, label, title, unavailable) => {
+      const off = busy || unavailable
+      return `<button class="small cta${off ? ' off' : ''}" ${off ? 'aria-disabled="true"' : `data-action="${action}"`} title="${escape(busy ? `${title}. Not available now: ${busy}` : title)}">${escape(label)}</button>`
+    }
+    const pullUrl = pullUrlOf(item)
+    if (item.status === 'Ready to Merge') return pullUrl ? `<a class="small cta" href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub to merge it">merge</a>` : ''
+    const reviewing = item.status === "Review others' work" || item.status === "Review agents' work"
+    if (reviewing && item.on) return button('stop', 'pause', buttonHelp('pause'))
+    const prepared = (item.buttons || []).includes('review')
+    if (item.status === "Review others' work" && !prepared) return button(item.next && item.next.press || 'queue', buttonLabel('queue', item), buttonTitle('queue', item), buttonOff('queue', item))
+    if (reviewing) return button('start', 'review', buttonTitle(prepared ? 'review' : 'start', item))
+    if (item.status === startWorkStatus) {
+      const off = buttonOff('queue', item) || (item.next && item.next.press ? '' : item.next ? item.next.what : 'no agent can be started on it now')
+      return button(item.next && item.next.press || 'queue', item.queueing ? 'starting…' : 'start', off ? `${buttonHelp('begin')}. Not available now: ${off}` : buttonHelp('begin'), off)
+    }
+    if (item.status === 'Waiting on Others' && item.ready) return item.on ? button('stop', 'pause', buttonHelp('pause')) : button('start', 'review', buttonTitle(prepared ? 'review' : 'start', item))
+    if (item.status === 'Waiting on Others' && item.next && item.next.press === 'address') return button('address', 'queue', buttonHelp('address'))
+    return ''
+  }
+  const statusLine = (item, place) => `<div class="status-line ${statusClass[toneOf(item, place)] || ''}">${dotOf(toneOf(item, place))}<span>${place === 'focus' ? `${escape(item.status)} · ` : ''}${pullRefs(statusWords(item), item.id)}</span></div>`
+
+  const noteLine = (item) => {
+    const newest = (item.comments || [])[(item.comments || []).length - 1]
+    if (!newest) return ''
+    const text = shortRefs(newest.text.split('\n')[0])
+    const repeated = text.replace(/^(Blocked|Waiting on):\s*/i, '').toLowerCase()
+    if (repeated !== text.toLowerCase() && statusWords(item).toLowerCase().includes(repeated)) return ''
+    return `<div class="note-line" data-action="comments-menu" title="${escape(`Your newest note on this task, written ${ago(newest.at)} ago · click to see your notes`)}">${pencilIcon}<span>${escape(text)}</span><small>${ago(newest.at)} ago</small></div>`
   }
 
-  const cardButtons = (item, place) => {
-    const given = item.buttons || []
-    const drawn = buttonOrder.filter((name) => (name === 'answer' && asking(item)) || (item.possible || []).includes(name) || given.includes(name))
-    const sectionName = sectionOf(item.id)
-    const busy = waitingOn(item.id)
-    return `<div class="buttons">${drawn.map((name) => {
-      const off = name === 'answer' ? '' : buttonOff(name, item, sectionName)
-      const label = buttonLabel(name, item)
-      const part = name === 'block' || name === 'answer' ? name : null
-      const behaviour = off || busy ? 'aria-disabled="true"' : part ? `data-toggle="${part}"` : `data-action="${name}"`
-      const classes = `small${off ? ' off' : ''}${busy && !off ? ' busy' : ''}${part && !off && isOpen(part, place, item.id, part === 'answer' && place === 'Questions') ? ' open' : ''}`
-      const title = busy && !off ? 'Wait: the last press on this card is still going through' : buttonTitle(name, item, sectionName)
-      return `<button class="${classes}" ${behaviour} title="${escape(title)}">${escape(label)}</button>`
-    }).join('')}</div>`
+  const mainAction = (item) => {
+    if (openAsk(item)) return { action: 'show-answer', label: 'answer', title: buttonHelp('answer') }
+    if (item.reviewer) return { action: 'asked', label: ticked(item) ? 'not asked yet' : `asked ${item.reviewer}`, title: `Record that you asked ${item.reviewer} for a review` }
+    if ((item.buttons || []).includes('queue') && item.status !== startWorkStatus) return { action: 'queue', label: 'queue', title: buttonHelp('queue') }
+    return focusAction(item)
+  }
+  const focusAction = (item) => (item.on ? { action: 'stop', label: 'unfocus', title: buttonHelp('stop') } : { action: 'start', label: 'focus', title: buttonTitle('start', item), off: item.status === 'Done' ? 'it is done' : '' })
+  const cardMenu = (item) => {
+    const busy = waitingOn(item.id) ? 'the last press on this card is still going through' : ''
+    const main = mainAction(item)
+    const rows = [
+      { ...main, main: true },
+      ...(['start', 'stop'].includes(main.action) || (item.blocked && !item.on) ? [] : [focusAction(item)]),
+      ...(item.address ? [{ action: 'address', label: 'address comments', title: 'Start an agent that addresses the open threads and requested changes; its fixes wait for your look before they are pushed', off: item.address.off || '' }] : []),
+      ...(item.reviewer ? [] : [{ action: 'toggle-tick', label: ticked(item) ? 'not done' : 'mark done', title: 'Mark it done: the assistant checks it is really done, then it moves to Done, or comes back with the reason' }]),
+      { action: 'show-block', label: 'block', title: buttonHelp('block'), off: item.state === 'blocked' ? 'it is already blocked' : item.status === 'Done' ? 'it is done' : '' },
+      item.waitsOn ? { action: 'unwait', label: 'no longer waiting', title: 'Take the waiting mark off: it goes back to where it stood' } : { action: 'show-wait', label: 'waiting on someone', title: 'It is in someone else’s hands: say who and until when. It moves to Waiting on Others and is no longer marked as yours; focus brings it back', off: item.status === 'Done' ? 'it is done' : '' },
+      item.tracked ? { action: 'untrack', label: 'stop tracking', title: 'Take it off Focus. Nothing else about the card changes' } : { action: 'track', label: 'track', title: 'Show this card on Focus under Tracking, with its own status, so you can watch it move. Its status does not change and no agent is told' },
+      { action: 'dismiss', label: 'dismiss', title: buttonHelp('dismiss') }
+    ]
+    return rows.map((row) => {
+      const off = row.off || busy
+      return `<button class="${row.main ? 'main' : ''}${off ? ' off' : ''}" ${off ? 'aria-disabled="true"' : `data-action="${row.action}"`} title="${escape(off ? `${row.title}. Not available now: ${off}` : row.title)}">${escape(row.label)}</button>`
+    }).join('')
   }
   const commentsMenuHtml = (id) => {
     const comments = [...((state.cards[id] || {}).comments || [])].reverse()
@@ -887,7 +1282,7 @@
     const lines = comments.map((comment) => `<div class="comment${editing === comment.at ? ' editing' : ''}"><p>${linkText(comment.text, id)}</p><small>${escape(stampText(new Date(comment.at), null).replace(/^(Today|Yesterday)/, (word) => word.toLowerCase()))}<button data-comment-edit="${escape(comment.at)}" title="Edit this comment">edit</button><button data-comment-remove="${escape(comment.at)}" title="Remove this comment">remove</button></small></div>`).join('')
     return `${box}${lines || '<p class="comment-none">No comments on this task yet.</p>'}`
   }
-  const blockedLine = (blockers) => blockers ? `<p class="blocked-why"><b>Blocked:</b> ${blockers.map((blocker) => blocker.card ? `<a class="pr-ref" data-pr="${escape(blocker.card)}" href="https://github.com/augusthealth/${escape(blocker.card.replace('#', '/pull/'))}" target="_blank" rel="noopener">${escape(blocker.text)}</a>` :blocker.url ? `<a href="${escape(blocker.url)}" target="_blank" rel="noopener">${escape(blocker.text)}</a>` : escape(blocker.text)).join(' · ')}</p>` : ''
+  const blockedLine = (blockers) => blockers ? `<p class="blocked-why"><b>Blocked:</b> ${blockers.map((blocker) => blocker.card ? `<a class="pr-ref" data-pr="${escape(blocker.card)}" href="https://github.com/augusthealth/${escape(blocker.card.replace('#', '/pull/'))}" target="_blank" rel="noopener">${escape(blocker.text)}</a>` :blocker.url ? `<a href="${escape(blocker.url)}" target="_blank" rel="noopener">${escape(blocker.text)}</a>` : pullRefs(shortRefs(blocker.text).replace(/^blocked\s*(on\s+)?/i, ''))).join(' · ')}</p>` : ''
 
   const facts = (item) => {
     const sizeCell = item.lines != null
@@ -896,27 +1291,25 @@
     const checks = { pass: 'CI pass', fail: 'CI fail', pending: 'CI pending' }[item.checks] || ''
     const count = (icon, number, who) => number == null ? '<span></span>' : `<span class="count${number ? '' : ' none'}" title="${number} ${who} review${number === 1 ? '' : 's'}">${icon}${number}</span>`
     const approval = item.reviewState && item.reviewState !== 'review required' ? `<span>${escape(item.reviewState)}</span>` : '<span></span>'
-    return `<div class="facts"><span>${pullRefs(item.ref, item.id)}</span><span>${escape(item.who)}</span><span>${ageOf(item.opened)}</span>${sizeCell}<span class="${item.checks === 'fail' ? 'bad' : ''}">${checks}</span>${count(greptileIcon, item.greptileReviews, 'Greptile')}${count(teammateIcon, item.teammateReviews, 'teammate')}${approval}</div>`
+    const cells = [item.ref ? `<span>${pullRefs(item.ref, item.id)}</span>` : '', item.who && item.who !== 'you' ? `<span>by ${escape(item.who)}</span>` : '', ageOf(item.opened) === 'new' ? '' : `<span>${ageOf(item.opened)}</span>`, item.lines != null || item.size ? sizeCell : '', checks ? `<span class="${item.checks === 'fail' ? 'bad' : ''}">${checks}</span>` : '', count(greptileIcon, item.greptileReviews, 'Greptile'), count(teammateIcon, item.teammateReviews, 'teammate'), approval]
+    return cells.filter((cell) => cell && cell !== '<span></span>').join('')
   }
 
-  const checkbox = (item) => `<input type="checkbox" data-action="tick" ${ticked(item) ? 'checked' : ''} title="${item.reviewer ? `Record that you asked ${escape(item.reviewer)} for a review, and when` : 'Mark it done: the card stays ticked while the assistant checks it is really done, then moves to Complete, or comes back unticked with a red border and the reason'}">`
 
-  const openQuestionIds = () => {
-    const questions = state.sections.find((entry) => entry.name === 'Questions')
-    return questions ? (questions.groups || [{ name: '', cards: questions.cards }]).filter((group) => group.name !== 'Complete').flatMap((group) => group.cards) : []
-  }
   const agentLinkParts = (id, label) => {
     const item = state.cards[id]
     const opened = ui.opened[id]
     const where = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'this machine' : location.hostname
     const whose = id === assistantCard ? "the assistant's session" : "this card's agent session"
-    if (id !== assistantCard && !(item && item.agent && (item.agent.session || item.agent.sessionId))) return { off: true, classes: 'small agent-link off', text: label, title: 'Not available now: no agent session is recorded on this card.' }
-    if (opened && opened.state === 'opening') return { off: true, classes: 'small agent-link busy', text: 'opening…', mark: '…', title: 'Opening it in Ghostty' }
-    if (opened && opened.state === 'ok') return { off: false, classes: 'small agent-link ok', text: 'opened ✓', mark: '✓', title: `Opened in Ghostty on ${where}. Click to open another tab` }
-    if (opened && opened.state === 'bad') return { off: false, classes: 'small agent-link bad', text: 'not opened · retry', mark: 'retry', title: `Not opened: ${opened.error}. Click to try again` }
-    return { off: false, classes: 'small agent-link', text: label, mark: '', title: id === assistantCard ? 'Open the assistant in Ghostty' : `Open ${whose} in Ghostty, on ${where}` }
+    const recorded = id === assistantCard || Boolean(item && item.agent && (item.agent.session || item.agent.sessionId))
+    if (!item && id !== assistantCard) return { off: true, classes: 'small agent-link off', text: label, title: 'Not available now: this card is gone.' }
+    if (opened && opened.state === 'opening') return { off: true, tone: 'opening', classes: 'small agent-link opening', text: label, title: 'Opening it in Ghostty…' }
+    if (opened && opened.state === 'ok') return { off: false, tone: 'ok', classes: 'small agent-link ok', text: 'opened ✓', title: `Opened in Ghostty on ${where}. Click to open another tab` }
+    if (opened && opened.state === 'bad') return { off: false, tone: 'bad', classes: 'small agent-link bad', text: 'not opened · retry', title: `Not opened: ${opened.error}. Click to try again` }
+    return { off: false, tone: '', classes: 'small agent-link', text: label, title: id === assistantCard ? 'Open the assistant in Ghostty' : recorded ? `Open ${whose} in Ghostty, on ${where}` : `No Claude session is recorded on this card yet: start one and open it in Ghostty, on ${where}` }
   }
-  const agentLinkContent = (parts, label) => label === 'icon' ? `${robot}${parts.mark ? `<i>${escape(parts.mark)}</i>` : ''}` : escape(parts.text)
+  const agentLinkContent = (parts, label) => label === 'icon' ? robot : escape(parts.text)
+  const agentToolClasses = (parts) => `tool${parts.tone ? ` ${parts.tone}` : parts.off ? ' off' : ''}`
   const agentLink = (id, label = 'agent') => {
     const parts = agentLinkParts(id, label)
     return `<button class="${parts.classes}" data-open-agent="${escape(id)}" data-label="${escape(label)}" ${parts.off ? 'aria-disabled="true"' : ''} title="${escape(parts.title)}">${agentLinkContent(parts, label)}</button>`
@@ -925,7 +1318,7 @@
     document.querySelectorAll('[data-open-agent]').forEach((button) => {
       if (button.dataset.openAgent !== id) return
       const parts = agentLinkParts(id, button.dataset.label)
-      button.className = button.classList.contains('card-icon') ? `card-icon${parts.off ? ' off' : ''}` : parts.classes
+      button.className = button.classList.contains('tool') ? agentToolClasses(parts) : parts.classes
       button.innerHTML = agentLinkContent(parts, button.dataset.label)
       button.title = parts.title
       if (parts.off) button.setAttribute('aria-disabled', 'true')
@@ -962,156 +1355,190 @@
       <div class="send">${agentLink(item.id)}<button class="small" data-action="answer" data-answer="${escape(item.id)}" title="Send the ticked options and your words to the agent, which carries on">send</button></div>`
   }
 
-  const cardIcons = (item) => {
+  const cardTools = (item) => {
     const comments = item.comments || []
-    const commentTitle = comments.length ? `${comments[comments.length - 1].text.split('\n')[0]} · ${comments.length === 1 ? 'your comment' : `newest of ${comments.length} comments`}, click to see them` : buttonHelp('comment')
+    const commentTitle = comments.length ? `${comments[comments.length - 1].text.split('\n')[0]} · ${comments.length === 1 ? 'your note' : `newest of ${comments.length} notes`}, click to see them` : buttonHelp('comment')
     const session = agentLinkParts(item.id, 'icon')
-    return `<button class="card-icon on-hover" data-action="message" title="${escape(buttonHelp('message'))}">${bubbleIcon}</button><button class="card-icon comment-icon${comments.length ? '' : ' on-hover'}${ui.commentsMenu && ui.commentsMenu.id === item.id ? ' open' : ''}" data-action="comments-menu" title="${escape(commentTitle)}">${pencilIcon}${comments.length ? `<span>${comments.length}</span>` : ''}</button><button class="card-icon${session.off ? ' on-hover off' : ''}" data-open-agent="${escape(item.id)}" data-label="icon" ${session.off ? 'aria-disabled="true"' : ''} title="${escape(session.off ? "No Claude session is recorded on this task yet" : "Open this task's Claude session in Ghostty")}">${robot}</button>`
+    const pullUrl = pullUrlOf(item)
+    const linearUrls = [item.url, ...(item.materials || []).filter((material) => material.kind === 'linear').map((material) => material.url), ...(item.links || []).map((link) => link.url), ...(String(item.explanation || '').match(/https:\/\/linear\.app\/\S+/g) || [])]
+    const ticketUrl = linearUrls.find((url) => /linear\.app\/[^/]+\/issue\/[A-Z]+-\d+/i.test(url || ''))
+    const pullLink = pullUrl ? `<a class="tool" href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub">${githubIcon}<b>#${pullUrl.match(/\/pull\/(\d+)/)[1]}</b></a>` : ''
+    const ticketId = ticketUrl ? ticketUrl.match(/\/issue\/([A-Z]+-\d+)/i)[1].toUpperCase() : ''
+    const ticketLink = ticketUrl ? `<a class="tool" href="${escape(ticketUrl.replace(/[),.;]+$/, ''))}" target="_blank" rel="noopener" title="Open ${ticketId} in Linear">${linearIcon}<b>${ticketId}</b></a>` : ''
+    return `<div class="tools">
+      ${pullLink}${ticketLink}
+      <span class="tool-gap"></span>
+      <button class="tool" data-action="message" title="${escape(buttonHelp('message'))}">${bubbleIcon}</button>
+      <button class="${agentToolClasses(session)}" data-open-agent="${escape(item.id)}" data-label="icon" ${session.off ? 'aria-disabled="true"' : ''} title="${escape(session.title)}">${agentLinkContent(session, 'icon')}</button>
+      <button class="tool comment-icon${ui.commentsMenu && ui.commentsMenu.id === item.id ? ' open' : ''}" data-action="comments-menu" title="${escape(commentTitle)}">${pencilIcon}${comments.length ? `<span>${comments.length}</span>` : ''}</button>
+      <button class="tool target${item.tracked || item.on ? ' on' : ''}" data-action="${item.tracked ? 'untrack' : 'track'}" title="${item.tracked ? 'Tracked: it shows on Focus under Tracking. Click to stop tracking it' : `Track it: show it on Focus under Tracking, with its own status. Nothing else about the card changes and no agent is told${item.on ? '. Purple now because it is focused' : ''}`}">${targetIcon}</button>
+      <span class="tool" title="">${menuIcon}<span class="tmenu">${cardMenu(item)}</span></span>
+    </div>`
   }
-  const compactCard = (item, place) => {
-    const record = pending[item.id]
-    const alarm = openAsk(item) || (item.agent && item.agent.state === 'stopped') || (record && (record.failed || (record.late && pressLateBad(record, item))))
-    return `
-      <div class="face">
-        <div class="title-row">
-          ${checkbox(item)}
-          <div class="name"><button class="done-title" data-action="expand-done" title="${escape(item.title)}. Done: click to open the whole card">${escape(item.title)}</button>${alarm ? '<b class="alarm-dot" title="Something here still needs you: open the card"></b>' : ''}</div>
-          <div class="actions">${cardIcons(item)}<button class="more" data-action="expand-done" title="Open the whole card">${chevron}</button></div>
-        </div>
-      </div>`
-  }
-
-  const statePill = (item) => item.state ? `<span class="state" data-flow="${escape(item.state)}" title="${escape(flowHelp[item.state] || '')}">${escape(flowWords[item.state] || item.state)}</span>` : ''
-  const titleChips = (item, parts) => [
-    parts.state ? statePill(item) : '',
-    item.project ? `<span class="tag" title="Project">${escape(item.project)}</span>` : '',
+  const kindTag = (item) => (openAsk(item) ? 'question' : item.needs === 'merge' ? 'merge' : item.kind || 'task')
+  const cardTags = (item, place) => [
+    `<span class="tag kind">${escape(kindTag(item))}</span>`,
+    item.kind === 'review' ? `<span class="tag" title="Whose pull request">${escape(item.who)}</span>` : item.project ? `<span class="tag" title="Project">${escape(item.project)}</span>` : '',
     item.stackOrder ? `<span class="tag" title="Its place in its stack of pull requests">${escape(item.stackOrder)}</span>` : '',
+    item.backlog ? '<span class="tag">backlog</span>' : '',
     ...(item.tags || []).map((tag) => `<span class="tag">${escape(tag)}</span>`)
   ].join('')
-  const plainCard = (item, place, parts) => {
-    const title = item.url ? `<a href="${escape(item.url)}" target="_blank" rel="noreferrer">${escape(item.title)}</a>` : `<span>${escape(item.title)}</span>`
-    const blockers = place === 'Merge' && item.mergeBlockers ? item.mergeBlockers : item.blockers || (item.block ? [{ text: item.block.reason }] : null)
-    return `
-      <div class="face">
-        <div class="title-row">
-          ${checkbox(item)}
-          <div class="name">${titleChips(item, parts)}${title}</div>
-          <div class="actions">${cardIcons(item)}<button class="more${isOpen('detail', place, item.id, false) ? ' open' : ''}" data-toggle="detail" title="Show or hide the proof, the explanation, the agent's decisions and its review">${chevron}</button></div>
-        </div>
-        ${facts(item)}
-        ${cardButtons(item, place)}
-        ${pending[item.id] && pending[item.id].kind !== 'answer' ? pressLine(item.id) : item.unticked && !item.agent && !item.needs ? `<p class="pressed bad unticked" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</p>` : item.unticked && !item.agent ? `<p class="agent-line with-unticked">${needsNote(item)}<span class="separator">·</span><span class="unticked-note" title="You had ticked this done; it needs you again">unticked: ${escape(item.unticked.why)} ${clockOf(new Date(item.unticked.at))}</span></p>` : agentStatus(item)}
-        ${item.checkFailed ? `<p class="check-failed-why" title="The assistant checked your tick ${escape(clockOf(new Date(item.checkFailed.at)))}">Not done: ${pullRefs(item.checkFailed.reason, item.id)}</p>` : ''}
-        ${blockedLine(blockers)}
-      </div>
-      ${asking(item) ? `<div class="strip answer" data-part="answer" ${isOpen('answer', place, item.id, place === 'Questions') ? '' : 'hidden'}><div class="asks">${pullRefs(item.question.text, item.id)}<small>asked ${ago(item.question.asked)} ago</small></div>${answerBlock(item)}</div>` : ''}
-      <div class="strip block-strip" data-part="block" ${isOpen('block', place, item.id, false) ? '' : 'hidden'}><input class="line-input" type="text" data-field="block:${escape(item.id)}" data-enter="block" value="${escape(ui.fields[`block:${item.id}`])}" placeholder="What is it blocked on? One line · Enter blocks it"><button class="small" data-action="block-send" title="Move it to Blocked with this reason, add the reason to its comments, and tell the assistant">block</button></div>
-      ${detail(item.id, [...(item.proof || []), ...questionMedia(item)], cardPanels(item), isOpen('detail', place, item.id, false))}`
+  const cardMarks = (item) => [
+    ctaButton(item),
+    runMark(item),
+    readyCheck(item)
+  ].join('')
+  const greyLine = (item) => {
+    const facts = [item.ref, item.who === 'you' ? '' : item.who, ageOf(item.opened)].filter(Boolean).join(' · ')
+    const text = item.back && needsYou(item) ? `Back because: ${item.back}` : (item.explanation || '').split(/\n\s*\n/)[0] || facts
+    return `<div class="line">${pullRefs(text, item.id)}</div>`
   }
-
-  const allParts = { state: true }
-  const card = (id, place, parts = allParts) => {
+  const card = (id, place, forceOpen) => {
     const item = state.cards[id]
     if (!item) return ''
-    const compact = ticked(item) && !item.reviewer && !isOpen('detail', place, id, false)
-    const classes = `task${ticked(item) ? ' done' : ''}${compact ? ' compact' : ''}${item.waits && !item.blockers ? ' waits' : ''}${item.checkFailed ? ' check-failed' : ''}`
+    const open = Boolean(forceOpen) || isOpen('detail', place, id, false)
+    const links = open ? cardLinks(item) : ''
+    const marked = needsYou(item) ? '<span class="tag alert" title="Someone is stopped until you act on it: it is at the top of Focus too">needs you</span>' : ''
+    const classes = `task tcard ${statusClass[toneOf(item, place)] || ''}${open ? ' open' : ''}${ticked(item) ? ' ticked' : ''}${item.blocked && !needsYou(item) ? ' held' : ''}${ui.chosen === id ? ' chosen' : ''}${item.on ? ' focused' : ''}${item.checkFailed && !checkSeen[checkSeenId(item)] ? ' check-failed' : ''}`
+    const more = open ? `
+      <div class="more">
+        ${facts(item) ? `<div class="meta">${facts(item)}</div>` : ''}
+        ${links ? `<div class="links">${links}</div>` : ''}
+        ${(blockersOf(item) || []).some((blocker) => blocker.url || blocker.card) ? blockedLine(blockersOf(item)) : ''}
+        ${detail(id, [...(item.proof || []), ...questionMedia(item)], cardPanels(item), `${statusLine(item, place)}${noteLine(item)}`)}
+      </div>` : `${greyLine(item)}${statusLine(item, place)}${noteLine(item)}`
     return `
-    <div class="${classes}" draggable="true" data-id="${escape(id)}" data-place="${escape(place)}">
-      ${compact ? compactCard(item, place) : plainCard(item, place, { ...allParts, ...parts })}
+    <div class="${classes}" draggable="true" data-id="${escape(id)}" data-place="${escape(place)}" data-status="${escape(item.status)}">
+      ${item.chase ? `<i class="chase-corner" title="${escape(item.chase.why)}"></i>` : ''}
+      <div class="thead">${cardTags(item, place)}${marked}<span class="title">${escape(item.title)}&nbsp;<span class="caret">›</span></span>${cardMarks(item) ? `<span class="marks">${cardMarks(item)}</span>` : ''}</div>
+      ${cardTools(item)}
+      ${item.partOf ? `<div class="part-of">part of: ${escape(item.partOf)}</div>` : ''}
+      ${more}
+      ${pending[item.id] && pending[item.id].kind !== 'answer' ? pressLine(item.id) : ''}
+      ${item.checkFailed ? `<p class="check-failed-why" title="The assistant checked your tick ${escape(clockOf(new Date(item.checkFailed.at)))}">Not done: ${pullRefs(item.checkFailed.reason, item.id)}</p>` : ''}
+      ${isOpen('wait', place, id, false) ? `<div class="strip block-strip" data-part="wait"><input class="line-input" type="text" data-field="wait:${escape(id)}" data-enter="wait" value="${escape(ui.fields[`wait:${id}`])}" placeholder="Who is it waiting on, and until when? One line · Enter saves"><button class="small" data-action="wait-send" title="Move it to Waiting on Others with this line, and add the line to your notes">waiting</button></div>` : ''}
+      ${isOpen('block', place, id, false) ? `<div class="strip block-strip" data-part="block"><input class="line-input" type="text" data-field="block:${escape(id)}" data-enter="block" value="${escape(ui.fields[`block:${id}`])}" placeholder="What is it blocked on? One line · Enter blocks it"><button class="small" data-action="block-send" title="Move it to Blocked with this reason, add the reason to your notes, and tell the assistant">block</button></div>` : ''}
     </div>`
   }
 
-  const startable = (id) => notStarted(id) && !sectionOf(id) && !(state.hidden || []).some((hiddenCard) => hiddenCard.id === id)
-  const startGroups = (backlog = false) => state.projects.filter((project) => Boolean(project.backlog) === backlog).map((project) => ({ project: project, cards: project.cards.filter(startable) })).filter((group) => group.cards.length)
-  const startView = () => {
-    const groups = startGroups()
-    const backlogGroups = startGroups(true)
-    if (!groups.length && !backlogGroups.length) return '<p class="empty">Nothing waiting to be started.</p>'
-    const backlogOpen = Boolean(groupsOpen['Start:Backlog'])
-    const backlog = backlogGroups.length ? `
-      <section class="group start-backlog${backlogOpen ? ' open' : ''}">
-        <button class="group-head${backlogOpen ? ' open' : ''}" data-group="Start:Backlog" title="${backlogOpen ? 'Hide' : 'Show'} the projects put aside for later, not counted on Start">${chevron}<span>Backlog</span><b>${backlogGroups.reduce((total, group) => total + group.cards.length, 0)}</b></button>
-        <div class="group-body" ${backlogOpen ? '' : 'hidden'}>${startProjects(backlogGroups)}</div>
-      </section>` : ''
-    return `${groups.length ? startProjects(groups) : '<p class="empty">Nothing waiting to be started outside the backlog.</p>'}${backlog}`
+  const backlogOf = (id) => Boolean(state.cards[id].backlog) || state.projects.some((project) => project.backlog && project.cards.includes(id))
+  const shownIds = (status) => {
+    const ids = idsOf(status).filter((id) => !filters.project || state.cards[id].project === filters.project)
+    return status === startWorkStatus ? [...ids.filter((id) => !backlogOf(id)), ...ids.filter(backlogOf)] : ids
   }
-  const startProjects = (groups) => {
-    return groups.map(({ project, cards }) => {
-      const key = `Start:${project.name}`
-      const open = key in groupsOpen ? groupsOpen[key] : true
-      const all = Boolean(ui.open[`start|${project.name}`])
-      const shown = all || cards.length <= 6 ? cards : cards.slice(0, 5)
-      const more = cards.length > 6 ? `<button class="start-more" data-start-more="${escape(project.name)}" title="${all ? 'Show only the first five' : `Show every task of ${escape(project.name)} not started yet`}">${all ? 'show fewer' : `and ${cards.length - shown.length} more`}</button>` : ''
-      const due = project.due ? `<small>due ${new Date(`${project.due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small>` : ''
-      return `
-      <section class="group${open ? ' open' : ''}">
-        <button class="group-head${open ? ' open' : ''}" data-group="${escape(key)}" title="${open ? 'Hide' : 'Show'} this project's tasks">${chevron}<span>${escape(project.name)}</span><b>${cards.length}</b>${due}</button>
-        <div class="group-body" ${open ? '' : 'hidden'}><div class="list" data-list="project:${escape(project.name)}" data-filtered="${escape(project.name)}">${shown.map((id) => card(id, 'start', { state: false })).join('')}</div>${more}</div>
-      </section>`
+  const listOf = (status, place, ids) => `<div class="list" data-list="status:${escape(status)}">${ids.map((id) => card(id, place)).join('')}</div>`
+  const countOf = (status, ids) => (status === startWorkStatus ? ids.filter((id) => !backlogOf(id)).length : ids.length)
+  const startProjects = (ids) => {
+    const named = state.projects.map((project) => ({ name: project.name, ids: ids.filter((id) => project.cards.includes(id)) }))
+    const placed = new Set(named.flatMap((project) => project.ids))
+    return [...named, { name: 'No project', ids: ids.filter((id) => !placed.has(id)) }].filter((project) => project.ids.length).map((project) => ({ name: project.name, ready: project.ids.filter((id) => !backlogOf(id)), shelved: project.ids.filter(backlogOf) }))
+  }
+  const startList = (ids) => startProjects(ids).map((project) => {
+    const key = `everything:backlog:${project.name}`
+    const open = groupOpen(key, true)
+    const backlog = project.shelved.length ? `<section class="start-backlog" data-key="${escape(key)}"><button class="group-head${open ? ' open' : ''}" data-group="${escape(key)}" title="Tasks of ${escape(project.name)} whose ticket is in Linear's Backlog status. Not counted in the section's number. Click to ${open ? 'fold' : 'unfold'}"><span class="chev">›</span><span>Backlog</span><b>${project.shelved.length}</b></button>${open ? listOf(startWorkStatus, 'everything', project.shelved) : ''}</section>` : ''
+    return `<div class="track-head project-head"><span>${escape(project.name)}</span><b>${project.ready.length}</b></div>${project.ready.length ? listOf(startWorkStatus, 'everything', project.ready) : ''}${backlog}`
+  }).join('')
+  const startRows = (ids, limit) => {
+    const projects = startProjects(ids)
+    const rows = projects.flatMap((project) => project.ready.map((id, index) => `${index ? '' : `<p class="project-note">${escape(project.name)}</p>`}${quietRow(id)}`))
+    return { rows: rows.slice(0, limit).join(''), more: Math.max(0, rows.length - limit), shelved: projects.flatMap((project) => project.shelved) }
+  }
+  const trackedIds = () => Object.keys(state.cards).filter((id) => state.cards[id].tracked && statusOf(id) && !state.cards[id].on).sort((first, second) => Date.parse(state.cards[first].tracked.at) - Date.parse(state.cards[second].tracked.at))
+  const focusView = () => {
+    const progress = onIds()
+    const tracked = trackedIds()
+    return `<h4 class="lead" title="Cards you focused, each still in its own state"><i class="dot progress"></i>Focused · ${progress.length}</h4>
+      ${progress.length ? `<div class="list">${progress.map((id) => card(id, 'focus')).join('')}</div>` : '<p class="where">Nothing focused. Choose "focus" in a card\'s menu, or press its review, and it shows here.</p>'}
+      ${tracked.length ? `<h4 class="lead" title="Cards you track from their menu, each with its own status. Grouped by status, oldest tracked first in each">Tracking · ${tracked.length}</h4>${statusList().filter((status) => tracked.some((id) => statusOf(id) === status)).map((status) => {
+        const ids = tracked.filter((id) => statusOf(id) === status)
+        return `<div class="track-head" title="${escape(statusHelp[status])}">${dotOf(status)}<span>${nameOf(status)}</span><b>${ids.length}</b></div><div class="list">${ids.map((id) => card(id, 'tracked')).join('')}</div>`
+      }).join('')}` : ''}`
+  }
+  const noticeHead = (item) => {
+    if (openAsk(item)) return `${item.id === assistantCard ? 'The assistant' : 'An agent'} has a question for you`
+    const needs = item.needs || 'needs you'
+    return `${needs[0].toUpperCase()}${needs.slice(1)}`
+  }
+  const promptWords = (prompt) => `${prompt.name} · ${prompt.tool}${prompt.detail ? ` ${prompt.detail}` : ''}`
+  const promptTitle = (prompt) => (prompt.background ? 'Open this session in Ghostty to answer its permission prompt' : 'Its permission prompt is in the terminal it runs in; the page cannot open that one')
+  const promptNotices = () => (state.prompts || []).map((prompt) => `<button class="notice" data-prompt="${escape(prompt.sessionId)}" title="${escape(promptTitle(prompt))}">${dotOf(questionTone)}<div><b>A session waits for your approval</b><div class="where">${escape(promptWords(prompt))} · ${ago(prompt.at)} ago</div></div><span>${prompt.background ? 'open ›' : 'in its terminal'}</span></button>`).join('')
+  const focusNow = () => `${promptNotices()}${needingIds().map(noticeOf).join('')}`
+  const noticeOf = (id) => {
+    const item = state.cards[id]
+    const tail = openAsk(item) ? `asked ${ago(item.question.asked)} ago` : item.standing || ''
+    const banner = `<button class="notice" data-notice="${escape(id)}">${dotOf(questionTone)}<div><b>${escape(noticeHead(item))}</b><i class="whole${ui.notice[id] ? ' on' : ''}" data-notice-full="${escape(id)}" title="${item.on || item.tracked ?'See the whole task, opened in the list below' : 'See the whole task on Everything'}"><svg viewBox="0 0 16 16"><path d="M9.5 3H13v3.5M13 3L8.5 7.5M6.5 13H3V9.5M3 13l4.5-4.5"/></svg></i><div class="where">${escape(item.title)}${tail ? ` · ${escape(tail)}` : ''}</div></div><span>${ui.notice[id] ? 'close' : 'open ›'}</span></button>`
+    if (!ui.notice[id]) return banner
+    const asked = asking(item) ? `<div class="asks"><b>${pullRefs(item.question.text, id)}</b></div>${paragraphs(item.question.explanation)}${answerBlock(item)}` : `<p>${pullRefs(statusWords(item), id)}</p>${item.back ? `<p class="where">Back because: ${pullRefs(item.back, id)}</p>` : ''}`
+    return `${banner}<div class="quick" data-quick="${escape(id)}">${asked}</div>`
+  }
+  const everythingNow = () => {
+    const rows = [...onIds().map((id) => ['Focused', '', id]), ...needingIds().map((id) => ['Needs you', ' needs', id])]
+    const prompts = (state.prompts || []).map((prompt, index) => `<button class="line" data-prompt="${escape(prompt.sessionId)}" title="${escape(promptTitle(prompt))}"><span class="lead needs">${index ? '' : 'Approve'}</span><span class="tag kind">prompt</span><span>${escape(promptWords(prompt))}</span></button>`).join('')
+    if (prompts && !rows.length) return `<div class="nowbar">${prompts}</div>`
+    return rows.length ? `<div class="nowbar">${prompts}${rows.map(([lead, extra, id], index) => `<button class="line" data-goto="${escape(id)}" title="${lead}: go to this card"><span class="lead${extra}">${index > 0 && rows[index - 1][0] === lead ? '' : lead}</span><span class="tag kind">${escape(kindTag(state.cards[id]))}</span><span>${escape(state.cards[id].title)}</span></button>`).join('')}</div>` : ''
+  }
+  const everythingView = () => {
+    const groups = statusList().map((status) => ({ status: status, ids: shownIds(status) }))
+    if (filters.project && !groups.some((group) => group.ids.length)) return `<p class="empty">Nothing in ${escape(filters.project)}.</p>`
+    return groups.map(({ status, ids }, index) => {
+      const key = `everything:${status}`
+      const open = groupOpen(key, foldedAtFirst.includes(status))
+      const body = !ids.length ? '<p class="where empty-state">Nothing here now.</p>' : status === startWorkStatus ? startList(ids) : listOf(status, 'everything', ids)
+      return `<section class="group${splitBefore(groups.map((group) => group.status), index)}" data-key="${escape(key)}"><button class="group-head${open ? ' open' : ''}" data-group="${escape(key)}" title="${escape(statusHelp[status])}. Click to ${open ? 'fold' : 'unfold'}"><span class="chev">›</span>${dotOf(status)}<span>${nameOf(status)}</span><b>${countOf(status, ids)}</b></button>${open ? body : ''}</section>`
     }).join('')
   }
 
-  const statusView = () => {
-    if (section === 'Start') return startView()
-    const entry =state.sections.find((candidate) => candidate.name === section) || state.sections[0]
-    const hiddenHere = (state.hidden || []).filter((hiddenCard) => hiddenCard.section === entry.name)
-    const hiddenRows = ui.open['hidden|' + entry.name]
-      ? hiddenHere.map((hiddenCard) => `<div class="hidden-row"><a href="${escape(hiddenCard.url)}" target="_blank" rel="noopener">${escape(hiddenCard.title)}</a><span>${escape(hiddenCard.why)}</span><button class="small" data-action="restore" data-restore="${escape(hiddenCard.id)}" data-why="${escape(hiddenCard.why)}" title="Bring this card back into the section">restore</button></div>`).join('')
-      : ''
-    const hiddenBlock = hiddenHere.length ? `<div class="hidden-cards"><button data-action="show-hidden" title="List the cards you snoozed or dismissed here">${hiddenHere.length} hidden</button>${hiddenRows}</div>` : ''
-    const groups = entry.groups || [{ name: '', cards: entry.cards }]
-    const listOf = (key, ids) => `<div class="list" data-list="${escape(key)}">${ids.map((id) => card(id, entry.name, { state: false })).join('')}</div>`
-    const nothing = groups.every((group) => !group.cards.length)
-    return `${groups.map((group) => {
-      const key = `${entry.name}:${group.name}`
-      if (!group.name) return group.cards.length ? listOf(key, group.cards) : nothing ? '<p class="empty">Nothing here.</p>' : ''
-      const open = group.cards.length > 0 && (key in groupsOpen ? groupsOpen[key] : !key.endsWith(':Complete') && key !== 'Review:Backlog')
-      return `
-      <section class="group${open ? ' open' : ''}">
-        <button class="group-head${open ? ' open' : ''}" data-group="${escape(key)}" title="${open ? 'Hide' : 'Show'} this group">${chevron}<span>${escape(group.name)}</span>${group.name === 'Complete' ? '' : `<b>${group.cards.length}</b>`}</button>
-        <div class="group-body" ${open ? '' : 'hidden'}>${group.cards.length ? listOf(key, group.cards) : ''}</div>
-      </section>`
-    }).join('')}${hiddenBlock}`
-  }
-
-  const notStarted = (id) => Boolean(state.cards[id]) && !state.cards[id].agent && !state.cards[id].done && !/#\d+$/.test(id)
-  const projectStatus = (id) => sectionOf(id) || (notStarted(id) ? 'Not Started' : null)
-  const projectPill = (id) => {
+  const quietRow = (id) => {
     const item = state.cards[id]
-    const row = [...(state.pulls.you || []), ...(state.pulls.others || [])].flatMap((group) => group.rows).find((candidate) => candidate.id === id)
-    const waiting = notStarted(id) ? 'Not started' : row && row.waiting ? row.waiting : item.agent ? `agent ${agentWord(item)}` : item.standing || 'not on Status'
-    return pillOf({ id: id, waiting: waiting })
+    return `<button class="quiet" data-goto="${escape(id)}">${dotOf(item.status)}<span><span class="title">${item.kind === 'review' && item.who ? `<span class="tag" title="Whose pull request">${escape(item.who)}</span>` : ''}${escape(item.title)}${chaseMark(item)}${askMark(item)}${item.on ? '<i class="on-mark" title="You focused it">focused</i>' : ''}${runMark(item)}${readyCheck(item)}</span><span class="where">${escape(statusWords(item))}</span></span></button>`
   }
-  const projectsView = () => state.projects.map((project) => {
-    const due = project.due ? `due ${new Date(`${project.due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
-    const count = [project.total ? `${project.done} of ${project.total}` : '', due].filter(Boolean).join(' · ')
-    const width = project.total ? Math.round(project.done / project.total * 100) : 0
-    const key = `task:${project.name}`
-    const tabNames = ['All', 'Not Started', 'Queued', ...state.sections.map((entry) => entry.name)]
-    const cardsOf = (name) => name === 'All' ? project.cards : name === 'Queued' ? project.cards.filter((id) => state.cards[id] && state.cards[id].state === 'queued') : project.cards.filter((id) => projectStatus(id) === name || state.sections.some((entry) => entry.name === name && entry.cards.includes(id)))
-    const chosen = tabNames.includes(projectTabs[project.name]) ? projectTabs[project.name] : 'All'
-    const tabRow = tabNames.map((name) => `<button data-project-tab="${escape(name)}" data-project="${escape(project.name)}" title="${escape(name === 'All' ? 'Every card of this project, each with where it stands' : name === 'Not Started' ? 'Tasks with no agent and no pull request' : `This project's cards in ${name}: ${(sectionHelp[name] || '').toLowerCase()}`)}" class="${cardsOf(name).length ? '' : 'none'}${name === chosen ? ' on' : ''}">${escape(name)}<b>${cardsOf(name).length}</b></button>`).join('')
-    const shown = cardsOf(chosen)
-    const rows = shown.map((id) => chosen === 'All' ? card(id, 'projects').replace('<div class="actions">', `${projectPill(id)}<div class="actions">`) : card(id, 'projects')).join('')
-    return `
-    <div class="stream${isOpen('project', 'projects', project.name, false) ? ' open' : ''}">
-      <div class="stream-head" data-action="project" data-project="${escape(project.name)}"><div class="line">${escape(project.name)} <span>${escape(count)}${chevron}</span></div><div class="bar"><u style="width:${width}%"></u></div></div>
-      <div class="tasks" ${isOpen('project', 'projects', project.name, false) ? '' : 'hidden'}>
-        <nav class="sub project-tabs">${tabRow}</nav>
-        <div class="list" data-list="project:${escape(project.name)}" ${chosen === 'All' ? '' : `data-filtered="${escape(project.name)}"`}>${rows || `<p class="empty">Nothing in ${escape(chosen)}.</p>`}</div>
-        <div class="new-task"><input class="line-input" type="text" data-field="${escape(key)}" data-enter="task" data-project="${escape(project.name)}" value="${escape(ui.fields[key])}" placeholder="+ Add a task to ${escape(project.name)}, then press return"></div>
-      </div>
-    </div>`
-  }).join('')
-
+  const sideGroup = (key, head, ids, closedAtFirst, extra, split) => {
+    const open = groupOpen(`panel:${key}`, closedAtFirst)
+    return `<section${split ? ' class="split"' : ''} data-key="panel:${escape(key)}"><button class="group-head${open ? ' open' : ''}" data-group="panel:${escape(key)}"><span class="chev">›</span>${head}</button>${open ? `${ids.map((id) => quietRow(id)).join('')}${extra || ''}` : ''}</section>`
+  }
+  const sideStatuses = () => [needsStatus, ...statusList()]
+  const openIds = (project) => statusList().filter((status) => status !== 'Done').flatMap((status) => project.cards.filter((id) => statusOf(id) === status))
+  const sideFolded = (key) => key.startsWith('panel:backlog:') || key.startsWith('panel:done:') ||foldedAtFirst.includes(key.replace('panel:status:', '')) || state.projects.some((project) => key === `panel:project:${project.name}` && (project.backlog || !openIds(project).length))
+  const sideProject = (project) => {
+    const shelved = project.backlog ? [] : openIds(project).filter((id) => state.cards[id].backlog && state.cards[id].status === startWorkStatus)
+    const ids = openIds(project).filter((id) => !shelved.includes(id))
+    const total = project.total - shelved.length
+    const width = total ? Math.round(project.done / total * 100) : 0
+    const due = project.due ? ` · due ${new Date(`${project.due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
+    const head = `<span class="name">${escape(project.name)}</span><span class="of">${project.done} of ${total}${due}</span><i class="bar"><b style="width:${width}%"></b></i>`
+    const backlog = shelved.length ? sideGroup(`backlog:${project.name}`, `<span class="name">Backlog</span><b>${shelved.length}</b>`, shelved, true) : ''
+    const finished = project.cards.filter((id) => state.cards[id] && state.cards[id].status === 'Done')
+    const done = finished.length ? sideGroup(`done:${project.name}`, `<span class="name">Done</span><b>${finished.length}</b>`, finished, true) : ''
+    return sideGroup(`project:${project.name}`, head, ids, sideFolded(`panel:project:${project.name}`), `${backlog}${done}`)
+  }
+  const sideView = () => {
+    const startSide = () => {
+      const start = startRows(idsOf(startWorkStatus), Infinity)
+      return `${start.rows}${start.shelved.length ? sideGroup('backlog:status', `<span class="name">Backlog</span><b>${start.shelved.length}</b>`, start.shelved, true) : ''}`
+    }
+    const byStatus = () => sideStatuses().map((status, index, statuses) => sideGroup(`status:${status}`, `<span class="name">${nameOf(status)}</span><b>${countOf(status, idsOf(status))}</b>`, status === startWorkStatus ? [] : idsOf(status), foldedAtFirst.includes(status), status === startWorkStatus ? startSide() : '', splitBefore(statuses, index))).join('')
+    const active = state.projects.filter((project) => !project.backlog && openIds(project).length)
+    const backlog = state.projects.filter((project) => project.backlog)
+    const finished = state.projects.filter((project) => !project.backlog && !openIds(project).length)
+    const byProject = () => `${active.map(sideProject).join('')}${backlog.length ? `<p class="section-note">Backlog</p>${backlog.map(sideProject).join('')}` : ''}${finished.length ? `<p class="section-note">Nothing open</p>${finished.map(sideProject).join('')}` : ''}`
+    return `<div class="switch-mode ${panelMode}"><i class="knob"></i><button class="${panelMode === 'status' ? 'on' : ''}" data-mode="status" title="Every card by status">Status</button><button class="${panelMode === 'project' ? 'on' : ''}" data-mode="project" title="Every project with its open cards">Project</button></div>${panelMode === 'status' ? byStatus() : byProject()}`
+  }
+  const edgeHtml = () => (panelOpen ? '<b>›</b>' : `<b>‹</b>${sideStatuses().map((status, index, statuses) => `<span class="${splitBefore(statuses, index).trim()}" data-edge-status="${status}" title="">${dotOf(status)}${countOf(status, idsOf(status))}</span>`).join('')}`)
+  const chipsHtml = () => `${filters.project ? `<button class="tag" data-filter="project:${escape(filters.project)}" title="Remove this filter">${escape(filters.project)} ×</button>` : ''}${[...filters.statuses].map((status) => `<button class="tag" data-filter="status:${status}" title="Remove this filter">${dotOf(status)}${status} ×</button>`).join('')}`
+  const applyDim = () => {
+    const active = new Set(filters.statuses)
+    if (hoverStatus) active.add(hoverStatus)
+    view.querySelectorAll('.task[data-status]').forEach((element) => element.classList.toggle('dim', viewName === 'everything' && active.size > 0 && !active.has(element.dataset.status)))
+  }
+  const hiddenView = () => {
+    const rows = (state.hidden || []).map((hiddenCard) => `<div class="hidden-row">${hiddenCard.url ? `<a href="${escape(hiddenCard.url)}" target="_blank" rel="noopener">${escape(hiddenCard.title)}</a>` : `<a>${escape(hiddenCard.title)}</a>`}<span>${escape(hiddenCard.why)}</span><button class="small" data-restore="${escape(hiddenCard.id)}" data-why="${escape(hiddenCard.why)}" title="Bring this card back">restore</button></div>`).join('')
+    return `<h2>Hidden cards</h2>${rows || '<p class="empty">Nothing is hidden.</p>'}`
+  }
   const pillOf = (row) => {
-    const entry = state.sections.find((candidate) => candidate.name === sectionOf(row.id))
-    if (!entry) return `<span class="state" title="Not on the Status tab: ${escape(row.waiting)}">${escape(row.waiting)}</span>`
-    const group = (entry.groups || []).find((candidate) => candidate.cards.includes(row.id))
-    const groupName = group ? group.name : ''
-    const words = entry.name === 'Ask' ? 'not asked' : groupName ? groupName.toLowerCase() : row.state === 'in-progress' ? 'in progress' : ''
-    const text = words ? `${entry.name} · ${words}` : entry.name
-    return `<span class="state" data-section="${escape(entry.name)}" data-pill-card="${escape(row.id)}" title="Go to this card on the Status tab">${escape(text)}</span>`
+    const status = statusOf(row.id)
+    if (!status) return `<span class="state" title="Not on the page: ${escape(row.waiting)}">${escape(row.waiting)}</span>`
+    return `<span class="state" data-status="${escape(status)}" data-section="${escape(status)}" data-pill-card="${escape(row.id)}" title="Go to this card on Everything">${escape(status)}</span>`
   }
   const pullRow = (row) => {
     const cells = `<span class="number">${escape(row.number)}</span><span class="title" title="${escape(row.title)}">${escape(row.title)}</span>${pillOf(row)}<span class="what" title="${escape(row.note)}">${escape(row.note)}</span><span class="where">${escape(row.stack)}</span><span class="days${row.old ? ' old' : ''}">${escape(row.age)}</span>`
@@ -1149,23 +1576,14 @@
     }).join('')
   }
 
-  const questionsView = () => {
-    const answerIds = openQuestionIds()
-    const waiting = [...answerIds, ...Object.keys(state.cards).filter((id) => !answerIds.includes(id) && asking(state.cards[id]))].map((id) => state.cards[id]).filter(Boolean)
-    const askHtml = (item) => asking(item)
-      ? `<div class="ask open${addressed(item) ? ' sent' : ''}"><button class="ask-title" data-goto="${escape(item.id)}" title="Go to this question in Questions, with its explanation and pictures"><small>${escape(item.title)} · asked ${ago(item.question.asked)} ago</small>${pullRefs(item.question.text, item.id)}</button>${questionMedia(item).length ? `<div class="ask-media">${questionMedia(item).map((entry) => entry.kind === 'video' ? `<video controls preload="metadata" src="${escape(entry.url)}"></video>` : `<img src="${escape(entry.url)}" alt="from the question" data-zoom="${escape(entry.url)}" title="Enlarge">`).join('')}</div>` : ''}${answerBlock(item)}</div>`
-      : `<div class="ask open"><button class="ask-title" data-goto="${escape(item.id)}" title="Go to this card in Questions"><small>${pullRefs(item.standing || 'agent stopped', item.id)}</small>${escape(item.title)}</button><div class="agent-row">${agentLink(item.id)}</div></div>`
-    const open = waiting.filter((item) => !addressed(item)).map(askHtml)
-    const settling = waiting.filter(addressed).map(askHtml).join('')
-    const past = (state.answered || []).filter((entry) => !(state.cards[entry.id] && awaiting(state.cards[entry.id]) && state.cards[entry.id].question.answer.at === entry.at)).map((entry) => {
+  const answeredView = () => {
+    const past = (state.answered || []).map((entry) => {
       const reply = [(entry.options || []).join(', '), entry.text].filter(Boolean).join('. ')
-      const expanded = Boolean(ui.open[`answered|${entry.at}`])
-      return `<button class="ask past${expanded ? ' expanded' : ''}" data-expand="${escape(entry.at)}" title="${expanded ? 'Show less' : 'Show the whole question and answer'}"><small>${escape(entry.title)}</small><span class="said-question">${pullRefs(entry.question, entry.id)}</span><span class="said-you">You: ${escape(reply)} · ${stampText(new Date(entry.at), null)}</span></button>`
+      return `<div class="hidden-row"><span><b>${escape(entry.title)}</b><br>${pullRefs(entry.question, entry.id)}<br><span class="said-you">You: ${escape(reply)} · ${stampText(new Date(entry.at), null)}</span></span></div>`
     }).join('')
-    const sent = Object.keys(pending).filter((id) => pending[id].kind === 'answer' && pending[id].seen && !waiting.some((item) => item.id === id)).map((id) => `<div class="ask"><small>${escape(pending[id].title)}</small>${pressLine(id)}</div>`).join('')
-    const top = open.length ? `<h3 class="needs">Needs your answer · ${open.length}</h3>${open.join('')}` : '<p class="nothing-waiting">Nothing waiting for you</p>'
-    return `${top}${settling || past || sent ? `<div class="answered"><h3>Answered</h3>${settling}${sent}${past}</div>` : ''}`
+    return `<h2>Your answers</h2>${past || '<p class="empty">No answers yet.</p>'}`
   }
+  const sheetViews = { pulls: () => `<h2>Pull requests</h2>${pullsView()}`, hidden: hiddenView, answered: answeredView }
 
   const renderTrackers = () => {
     if (!state) return
@@ -1173,6 +1591,8 @@
     const start = new Date(now)
     start.setHours(8, 0, 0, 0)
     const share = Math.min(1, Math.max(0, (now - start) / (10 * 3600000)))
+    const minutesLeft = Math.round((1 - share) * 600)
+    const dayLeft = minutesLeft <= 0 ? '' : minutesLeft >= 60 ? `${Math.floor(minutesLeft / 60)}h left` : `${minutesLeft}m left`
     const icon = (paths) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
     const icons = {
       Day: icon('<circle cx="8" cy="8" r="2.6"/><path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1"/>'),
@@ -1188,7 +1608,8 @@
       const due = !last || now - new Date(last) >= 3600000
       return `<div class="tracker-row"><button class="tracker${due ? ' due' : ''}" data-tracker="${name}" aria-label="${label}" title="${label}: ${marks.length} of ${trackerGoal} today${since ? `, last ${since}` : ''}. Click to add one; Option-click, or press and hold, to undo the last">${icons[label]}<i><u style="width:${width}%"></u></i><span>${since}</span></button><button class="tracker-undo" data-undo-tracker="${name}" title="Undo the last one" ${marks.length ? '' : 'disabled'}>−</button></div>`
     }
-    document.getElementById('trackers').innerHTML = `<div class="tracker-row"><div class="tracker" title="Day: 8 am to 6 pm">${icons.Day}<i><u style="width:${Math.round(share * 100)}%"></u></i><span>${clockOf(now)}</span></div></div>${tracker('Water', 'water')}${tracker('Stand', 'stood')}`
+    document.getElementById('trackers').innerHTML = `<div class="tracker-row"><div class="tracker" title="Day: 8 am to 6 pm">${icons.Day}<i><u style="width:${Math.round(share * 100)}%"></u></i><span>${dayLeft}</span></div></div>${tracker('Water', 'water')}${tracker('Stand', 'stood')}`
+    document.getElementById('clock-time').textContent = clockOf(now).replace(/\s*[ap]m$/, '')
   }
 
   const chatLanded = () => Boolean(chat.sent) && state.log.some((message) => message.from === 'me' && message.text === chat.sent.text.trim() && Date.parse(message.at) > chat.sent.at - 60000)
@@ -1262,7 +1683,40 @@
     const apps = (state && Array.isArray(state.localApps) ? state.localApps : []).filter((app) => app && app.url)
     const appWord = (app) => app.answering === true ? 'answering now' : app.answering === false ? 'not answering right now' : 'not checked yet'
     const appRows = apps.length ? `<li class="heading">Local apps</li>${apps.map((app) => `<li><a class="local-app${app.answering === false ? ' down' : ''}" href="${escape(app.url)}" target="_blank" rel="noopener" title="Open ${escape(app.url)} in a new tab · ${appWord(app)}"><i class="${app.answering === true ? 'answering' : ''}"></i><em>${escape(app.label || app.url)}</em><small>${escape(app.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></a></li>`).join('')}` : ''
-    document.getElementById('settings-list').innerHTML = `${themeRow}${appRows}<li class="divider"><button data-help title="How this page works: every section, card and button">Help<span>How this page works</span></button></li>`
+    const hiddenCount = state ? (state.hidden || []).length : 0
+    const notifyWord = !('Notification' in window) ? 'not available in this browser' : Notification.permission === 'granted' ? 'on' : Notification.permission === 'denied' ? 'blocked in the browser settings' : 'off · click to allow'
+    const moreRows = `<li class="divider"><button data-sheet="pulls" title="Every open pull request in one table: yours, and the ones waiting on others">Pull requests<span>table</span></button></li><li><button data-sheet="hidden" title="Cards you dismissed, to restore">Hidden cards<span>${hiddenCount}</span></button></li><li><button data-sheet="answered" title="Your last answers to agents' questions">Your answers<span>last 20</span></button></li><li><button data-notify title="Show a system notification when a card newly needs you; clicking it opens that card">Notifications<span>${notifyWord}</span></button></li>`
+    document.getElementById('settings-list').innerHTML = `${themeRow}${appRows}${moreRows}<li class="divider"><button data-help title="How this page works: the statuses, a card, the two views">Help<span>How this page works</span></button></li>`
+  }
+  const renderSheet = () => {
+    sheet.hidden = !ui.sheet
+    if (ui.sheet) sheetBody.innerHTML = sheetViews[ui.sheet]()
+  }
+  const notifyNeeds = () => {
+    const prompts = (state.prompts || []).map((prompt) => `prompt:${prompt.sessionId}`)
+    const needing = [...needingIds(), ...prompts]
+    const fresh = knownNeeds ? needing.filter((id) => !knownNeeds.includes(id)) : []
+    knownNeeds = needing
+    if (!('Notification' in window) || Notification.permission !== 'granted') return
+    fresh.filter((id) => prompts.includes(id)).forEach((id) => {
+      const prompt = state.prompts.find((entry) => `prompt:${entry.sessionId}` === id)
+      const notification = new Notification('A session waits for your approval', { body: promptWords(prompt), tag: id })
+      notification.onclick = () => {
+        window.focus()
+        showView('focus')
+        notification.close()
+      }
+    })
+    fresh.splice(0, fresh.length, ...fresh.filter((id) => !prompts.includes(id)))
+    fresh.forEach((id) => {
+      const notification = new Notification(noticeHead(state.cards[id]), { body: state.cards[id].title, tag: id })
+      notification.onclick = () => {
+        window.focus()
+        ui.notice[id] = true
+        showView('focus')
+        notification.close()
+      }
+    })
   }
 
   const render = () => {
@@ -1276,7 +1730,10 @@
   const drawPage = () => {
     if (!state) return
     settlePending()
+    document.documentElement.dataset.view = viewName
+    document.documentElement.classList.toggle('panel-open', panelOpen)
     document.getElementById('date').textContent = new Date(`${state.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+    document.getElementById('focus-date').textContent = document.getElementById('date').textContent
     const agents = document.getElementById('agents')
     const sessionWord = (agent) => {
       const item = agent.card && state.cards[agent.card]
@@ -1290,7 +1747,7 @@
       const item = agent.card && state.cards[agent.card]
       return item && item.agent && item.agent.since ? item.agent.since : ''
     }
-    const sessionRow = (agent, finished) => `<li class="session"><button data-session="${escape(agent.name)}" data-session-id="${escape(agent.sessionId || '')}" title="${escape(agent.name)}. Open it in a terminal"><em>${escape(agent.name)}</em>${finished ? `<small>${escape(agent.section || 'Other')}</small>` : ''}<span class="${/^finished|^idle/.test(sessionWord(agent)) ? 'finished' : /^stopped|^needs approval|^waiting for you/.test(sessionWord(agent)) ? 'alarm' : ''}">${escape(finished ? sessionWord(agent).replace(/^finished\s*/, '') : sessionWord(agent))}</span></button>${agent.card && state.cards[agent.card] && agent.section ? `<button class="to-card" data-agent-card="${escape(agent.card)}" title="Go to its card in ${escape(agent.section)}">→</button>` : ''}</li>`
+    const sessionRow = (agent, finished) => `<li class="session"><button data-session="${escape(agent.name)}" data-session-id="${escape(agent.sessionId || '')}" title="${escape(agent.name)}. Open it in a terminal"><em>${escape(agent.name)}</em>${finished ? `<small>${escape(agent.cardStatus || 'Other')}</small>` : ''}<span class="${/^finished|^idle/.test(sessionWord(agent)) ? 'finished' : /^stopped|^needs approval|^waiting for you/.test(sessionWord(agent)) ? 'alarm' : ''}">${escape(finished ? sessionWord(agent).replace(/^finished\s*/, '') : sessionWord(agent))}</span></button>${agent.card && statusOf(agent.card) ? `<button class="to-card" data-agent-card="${escape(agent.card)}" title="Go to its card in ${escape(statusOf(agent.card))}">→</button>` : ''}</li>`
     const listedSession = (agent) => Boolean(agent.card) || agent.name === 'assistant'
     const sessions = (state.agents || []).filter(listedSession)
     const otherSessions = (state.agents || []).filter((agent) => !listedSession(agent))
@@ -1299,8 +1756,8 @@
     const waitingSessions = live.filter((agent) => /^ready|^waiting for you|^needs approval/.test(sessionWord(agent))).length
     const workingSessions = sessions.filter((agent) => agent.status === 'busy').length
     agents.innerHTML = `${workingSessions} ${robot}${waitingSessions ? '<b class="robot-dot"></b>' : ''}`
-    agents.title = `${workingSessions} working · ${waitingSessions} waiting for you. Lists the assistant and the agent sessions on a card, by the section their card is in; pick one to open it in a terminal`
-    const sessionGroups = [...state.sections.map((entry) => ({ name: entry.name, sessions: live.filter((agent) => agent.section === entry.name).sort((first, second) => entry.cards.indexOf(first.card) - entry.cards.indexOf(second.card)) })), { name: 'Other', sessions: live.filter((agent) => !agent.section) }].filter((group) => group.sessions.length)
+    agents.title = `${workingSessions} working · ${waitingSessions} waiting for you. Lists the assistant and the agent sessions on a card, by the status of their card; pick one to open it in a terminal`
+    const sessionGroups = [...statusList().map((status) => ({ name: status, sessions: live.filter((agent) => statusOf(agent.card) === status).sort((first, second) => idsOf(status).indexOf(first.card) - idsOf(status).indexOf(second.card)) })), { name: 'Other', sessions: live.filter((agent) => !statusOf(agent.card)) }].filter((group) => group.sessions.length)
     const finishedOpen = Boolean(groupsOpen['agents:finished'])
     const liveRows = `${live.some((agent) => agent.card) ? '' : '<li class="none">No agents working</li>'}${sessionGroups.map((group) => `<li class="heading">${escape(group.name)} <span>${group.sessions.length}</span></li>${group.sessions.map((agent) => sessionRow(agent, false)).join('')}`).join('')}`
     const finishedRows = finished.length ? `<li class="finished-group"><button class="finished-head${finishedOpen ? ' open' : ''}" data-finished-toggle title="${finishedOpen ? 'Hide' : 'Show'} the finished sessions">${chevron}Finished <span>${finished.length}</span></button></li>${finishedOpen ? finished.map((agent) => sessionRow(agent, true)).join('') : ''}` : ''
@@ -1308,26 +1765,32 @@
     document.getElementById('agents-list').innerHTML = `${liveRows}${finishedRows}${otherRows}`
     renderSync()
     renderSettings()
-    const answerOpen = openQuestionIds()
-    const waiting = [...answerOpen, ...Object.keys(state.cards).filter((id) => !answerOpen.includes(id) && asking(state.cards[id]))].filter((id) => state.cards[id] && !addressed(state.cards[id])).length
-    document.getElementById('questions-dot').hidden = !waiting
-    document.getElementById('questions').title = waiting ? `${waiting} waiting for your answer. Answer here, or see your past answers` : 'No agent is waiting on you. Shows your past answers'
-    if (!document.getElementById('questions-list').contains(document.activeElement)) document.getElementById('questions-list').innerHTML = questionsView()
     renderTrackers()
-    if (section !== 'Start' && !state.sections.some((entry) => entry.name === section)) section = state.sections[0].name
-    const unansweredQuestions = answerOpen.filter((id) => state.cards[id] && openAsk(state.cards[id])).length
-    nav.innerHTML = tabs.map((name) => `<button data-name="${name}" class="${name === tab ? 'on' : ''}"${name === 'Status' && unansweredQuestions ? ` title="${unansweredQuestions === 1 ? 'A question in Questions has' : `${unansweredQuestions} questions in Questions have`} no answer yet"` : ''}>${name}${name === 'Status' && unansweredQuestions ? '<b class="tab-dot"></b>' : ''}</button>`).join('')
+    notifyNeeds()
+    Object.keys(ui.notice).filter((id) => !statusOf(id) || !needsYou(state.cards[id])).forEach((id) => {
+      delete ui.notice[id]
+      delete ui.full[id]
+    })
+    document.documentElement.classList.toggle('notice-open', viewName === 'focus' && needingIds().some((id) => ui.notice[id]))
     document.getElementById('chat-agent').innerHTML = agentLink(assistantCard, 'icon')
-    sub.hidden = tab !== 'Status'
-    const subTabs = [...state.sections.map((entry) => ({ name: entry.name, count: countOf(entry) })), { name: 'Start', count: startGroups().reduce((total, group) => total + group.cards.length, 0) }]
-    sub.innerHTML = subTabs.map((entry, index) => `<button data-name="${escape(entry.name)}" title="${escape(sectionHelp[entry.name] || '')}" class="${entry.count ? '' : 'none'}${entry.name === section ? ' on' : ''}"><i>${index + 1}</i>${escape(entry.name)}<b>${entry.count}</b></button>`).join('')
-    main.classList.toggle('wide', tab === 'PRs')
-    const views = { Status: statusView, Projects: projectsView, PRs: pullsView }
-    view.innerHTML = views[tab]()
+    chips.innerHTML = chipsHtml()
+    nowBox.innerHTML = viewName === 'focus' ? focusNow() : everythingNow()
+    view.innerHTML = viewName === 'focus' ? focusView() : everythingView()
     const elsewhere = Object.keys(pending).filter((id) => !view.querySelector(`.task[data-id="${CSS.escape(id)}"]`))
     if (elsewhere.length) view.insertAdjacentHTML('afterbegin', `<div class="notices">${elsewhere.map((id) => `<div><b>${escape(pending[id].title)}</b>${pressLine(id)}</div>`).join('')}</div>`)
+    const sideScroll = side.scrollTop
+    if (!side.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') side.innerHTML = sideView()
+    side.scrollTop = sideScroll
+    edge.innerHTML = edgeHtml()
+    edge.title = panelOpen ? 'Close the sidebar. ] toggles it too' : 'The sidebar: every card by status or by project. Click to open; ] toggles it too'
+    if (previewRow && previewRow.startsWith('edge:')) {
+      if (!preview.hidden) drawEdgePreview(previewRow.slice('edge:'.length))
+    } else if (!previewRow || !state.cards[previewRow]) preview.hidden = true
+    applyDim()
+    paintHead()
     keepAnchor()
     renderChat()
+    renderSheet()
     renderCommentsMenu(false)
   }
   const renderCommentsMenu = (force) => {
@@ -1342,8 +1805,12 @@
     commentsMenu.dataset.id = ui.commentsMenu.id
     commentsMenu.hidden = false
     const box = anchor.getBoundingClientRect()
-    commentsMenu.style.top = `${box.bottom + window.scrollY + 6}px`
-    commentsMenu.style.left = `${Math.max(8, box.right + window.scrollX - commentsMenu.offsetWidth)}px`
+    commentsMenu.style.top = `${Math.min(box.bottom + 6, window.innerHeight - commentsMenu.offsetHeight - 8)}px`
+    commentsMenu.style.left = `${Math.max(8, box.right - commentsMenu.offsetWidth)}px`
+  }
+  const paintHead = () => {
+    bars.classList.toggle('away', viewName === 'everything' && headHidden)
+    bars.classList.toggle('floating', viewName === 'everything' && view.scrollTop > 10)
   }
 
   const fieldFocused = () => {
@@ -1379,7 +1846,7 @@
       return
     }
     const boxes = elements.map((element) => element.getBoundingClientRect())
-    const barsBottom = bars.getBoundingClientRect().bottom
+    const barsBottom = viewName === 'focus' ? view.getBoundingClientRect().top : bars.getBoundingClientRect().bottom
     const onScreen = (index) => index >= 0 && boxes[index].bottom > barsBottom && boxes[index].top < window.innerHeight
     const focused = fieldFocused() ? elements.indexOf(document.activeElement.closest(anchorSelector)) : -1
     const hovered = pointer ? document.elementFromPoint(pointer.x, pointer.y) : null
@@ -1399,11 +1866,12 @@
       const present = new Map(anchorElements().map((element) => [anchorKey(element), element]))
       const kept = heldPlaces.find((entry) => present.has(entry.key))
       const shift = kept ? present.get(kept.key).getBoundingClientRect().top - kept.top : 0
-      if (Math.abs(shift) >= 0.5) window.scrollBy(0, shift)
+      if (Math.abs(shift) >= 0.5) view.scrollTop += shift
     }
     takeAnchor()
   }
   window.addEventListener('scroll', takeAnchor, { passive: true })
+  view.addEventListener('scroll', takeAnchor, { passive: true })
   document.addEventListener('focusin', takeAnchor)
   document.addEventListener('mouseover', (event) => {
     pointer = { x: event.clientX, y: event.clientY }
@@ -1423,7 +1891,7 @@
     const selection = field && 'selectionStart' in element ? [element.selectionStart, element.selectionEnd] : null
     render()
     if (!field) return
-    const replacement = view.querySelector(`[data-field="${CSS.escape(field)}"]`)
+    const replacement = document.querySelector(`#now [data-field="${CSS.escape(field)}"], #view [data-field="${CSS.escape(field)}"], #side [data-field="${CSS.escape(field)}"]`)
     if (!replacement) return
     replacement.focus()
     if (selection && replacement.setSelectionRange) {
@@ -1501,7 +1969,7 @@
         record.said = pressSaid('answer', { delivery: 'delivered' })
         changed = true
       }
-      const seen = pressSeen(record, state.cards[id], sectionOf(id), (state.hidden || []).some((hiddenCard) => hiddenCard.id === id))
+      const seen = pressSeen(record, state.cards[id], statusOf(id), (state.hidden || []).some((hiddenCard) => hiddenCard.id === id))
       if (record.failed && !seen) return
       if (seen) {
         record.seen = seen
@@ -1525,7 +1993,7 @@
     if (waitingOn(id)) return
     const item = state.cards[id] || {}
     const agent = item.agent || {}
-    pending[id] = { kind: kind, at: Date.now(), title: item.title || '', section: sectionOf(id) || null, doing: agent.doing || null, already: kind === 'open' && agent.state === 'reviewing' }
+    pending[id] = { kind: kind, at: Date.now(), title: item.title || '', section: statusOf(id) || null, doing: agent.doing || null, already: kind === 'open' && agent.state === 'reviewing' }
     savePending()
     render()
     const reply = await post(path, body, true, 30000)
@@ -1577,24 +2045,327 @@
     lightbox.innerHTML = ''
   }
 
-  const showTab = (name) => {
-    tab = name
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const growing = (selector, change) => {
+    const before = document.querySelector(selector)
+    const from = before ? before.getBoundingClientRect().height : 0
+    change()
+    const after = document.querySelector(selector)
+    if (!after || calm.matches) return
+    const to = after.getBoundingClientRect().height
+    if (Math.abs(to - from) < 2) return
+    after.style.height = `${from}px`
+    after.style.overflow = 'hidden'
+    after.style.transition = 'height 240ms ease'
+    after.classList.add('growing')
+    after.getBoundingClientRect()
+    after.style.height = `${to}px`
+    setTimeout(() => {
+      after.style.height = ''
+      after.style.overflow = ''
+      after.style.transition = ''
+      after.classList.remove('growing')
+    }, 260)
+  }
+  const cardSelector = (id, place) => `#view .task[data-id="${CSS.escape(id)}"][data-place="${CSS.escape(place)}"]`
+  let quietScrollUntil = 0
+  const jumpTo = (element, block) => {
+    quietScrollUntil = Date.now() + 1200
+    element.scrollIntoView({ block: block, behavior: calm.matches ? 'auto' : 'smooth' })
+  }
+  const applyView = (name, then) => {
+    if (name === viewName && state) {
+      render()
+      if (then) then()
+      return
+    }
+    viewName = name
+    headHidden = false
+    heldPlaces = null
     savePlace()
     render()
-    window.scrollTo(0, 0)
+    view.scrollTop = 0
+    if (then) setTimeout(then, 80)
   }
-
-  nav.addEventListener('click', (event) => {
-    const button = event.target.closest('button')
-    if (button) showTab(button.dataset.name)
+  const showView = (name, then) => {
+    if (name === viewName || calm.matches || !state) {
+      applyView(name, then)
+      return
+    }
+    main.classList.add('fading')
+    setTimeout(() => {
+      if (then) applyView(name, then)
+      else growing('#top', () => applyView(name))
+      main.classList.remove('fading')
+    }, 90)
+  }
+  const setPanel = (open) => {
+    panelOpen = open
+    savePlace()
+    document.documentElement.classList.toggle('panel-open', panelOpen)
+    edge.innerHTML = edgeHtml()
+    hidePreview()
+  }
+  const revealCard = (id) => {
+    const item = state.cards[id]
+    if (!item || !item.listed) return
+    if (filters.project && item.project !== filters.project) filters.project = null
+    groupsOpen[`everything:${item.status}`] = true
+    if (item.status === startWorkStatus && backlogOf(id)) startProjects([id]).forEach((project) => { groupsOpen[`everything:backlog:${project.name}`] = true })
+    saveGroups()
+    ui.chosen = id
+    ui.sheet = null
+    showView('everything', () => {
+      const found = view.querySelector(`.task[data-id="${CSS.escape(id)}"]`)
+      if (found) jumpTo(found, 'center')
+    })
+  }
+  const clearChosen = () => {
+    if (!ui.chosen) return
+    ui.chosen = null
+    view.querySelectorAll('.task.chosen').forEach((element) => element.classList.remove('chosen'))
+  }
+  const toggleFilter = (kind, value) => {
+    if (kind === 'status' && filters.statuses.has(value)) filters.statuses.delete(value)
+    else if (kind === 'status') filters.statuses.add(value)
+    else filters.project = filters.project === value ? null : value
+    hoverStatus = null
+    if (viewName === 'focus') showView('everything')
+    else render()
+  }
+  document.getElementById('to-focus').addEventListener('click', () => showView('focus'))
+  document.getElementById('to-everything').addEventListener('click', () => showView('everything'))
+  document.addEventListener('mousedown', (event) => { if (!event.target.closest('[data-goto], [data-agent-card], [data-pill-card], [data-ref-card]')) clearChosen() })
+  document.addEventListener('wheel', clearChosen, { passive: true })
+  document.addEventListener('wheel', (event) => {
+    quietScrollUntil = 0
+    if (event.deltaY >= 0 || !headHidden || view.scrollTop >= 80) return
+    headHidden = false
+    paintHead()
+  }, { passive: true })
+  let lastScroll = 0
+  let scrollTurn = 0
+  view.addEventListener('scroll', () => {
+    const top = view.scrollTop
+    if (Date.now() < quietScrollUntil) {
+      lastScroll = top
+      scrollTurn = top
+      paintHead()
+      return
+    }
+    if ((top > lastScroll) !== (lastScroll > scrollTurn)) scrollTurn = lastScroll
+    lastScroll = top
+    headHidden = top < 80 ? false : top - scrollTurn > 40 ? true : scrollTurn - top > 40 ? false : headHidden
+    paintHead()
+  }, { passive: true })
+  chips.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-filter]')
+    if (!chip) return
+    const [kind, ...value] = chip.dataset.filter.split(':')
+    toggleFilter(kind, value.join(':'))
   })
-  sub.addEventListener('click', (event) => {
-    const button = event.target.closest('button')
-    if (!button) return
-    section = button.dataset.name
-    showTab('Status')
+  nowBox.addEventListener('click', (event) => {
+    const whole = event.target.closest('[data-notice-full]')
+    if (whole) {
+      const id = whole.dataset.noticeFull
+      ui.notice[id] = false
+      if (!state.cards[id].on && !state.cards[id].tracked) {
+        ui.open[`detail|everything|${id}`] = true
+        revealCard(id)
+        return
+      }
+      const place = state.cards[id].on ? 'focus' : 'tracked'
+      ui.open[`detail|${place}|${id}`] = true
+      ui.chosen = id
+      heldPlaces = null
+      growing('#now', render)
+      const found = view.querySelector(cardSelector(id, place))
+      if (found) setTimeout(() => jumpTo(found.isConnected ? found : view.querySelector(cardSelector(id, place)), 'start'), 280)
+      return
+    }
+    const notice = event.target.closest('[data-notice]')
+    if (notice) {
+      ui.notice[notice.dataset.notice] = !ui.notice[notice.dataset.notice]
+      heldPlaces = null
+      growing('#now', render)
+      return
+    }
+    const answering = event.target.closest('[data-answer]')
+    if (answering) {
+      sendAnswer(answering.dataset.answer)
+      return
+    }
+    const waiting = event.target.closest('[data-prompt]')
+    const prompt = waiting ? (state.prompts || []).find((entry) => entry.sessionId === waiting.dataset.prompt) : null
+    if (prompt && prompt.background) {
+      post('/api/terminal', { session: prompt.name, sessionId: prompt.sessionId })
+      return
+    }
+    const row = event.target.closest('[data-goto]')
+    if (row) revealCard(row.dataset.goto)
   })
-  const showMenu = (shown) => ['sync', 'agents', 'questions', 'settings'].forEach((name) => {
+  edge.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-edge-status]')
+    if (!row) {
+      setPanel(!panelOpen)
+      return
+    }
+    hidePreview()
+    previewMuted = `edge:${row.dataset.edgeStatus}`
+    if (row.dataset.edgeStatus === needsStatus) {
+      showView('focus')
+      return
+    }
+    const key = `everything:${row.dataset.edgeStatus}`
+    filters.project = null
+    groupsOpen[key] = true
+    saveGroups()
+    showView('everything', () => {
+      const section = view.querySelector(`section[data-key="${CSS.escape(key)}"]`)
+      if (section) jumpTo(section, 'start')
+    })
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== ']' || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
+    if (event.target.isContentEditable || event.target.matches('input:not([type=checkbox]), textarea, select')) return
+    setPanel(!panelOpen)
+  })
+  side.addEventListener('click', (event) => {
+    const filter = event.target.closest('[data-filter]')
+    if (filter) {
+      const [kind, ...value] = filter.dataset.filter.split(':')
+      toggleFilter(kind, value.join(':'))
+      return
+    }
+    const mode = event.target.closest('[data-mode]')
+    if (mode) {
+      panelMode = mode.dataset.mode
+      savePlace()
+      const control = mode.closest('.switch-mode')
+      control.classList.remove('status', 'project')
+      control.classList.add(panelMode)
+      setTimeout(render, 170)
+      return
+    }
+    const head = event.target.closest('[data-group]')
+    if (head) {
+      const key = head.dataset.group
+      groupsOpen[key] = !groupOpen(key, sideFolded(key))
+      saveGroups()
+      growing(`#side section[data-key="${CSS.escape(key)}"]`, render)
+      return
+    }
+    const row = event.target.closest('[data-goto]')
+    if (!row) return
+    hidePreview()
+    previewMuted = row.dataset.goto
+    revealCard(row.dataset.goto)
+  })
+  let previewMuted = null
+  let previewTimer = null
+  let previewRow = null
+  let previewLeaving = null
+  const hidePreview = () => {
+    clearTimeout(previewTimer)
+    clearTimeout(previewLeaving)
+    previewRow = null
+    preview.hidden = true
+  }
+  const leavePreview = () => {
+    clearTimeout(previewLeaving)
+    previewLeaving = setTimeout(hidePreview, 180)
+  }
+  preview.addEventListener('mouseenter', () => clearTimeout(previewLeaving))
+  preview.addEventListener('mouseleave', leavePreview)
+  preview.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-goto]')
+    if (!row) return
+    hidePreview()
+    revealCard(row.dataset.goto)
+  })
+  const hoverPreview = (key, draw) => {
+    if (previewMuted && key !== previewMuted) previewMuted = null
+    if (key && key === previewMuted) return
+    if (!key) {
+      if (preview.hidden) hidePreview()
+      else leavePreview()
+      return
+    }
+    clearTimeout(previewLeaving)
+    if (key === previewRow) return
+    clearTimeout(previewTimer)
+    previewRow = key
+    previewTimer = setTimeout(() => {
+      if (previewRow === key) draw()
+    }, preview.hidden ? previewDelay : previewSwitchDelay)
+  }
+  side.addEventListener('wheel', hidePreview, { passive: true })
+  const drawEdgePreview = (status) => {
+    const shown = edge.querySelector(`[data-edge-status="${CSS.escape(status)}"]`)
+    const ids = idsOf(status)
+    if (!shown) {
+      hidePreview()
+      return
+    }
+    const start = status === startWorkStatus ? startRows(ids, edgePreviewLimit) : null
+    const more = start ? start.more : ids.length - edgePreviewLimit
+    const rows = start ? start.rows : ids.slice(0, edgePreviewLimit).map((id) => quietRow(id)).join('')
+    preview.innerHTML = `<div class="edge-head">${nameOf(status)} <b>${countOf(status, ids)}</b></div>${rows}${more > 0 ? `<div class="edge-more">${more} more</div>` : ''}${start && start.shelved.length ? `<div class="edge-more">${start.shelved.length} in backlog</div>` : ''}`
+    preview.hidden = false
+    const box = shown.getBoundingClientRect()
+    preview.style.left = `${Math.max(8, box.left - 356)}px`
+    preview.style.top = `${Math.max(8, Math.min(box.top - 12, window.innerHeight - preview.offsetHeight - 8))}px`
+  }
+  edge.addEventListener('mouseover', (event) => {
+    const row = event.target.closest('[data-edge-status]')
+    const status = row ? row.dataset.edgeStatus : null
+    hoverPreview(status ? `edge:${status}` : null, () => drawEdgePreview(status))
+  })
+  edge.addEventListener('mouseleave', () => {
+    previewMuted = null
+    if (preview.hidden) hidePreview()
+    else leavePreview()
+  })
+  side.addEventListener('mouseover', (event) => {
+    const dot = event.target.closest('[data-filter^="status:"]')
+    const status = dot ? dot.dataset.filter.slice('status:'.length) : null
+    if (status !== hoverStatus) {
+      hoverStatus = status
+      applyDim()
+    }
+    const row = event.target.closest('[data-goto]')
+    const id = row && state.cards[row.dataset.goto] ? row.dataset.goto : null
+    hoverPreview(id, () => {
+      const shown = side.querySelector(`[data-goto="${CSS.escape(id)}"]`)
+      const item = state.cards[id]
+      if (!shown || !item || previewRow !== id) return
+      const box = shown.getBoundingClientRect()
+      const statusTag = `<span class="tag tone ${statusClass[item.status] || ''}">${dotOf(item.status)}${escape(item.status)}</span>${needsYou(item) ? `<span class="tag tone needs">${dotOf(questionTone)}needs you</span>` : ''}${onTag(item)}`
+      preview.innerHTML = `<div>${statusTag}${cardTags(item)}${runMark(item)}${readyCheck(item)}</div><div class="title">${escape(item.title)}</div><div>${escape((item.explanation || '').split(/\n\s*\n/)[0])}</div>${statusLine(item)}`
+      preview.hidden = false
+      preview.style.left = `${Math.max(8, box.left - 356)}px`
+      preview.style.top = `${Math.max(8, Math.min(box.top - 8, window.innerHeight - preview.offsetHeight - 8))}px`
+    })
+  })
+  side.addEventListener('mouseleave', () => {
+    previewMuted = null
+    if (preview.hidden) hidePreview()
+    else leavePreview()
+    if (!hoverStatus) return
+    hoverStatus = null
+    applyDim()
+  })
+  sheet.addEventListener('click', (event) => {
+    const restore = event.target.closest('[data-restore]')
+    if (restore) {
+      post(restore.dataset.why === 'dismissed' ? '/api/dismiss' : '/api/snooze', { id: restore.dataset.restore, undo: true })
+      return
+    }
+    if (event.target !== sheet && !event.target.closest('#sheet-close')) return
+    ui.sheet = null
+    renderSheet()
+  })
+  const showMenu = (shown) => ['sync', 'agents', 'settings'].forEach((name) => {
     document.getElementById(`${name}-list`).hidden = name !== shown
     document.getElementById(name).setAttribute('aria-expanded', String(name === shown))
   })
@@ -1603,9 +2374,6 @@
   })
   document.getElementById('agents').addEventListener('click', () => {
     showMenu(document.getElementById('agents-list').hidden ? 'agents' : null)
-  })
-  document.getElementById('questions').addEventListener('click', () => {
-    showMenu(document.getElementById('questions-list').hidden ? 'questions' : null)
   })
   document.getElementById('settings').addEventListener('click', () => {
     showMenu(document.getElementById('settings-list').hidden ? 'settings' : null)
@@ -1620,6 +2388,18 @@
     if (event.target.closest('[data-help]')) {
       showMenu(null)
       help.hidden = false
+      return
+    }
+    const opening = event.target.closest('[data-sheet]')
+    if (opening) {
+      showMenu(null)
+      ui.sheet = opening.dataset.sheet
+      renderSheet()
+      return
+    }
+    if (event.target.closest('[data-notify]') && 'Notification' in window) {
+      const asked = Notification.requestPermission(renderSettings)
+      if (asked && asked.then) asked.then(renderSettings)
       return
     }
     if (event.target.closest('.local-app')) showMenu(null)
@@ -1653,20 +2433,17 @@
     const toCard = event.target.closest('[data-agent-card]')
     if (toCard) {
       showMenu(null)
-      const id = toCard.dataset.agentCard
-      const entry = state.sections.find((candidate) => candidate.cards.includes(id))
-      const group = entry && (entry.groups || []).find((candidate) => candidate.cards.includes(id))
-      if (entry) goToCard(id, `${entry.name}:${group ? group.name : ''}`)
+      revealCard(toCard.dataset.agentCard)
       return
     }
     const chosen = event.target.closest('[data-session]')
     if (!chosen) return
-    const status = chosen.querySelector('span')
-    status.className = ''
-    status.textContent = 'opening…'
+    chosen.classList.add('opening')
     const reply = await post('/api/terminal', { session: chosen.dataset.session, sessionId: chosen.dataset.sessionId || undefined }, true)
+    chosen.classList.remove('opening')
     const row = [...document.querySelectorAll('#agents-list [data-session]')].find((button) => button.dataset.session === chosen.dataset.session && button.dataset.sessionId === chosen.dataset.sessionId)
     if (!row) return
+    row.classList.remove('opening')
     const shown = row.querySelector('span')
     shown.className = reply.ok ? 'opened' : 'alarm'
     shown.textContent = reply.ok ? 'opened ✓' : 'not opened'
@@ -1835,34 +2612,6 @@
     if (undone && record) post(`/api/${record.kind}`, { id: id, undo: true })
     else render()
   })
-  document.getElementById('questions-list').addEventListener('click', (event) => {
-    const answering = event.target.closest('[data-answer]')
-    if (answering) { sendAnswer(answering.dataset.answer); return }
-    const zooming = event.target.closest('[data-zoom]')
-    if (zooming) {
-      lightbox.innerHTML = `<img src="${escape(zooming.dataset.zoom)}" alt="from the question">`
-      lightbox.hidden = false
-      return
-    }
-    const expanding = event.target.closest('[data-expand]')
-    if (expanding) {
-      const key = `answered|${expanding.dataset.expand}`
-      ui.open[key] = !ui.open[key]
-      expanding.classList.toggle('expanded', ui.open[key])
-      expanding.title = ui.open[key] ? 'Show less' : 'Show the whole question and answer'
-      return
-    }
-    const chosen = event.target.closest('[data-goto]')
-    if (!chosen) return
-    section = 'Questions'
-    ui.open[`answer|Questions|${chosen.dataset.goto}`] = true
-    showMenu(null)
-    showTab('Status')
-    const found = view.querySelector(`.task[data-id="${CSS.escape(chosen.dataset.goto)}"]`)
-    if (!found) return
-    found.scrollIntoView({ block: 'center' })
-    found.classList.add('found')
-  })
   document.addEventListener('click', (event) => {
     if (!event.composedPath().some((element) => element.classList && element.classList.contains('menu'))) showMenu(null)
   })
@@ -1906,30 +2655,19 @@
     if (event.key !== 'Escape') return
     showMenu(null)
     help.hidden = true
+    if (ui.sheet) {
+      ui.sheet = null
+      renderSheet()
+    }
     if (chat.open) showChat(false)
   })
 
-  const revealCard = (id) => {
-    const entry = state.sections.find((candidate) => candidate.cards.includes(id))
-    if (!entry) return
-    const group = (entry.groups || []).find((candidate) => candidate.cards.includes(id))
-    goToCard(id, `${entry.name}:${group ? group.name : ''}`)
-  }
-  const goToCard = (id, key) => {
-    const [sectionName, groupName] = key.split(':')
-    section = sectionName
-    if (groupName) groupsOpen[key] = true
-    showTab('Status')
-    const found = view.querySelector(`.task[data-id="${CSS.escape(id)}"]`)
-    if (!found) return
-    found.scrollIntoView({ block: 'center' })
-    found.classList.add('found')
-  }
   const pullTip = document.getElementById('pr-tip')
   document.addEventListener('click', (event) => {
     const link = event.target.closest('.pr-ref')
     if (!link) return
     event.stopPropagation()
+    clearTimeout(pullTipTimer)
     pullTip.hidden = true
   }, true)
   document.addEventListener('click', (event) => {
@@ -1948,93 +2686,63 @@
     revealCard(pill.dataset.pillCard)
   }, true)
   document.addEventListener('mouseover', (event) => {
+    const marked = event.target.closest('.task.check-failed')
+    const item = marked && state ? state.cards[marked.dataset.id] : null
+    if (!item || !item.checkFailed) return
+    checkSeen[checkSeenId(item)] = true
+    marked.classList.remove('check-failed')
+    const current = Object.values(state.cards).filter((entry) => entry.checkFailed).map(checkSeenId)
+    Object.keys(checkSeen).filter((key) => !current.includes(key)).forEach((key) => { delete checkSeen[key] })
+    try { localStorage.setItem(checkSeenKey, JSON.stringify(checkSeen)) } catch (error) {}
+  })
+  let pullTipLink = null
+  let pullTipTimer = null
+  document.addEventListener('mouseover', (event) => {
     const link = event.target.closest('.pr-ref')
-    const summary = link && state ? pullSummary(link.dataset.pr) : ''
-    if (!summary) {
-      pullTip.hidden = true
-      return
-    }
-    pullTip.textContent = summary
-    pullTip.hidden = false
-    const box = link.getBoundingClientRect()
-    pullTip.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - pullTip.offsetWidth - 8))}px`
-    pullTip.style.top = `${box.bottom + 6 + pullTip.offsetHeight > window.innerHeight ? box.top - pullTip.offsetHeight - 6 : box.bottom + 6}px`
+    if (link === pullTipLink) return
+    clearTimeout(pullTipTimer)
+    pullTipLink = link
+    pullTip.hidden = true
+    if (!link) return
+    pullTipTimer = setTimeout(() => {
+      const summary = state && link.isConnected ? pullSummary(link.dataset.pr) : ''
+      if (!summary || pullTipLink !== link) return
+      pullTip.textContent = summary
+      pullTip.hidden = false
+      const box = link.getBoundingClientRect()
+      pullTip.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - pullTip.offsetWidth - 8))}px`
+      pullTip.style.top = `${box.bottom + 6 + pullTip.offsetHeight > window.innerHeight ? box.top - pullTip.offsetHeight - 6 : box.bottom + 6}px`
+    }, previewDelay)
   })
   view.addEventListener('click', (event) => {
     const groupHead = event.target.closest('[data-group]')
     if (groupHead) {
-      const sectionElement = groupHead.closest('.group')
-      const open = !sectionElement.classList.contains('open')
-      groupsOpen[groupHead.dataset.group] = open
-      try { localStorage.setItem(groupsKey, JSON.stringify(groupsOpen)) } catch (error) {}
-      sectionElement.classList.toggle('open', open)
-      groupHead.classList.toggle('open', open)
-      groupHead.title = `${open ? 'Hide' : 'Show'} this group`
-      sectionElement.querySelector('.group-body').hidden = !open
-      return
-    }
-    const projectTab = event.target.closest('[data-project-tab]')
-    if (projectTab) {
-      projectTabs[projectTab.dataset.project] = projectTab.dataset.projectTab
-      try { localStorage.setItem(projectTabsKey, JSON.stringify(projectTabs)) } catch (error) {}
-      render()
-      return
-    }
-    const goto = event.target.closest('[data-goto-card]')
-    if (goto) { goToCard(goto.dataset.gotoCard, goto.dataset.gotoKey); return }
-    const startMore = event.target.closest('[data-start-more]')
-    if (startMore) {
-      ui.open[`start|${startMore.dataset.startMore}`] = !ui.open[`start|${startMore.dataset.startMore}`]
-      render()
+      const key = groupHead.dataset.group
+      groupsOpen[key] = !groupOpen(key, key.startsWith('everything:backlog:') || foldedAtFirst.includes(key.replace('everything:', '')))
+      saveGroups()
+      growing(`#view section[data-key="${CSS.escape(key)}"]`, render)
       return
     }
     const cardElement = event.target.closest('.task')
-    const id = cardElement ? cardElement.dataset.id : null
-    const place = cardElement ? cardElement.dataset.place : null
-    const toggle = event.target.closest('[data-toggle]')
-    if (toggle && cardElement && toggle.dataset.toggle === 'detail' && cardElement.classList.contains('done') && ticked(state.cards[id]) && !state.cards[id].reviewer) {
-      ui.open[`detail|${place}|${id}`] = false
-      render()
-      return
-    }
-    if (toggle && cardElement) {
-      const part = cardElement.querySelector(`[data-part="${toggle.dataset.toggle}"]`)
-      part.hidden = !part.hidden
-      toggle.classList.toggle('open', !part.hidden)
-      ui.open[`${toggle.dataset.toggle}|${place}|${id}`] = !part.hidden
-      if (toggle.dataset.toggle === 'block' && !part.hidden) part.querySelector('input').focus()
-      return
-    }
+    if (!cardElement) return
+    const id = cardElement.dataset.id
+    const place = cardElement.dataset.place
+    const item = state.cards[id]
     const target = event.target.closest('[data-action]')
-    if (!target) return
+    if (!target) {
+      if (event.target.closest('.more, .tools, .strip, a, button, input, textarea, video, .pressed') || String(window.getSelection())) return
+      if (place === 'notice') ui.full[id] = false
+      else ui.open[`detail|${place}|${id}`] = !isOpen('detail', place, id, false)
+      growing(place === 'notice' ? '#view .opened' : cardSelector(id, place), render)
+      return
+    }
     const action = target.dataset.action
     if (action === 'tick') return
-    if (action === 'expand-done') {
-      ui.open[`detail|${place}|${id}`] = true
-      render()
-      return
-    }
-    if (action === 'project') {
-      const key = `project|projects|${target.dataset.project}`
-      ui.open[key] = !isOpen('project', 'projects', target.dataset.project, false)
-      target.nextElementSibling.hidden = !ui.open[key]
-      target.parentElement.classList.toggle('open', ui.open[key])
-      return
-    }
-    if (action === 'show-hidden') {
-      ui.open['hidden|' + section] = !ui.open['hidden|' + section]
-      render()
-      return
-    }
-    if (action === 'restore') {
-      post(target.dataset.why === 'dismissed' ? '/api/dismiss' : '/api/snooze', { id: target.dataset.restore, undo: true })
-      return
-    }
     if (action === 'panel') {
       ui.panel[id] = target.dataset.panel
-      const side = target.closest('.side')
-      side.querySelectorAll('.detail-tabs button').forEach((button) => button.classList.toggle('on', button === target))
-      side.querySelectorAll('.panel').forEach((panel, index) => { panel.hidden = side.querySelectorAll('.detail-tabs button')[index] !== target })
+      const words = target.closest('.words')
+      words.querySelectorAll('.detail-tabs button').forEach((button) => button.classList.toggle('on', button === target))
+      words.querySelectorAll('.panel').forEach((panel, index) => { panel.hidden = words.querySelectorAll('.detail-tabs button')[index] !== target })
       return
     }
     if (action === 'proof-back' || action === 'proof-next') {
@@ -2044,15 +2752,37 @@
     }
     if (action === 'enlarge') { enlarge(cardElement); return }
     if (action === 'context') { enlarge(cardElement, Number(target.dataset.index)); return }
-    if (action === 'terminal') { post('/api/terminal', { id: id }); return }
-    const item = state.cards[id]
-    if (action === 'review' && item.state === 'queued' && !(item.materials || []).length && item.agent && item.agent.state === 'done' && item.explanation) {
+    if (action === 'show-answer') {
       ui.open[`detail|${place}|${id}`] = true
-      ui.panel[id] = 'Explanation'
-      render()
+      ui.panel[id] = 'Question'
+      growing(cardSelector(id, place), render)
       return
     }
-    if (action === 'queue' || action === 'review' || action === 'requeue' || action === 'dismiss') { press(id, action, `/api/${action}`, { id: id }); return }
+    if (action === 'show-block') {
+      ui.open[`block|${place}|${id}`] = !isOpen('block', place, id, false)
+      growing(cardSelector(id, place), render)
+      const box = view.querySelector(`.task[data-id="${CSS.escape(id)}"][data-place="${CSS.escape(place)}"] [data-part="block"] input`)
+      if (box) box.focus()
+      return
+    }
+    if (action === 'show-wait') {
+      ui.open[`wait|${place}|${id}`] = !isOpen('wait', place, id, false)
+      growing(cardSelector(id, place), render)
+      const box = view.querySelector(`${cardSelector(id, place)} [data-part="wait"] input`)
+      if (box) box.focus()
+      return
+    }
+    if (action === 'wait-send') { sendWait(id, place); return }
+    if (action === 'unwait') { post('/api/wait-on', { id: id, undo: true }); return }
+    if (action === 'address') { press(id, 'agent', '/api/agent', { id: id, kind: 'address' }); return }
+    if (action === 'track' || action === 'untrack') { post('/api/track', { id: id, on: action === 'track' }); return }
+    if (action === 'toggle-tick') { setTick(item, !ticked(item)); return }
+    if (action === 'asked') { post('/api/asked', { id: id, reviewer: item.reviewer, asked: !ticked(item) }); return }
+    if (action === 'start' && !(item.materials || []).length && item.agent && item.agent.state === 'done' && item.explanation) {
+      ui.open[`detail|${place}|${id}`] = true
+      ui.panel[id] = 'Explanation'
+    }
+    if (action === 'queue' || action === 'start' || action === 'stop' || action === 'dismiss') { press(id, action, `/api/${action}`, { id: id }); return }
     if (action === 'block-send') { sendBlock(id, place); return }
     if (action === 'message') { messageAbout(id); return }
     if (action === 'comments-menu') {
@@ -2065,6 +2795,22 @@
     }
     if (action === 'answer') { sendAnswer(id); return }
   })
+  view.addEventListener('mouseover', (event) => {
+    if (event.target.closest('.task.chosen')) clearChosen()
+  })
+  const setTick = async (item, checked) => {
+    item.checked = checked
+    item.checkFailed = null
+    render()
+    await post('/api/tick', { id: item.id, checked: checked })
+  }
+  const sendWait = (id, place) => {
+    const who = (ui.fields[`wait:${id}`] || '').trim()
+    if (!who) return
+    delete ui.fields[`wait:${id}`]
+    ui.open[`wait|${place}|${id}`] = false
+    post('/api/wait-on', { id: id, who: who })
+  }
   const sendBlock = (id, place) => {
     const reason = (ui.fields[`block:${id}`] || '').trim()
     if (!reason) {
@@ -2093,15 +2839,11 @@
     if (target.dataset.action !== 'tick') return
     const cardElement = target.closest('.task')
     const item = state.cards[cardElement.dataset.id]
-    cardElement.classList.toggle('done', target.checked)
     if (item.reviewer) {
       post('/api/asked', { id: item.id, reviewer: item.reviewer, asked: target.checked })
       return
     }
-    item.checked = target.checked
-    item.checkFailed = null
-    render()
-    await post('/api/tick', { id: item.id, checked: target.checked })
+    await setTick(item, target.checked)
   })
 
   const closeCommentsMenu = () => {
@@ -2185,17 +2927,15 @@
       const cardElement = target.closest('.task')
       sendBlock(cardElement.dataset.id, cardElement.dataset.place)
     }
+    if (target.dataset.enter === 'wait') {
+      const cardElement = target.closest('.task')
+      sendWait(cardElement.dataset.id, cardElement.dataset.place)
+    }
   })
 
   let dragged = null
   let orderBefore = ''
   const listIds = (list) => [...list.children].filter((child) => child.classList.contains('task')).map((child) => child.dataset.id)
-  const projectOrder = (name, shown, moved) => {
-    const rest = state.projects.find((project) => project.name === name).cards.filter((id) => id !== moved)
-    const index = shown.indexOf(moved)
-    const at = index > 0 ? rest.indexOf(shown[index - 1]) + 1 : rest.indexOf(shown[1])
-    return [...rest.slice(0, at), moved, ...rest.slice(at)]
-  }
   view.addEventListener('dragstart', (event) => {
     dragged = event.target.closest('.task')
     if (!dragged) return
@@ -2206,11 +2946,12 @@
     if (!dragged) return
     dragged.classList.remove('dragging')
     const list = dragged.parentElement
-    const moved = dragged.dataset.id
     dragged = null
     const ids = listIds(list)
     if (ids.join('\n') === orderBefore || !list.dataset.list) return
-    post('/api/order', { list: list.dataset.list, ids: list.dataset.filtered ? projectOrder(list.dataset.filtered, ids, moved) : ids })
+    const shown = new Set(ids)
+    const rest = idsOf(list.dataset.list.slice('status:'.length)).filter((id) => !shown.has(id))
+    post('/api/order', { list: list.dataset.list, ids: [...ids, ...rest] })
   })
   view.addEventListener('dragover', (event) => {
     const over = event.target.closest('.task')
@@ -2238,7 +2979,7 @@
     if (document.activeElement && document.activeElement.matches('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]')) return
     if (chatField.value.trim() || [...document.querySelectorAll('input[type=text], textarea')].some((field) => field.value.trim())) return
     if (Object.values(ui.fields).some((value) => value === true || (typeof value === 'string' && value.trim()))) return
-    if ([...document.querySelectorAll('.menu > ul, .menu > div, #comments-menu, #help, #lightbox')].some((element) => !element.hidden)) return
+    if ([...document.querySelectorAll('.menu > ul, .menu > div, #comments-menu, #help, #sheet, #lightbox')].some((element) => !element.hidden)) return
     if (Object.values(pending).some((record) => !record.answered) || Object.keys(pending).some(waitingOn)) return
     location.reload()
   }
@@ -2259,7 +3000,7 @@
     if (Object.keys(pending).some(waitingOn)) await fetchState(false)
     if (stateText === before && settlePending() && !videoPlaying()) redrawKeepingFocus()
   }, 3000)
-  setInterval(renderTrackers, 60000)
+  setInterval(renderTrackers, 20000)
   setInterval(reloadWhenIdle, 3000)
   window.addEventListener('hashchange', () => { loadPlace(); if (state) render() })
   window.addEventListener('focus', () => fetchState(false))

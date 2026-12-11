@@ -21,14 +21,13 @@ if [ -z "$name" ]; then
   exit 0
 fi
 
-bell=""
 case "$mode" in
-  done)    title="${DONE_GLYPH} ${name}"; bell=$'\a' ;;
-  blocked) title="${BLOCKED_GLYPH} ${name}"; bell=$'\a' ;;
+  done)    title="${DONE_GLYPH} ${name}" ;;
+  blocked) title="${BLOCKED_GLYPH} ${name}" ;;
   working) title="${WORKING_GLYPH} ${name}" ;;
   clear)   title="${name}" ;;
   *)       exit 0 ;;
 esac
 
-printf '\033]2;%s\033\\%s' "$title" "$bell" > "$device"
+printf '\033]2;%s\033\\' "$title" > "$device"
 exit 0

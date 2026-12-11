@@ -36,8 +36,36 @@ const me = 'camentree'
 const owner = 'augusthealth'
 const names = { camentree: 'you', jessebutterfield: 'Jesse', jkjustjoshing: 'Josh', naomigelfand: 'Naomi', ytolstyk: 'Yuri' }
 const sizeWords = { 'x-small': 'under an hour', small: 'about an hour', medium: 'a couple of hours', large: 'a day', 'x-large': 'several days' }
-const sectionNames = ['Questions', 'Merge', 'Review', 'PRs', 'Ask']
-const renamedSections = { Answer: 'Questions', Respond: 'PRs', Address: 'PRs', Solicit: 'Ask' }
+const sectionNames = ['Questions', 'Merge', 'Review', 'Work', 'Ask']
+const answerStatus = 'Answer questions'
+const mergeStatus = 'Ready to Merge'
+const reviewOthersStatus = "Review others' work"
+const reviewAgentsStatus = "Review agents' work"
+const startWorkStatus = 'Start new work'
+const statusNames = [mergeStatus, reviewOthersStatus, reviewAgentsStatus, startWorkStatus, 'Waiting on Others', 'Done']
+const statusNumbers = { [mergeStatus]: 1, [reviewOthersStatus]: 2, [reviewAgentsStatus]: 3, [startWorkStatus]: 4 }
+const statusNamesVersion = 5
+const askingStatuses = [mergeStatus, reviewOthersStatus, reviewAgentsStatus]
+const renamedStatuses = { 'In Progress': statusNames, 'Needs You': statusNames, 'Waiting on Me': statusNames, Ready: statusNames, 'Not Started': [startWorkStatus], 'Agent Working': statusNames, [answerStatus]: statusNames }
+const markWords = { running: ['agent started working', 'agent no longer working'], ready: ['ready for you', 'no longer ready for you'], question: ['waits on your answer', 'no longer waits on your answer'] }
+const stoppedNeed = 'pick it up again, you stopped it'
+const chaseAfterDays = 2
+const chaseStackDepth = 3
+const workingHoursSince = (since) => {
+  const from = Date.parse(since)
+  if (!from) return 0
+  let worked = 0
+  for (let moment = from; moment < Date.now(); moment += 3600000) {
+    if (![0, 6].includes(new Date(moment).getDay())) worked += 1
+  }
+  return worked
+}
+const movedWords = { Questions: reviewAgentsStatus,Ask: 'Waiting on Others', Merge: mergeStatus, Review: reviewOthersStatus, Queued: reviewAgentsStatus, Queueing: reviewAgentsStatus, 'Waiting for Me': reviewAgentsStatus, 'Waiting for Review': 'Waiting on Others', Backlog: reviewOthersStatus, Complete: 'Done' }
+const checkBlockers = ['checks failing', 'checks pending', 'GitHub does not allow merging yet']
+const waitingBlocker = (text) => text === 'has a conflict' || text.startsWith('waits for #')
+const reviewsProject = 'Reviews'
+const otherProject = 'Other'
+const renamedSections = { Answer: 'Questions', Respond: 'Work', Address: 'Work', PRs: 'Work', Solicit: 'Ask' }
 const materialKinds = ['pr', 'difit', 'context', 'proof', 'linear', 'other']
 const safariScript = path.join(__dirname, 'safari-tab-group.applescript')
 const renamedGroups = { 'Waiting for me': 'Waiting for Me' }
@@ -54,6 +82,8 @@ const longestPauseMinutes = 60
 const syncTimeoutMilliseconds = 5 * 60 * 1000
 const outboxMilliseconds = 30 * 1000
 const staleMilliseconds = 20 * 60 * 1000
+const startingMilliseconds = 90 * 1000
+const startingNow = (agent) => Boolean(agent && agent.since) && Date.now() - Date.parse(agent.since) < startingMilliseconds
 const hourMilliseconds = 60 * 60 * 1000
 const awayMilliseconds = 60 * 60 * 1000
 const contentTypes = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.pdf': 'application/pdf' }
@@ -132,7 +162,7 @@ const localApps = () => {
   }
   return apps.map((app) => ({ label: typeof app.label === 'string' && app.label ? app.label : app.url, url: app.url, answering: localAppsAnswering[app.url] }))
 }
-const emptyMine = () => ({ ticks: {}, unticked: {}, completed: {}, commentsDone: {}, comments: {}, flow: {}, blocks: {}, checkFailed: {}, day: { date: today(), hours: {} }, asked: {}, snoozed: {}, dismissed: {}, order: {}, trackers: { water: [], stood: [] }, assistant: null, autostarted: {} })
+const emptyMine = () => ({ ticks: {}, unticked: {}, completed: {}, commentsDone: {}, comments: {}, flow: {}, blocks: {}, waits: {}, tracked: {}, checkFailed: {}, day: { date: today(), hours: {} }, asked: {}, snoozed: {}, dismissed: {}, order: {}, trackers: { water: [], stood: [] }, assistant: null, autostarted: {} })
 const readMine = () => ({ ...emptyMine(), ...readJson(minePath, {}) })
 const updateMine = (change) => {
   const mine = readMine()
@@ -287,6 +317,18 @@ const attachedTo = (running) => {
 }
 
 const acknowledged = new Map()
+const waitingPrompts = new Map()
+const promptMilliseconds = 6 * hourMilliseconds
+const promptDetailOf = (input) => {
+  const given = input && typeof input === 'object' ? input.command || input.file_path || input.url || input.description || input.prompt || JSON.stringify(input) : String(input || '')
+  const line = String(given).split('\n')[0].trim()
+  return line.length > 140 ? `${line.slice(0, 139)}…` : line
+}
+const promptOf = (sessionId) => {
+  const prompt = sessionId ? waitingPrompts.get(sessionId) : null
+  if (prompt && Date.now() - Date.parse(prompt.at) > promptMilliseconds) waitingPrompts.delete(sessionId)
+  return waitingPrompts.get(sessionId) || null
+}
 const queueMessage = ({ sessionId, text, cwd, id, at }) => {
   if (acknowledged.has(id)) return
   appendLine(outboxPath, { id: id || crypto.randomUUID(), sessionId, text, cwd, at: at || new Date().toISOString() })
@@ -393,10 +435,11 @@ const agentOf = (task) => {
   const listedAgent = listedAgentOf(task.agent)
   const listed = Boolean(listedAgent)
   const stale = !task.agent.heartbeat || Date.now() - Date.parse(task.agent.heartbeat) > staleMilliseconds
-  const waitingForApproval = Boolean(listedAgent) && listedAgent.status === 'waiting'
+  const prompt = promptOf(sessionIdOf(task.agent))
+  const waitingForApproval = Boolean(prompt) || (Boolean(listedAgent) && listedAgent.status === 'waiting')
   const quietAndIdle = stale && !(listedAgent && listedAgent.status === 'busy')
-  const state = waitingForApproval || (task.agent.state === 'working' && (quietAndIdle || (agentsKnown && !listed))) ? 'stopped' : task.agent.state
-  return { state, doing: waitingForApproval ? 'needs an approval in its terminal' : task.agent.doing, kind: task.agent.kind || null, since: task.agent.since, heartbeat: task.agent.heartbeat, session: task.agent.session, sessionId: task.agent.sessionId }
+  const state = waitingForApproval || (task.agent.state === 'working' && !startingNow(task.agent) && (quietAndIdle || (agentsKnown && !listed))) ? 'stopped' : task.agent.state
+  return { state: state || 'idle', doing: prompt ? `needs an approval in its terminal: ${prompt.tool} ${prompt.detail}`.trim() : waitingForApproval ? 'needs an approval in its terminal' : task.agent.doing, kind: task.agent.kind || null, since: task.agent.since, heartbeat: task.agent.heartbeat, session: task.agent.session, sessionId: task.agent.sessionId }
 }
 const taskFields = (task, id, pullUrl) => ({
   explanation: task ? task.explanation : null,
@@ -479,10 +522,12 @@ const byHandCard = (item) => {
     url: item.ticket,
     ref: ticketIdOf(item.ticket) || '',
     opened: item.added,
-    agent: listed ? { state: 'working', doing: 'started', kind: item.agent.kind || null, since: item.agent.since, session: item.agent.session, sessionId: item.agent.sessionId }
+    agent: item.agent && item.agent.kind === 'talk' ? { state: 'idle', doing: null, kind: 'talk', since: item.agent.since, session: item.agent.session, sessionId: item.agent.sessionId }
+      : listed || startingNow(item.agent) ? { state: 'working', doing: 'started', kind: item.agent.kind || null, since: item.agent.since, session: item.agent.session, sessionId: item.agent.sessionId }
       : agentsKnown && item.agent && item.agent.sessionId ? { state: 'done', doing: null, kind: item.agent.kind || null, since: item.agent.since, session: item.agent.session, sessionId: item.agent.sessionId } : null,
     size: sizeWords[item.size] || item.size,
     project: item.project,
+    backlog: Boolean(item.backlog),
     ...taskFields(null),
     explanation: item.explanation || null,
     context: (item.context || []).map((entry) => ({ caption: entry.caption, url: proofUrl({ repo: 'by-hand', branch: item.id.replace(':', '-') }, entry.file), kind: entry.kind }))
@@ -497,6 +542,8 @@ const answerStanding = (card, fallback) => {
 const needsAnswer = (card) => Boolean(card.question && !card.question.answer) || Boolean(card.agent && card.agent.state === 'stopped')
 const answerNeed = (card) => {
   if (card.question && !card.question.answer) return "answer the agent's question"
+  const asksFor = /^needs an approval in its terminal: (.+)$/.exec((card.agent && card.agent.doing) || '')
+  if (card.agent && card.agent.state === 'stopped' && asksFor) return `approve in its terminal: ${asksFor[1]}`
   if (card.agent && card.agent.state === 'stopped') return /approval/.test(card.agent.doing || '') ? 'give the agent the approval it waits for in its terminal' : 'open the agent, it stopped before finishing'
   return null
 }
@@ -510,6 +557,7 @@ const queuedNeed = (card, task, pull, flow) => {
   if (task && task.ready === 'work') return 'look at the built work before its pull request is opened'
   if (task && task.ready === 'review') return "read the agent's review of your pull request"
   if (flow && flow.state === 'queued' && resultToRead(card, task, pull)) return "read the agent's result in the explanation, then tick it done"
+  if (flow && flow.state === 'queued' && flow.stopped) return stoppedNeed
   if (flow && flow.state === 'queued') return teammate ? `review ${teammate}, you queued it` : 'review it, you queued it'
   if (prepared) return card.agent.state === 'reviewing' ? 'finish the review you have open in difit' : 'look at what the agent prepared'
   return null
@@ -527,14 +575,8 @@ const waitingNeed = (card, pull, settled) => {
   const requesters = pull.reviewers.filter((reviewer) => reviewer.review === 'changes requested').map((reviewer) => nameOf(reviewer.login))
   return requesters.length ? `address the changes ${requesters.join(' and ')} requested` : null
 }
-const askingPlaces = ['Questions:', 'Merge:', 'Review:Queued', 'PRs:Queued', 'PRs:Waiting for Me', 'Ask:']
+const askingPlaces = ['Questions:', 'Merge:', 'Review:Queued', 'Review:Backlog', 'Work:Queued', 'Work:Waiting for Me', 'Ask:']
 const withoutAgent = (card) => !card.agent || card.agent.state === 'done'
-const summoningLabels = ['design-system']
-const askReviewerOf = (pull, marks) => {
-  if ((pull.labels || []).some((label) => summoningLabels.includes(label))) return null
-  const waiting = pull.reviewers.filter((reviewer) => reviewer.status === 'ask').map((reviewer) => ({ login: reviewer.login, asked: marks[reviewer.login] || reviewer.asked || null }))
-  return waiting.find((reviewer) => !reviewer.asked) || waiting[0] || null
-}
 const respondStanding = (pull) => {
   const others = pull.threads.people.filter((login) => login !== me).map(nameOf)
   if (pull.threads.person) return `${plural(pull.threads.person, 'thread')}${others.length ? ` from ${others.join(' and ')}` : ''}, ${ago(pull.threads.since)}`
@@ -547,28 +589,10 @@ const groupNames = {
   Questions: [''],
   Merge: ['', 'Blocked', 'Complete'],
   Review: ['', 'Queued', 'Queueing', 'Backlog', 'Blocked', 'Complete'],
-  PRs: ['', 'Queued', 'Queueing', 'Waiting for Me', 'Waiting for Review', 'Blocked', 'Complete'],
+  Work: ['', 'Queued', 'Queueing', 'Waiting for Me', 'Waiting for Review', 'Blocked', 'Complete'],
   Ask: ['']
 }
-const mergeKeys = ['Merge:', 'Merge:Blocked', 'PRs:', 'PRs:Queued', 'PRs:Queueing', 'PRs:Waiting for Me', 'PRs:Waiting for Review', 'Ask:']
-const unreviewedLimit = 3
-const solicitedOf = (pulls, askedOf) => {
-  const open = pulls.filter((pull) => !pull.draft)
-  const stacks = new Map()
-  for (const pull of open) {
-    const key = pull.stack ? `stack:${pull.stack.bottom}` : `pull:${pull.number}`
-    stacks.set(key, [...(stacks.get(key) || []), pull])
-  }
-  const chosen = new Set()
-  for (const members of stacks.values()) {
-    const unreviewed = members
-      .filter((pull) => !pull.reviewedBy || !pull.reviewedBy.people.some((login) => login !== me))
-      .sort((first, second) => ((first.stack && first.stack.position) || 0) - ((second.stack && second.stack.position) || 0))
-    const take = Math.max(1, unreviewed.length - unreviewedLimit)
-    for (const pull of unreviewed.slice(0, take)) if (!askedOf(pull)) chosen.add(`${pull.repository}#${pull.number}`)
-  }
-  return chosen
-}
+const mergeKeys = ['Merge:', 'Merge:Blocked', 'Work:', 'Work:Queued', 'Work:Queueing', 'Work:Waiting for Me', 'Work:Waiting for Review', 'Ask:']
 const renameSectionKeys = (lists) => Object.fromEntries(Object.entries(lists || {}).map(([key, value]) => {
   const [name, group, ...rest] = key.split(':')
   return [[renamedSections[name] || name, ...(group === undefined ? [] : [renamedGroups[group] || group]), ...rest].join(':'), value]
@@ -590,8 +614,41 @@ const migrateSectionNames = () => {
     if (JSON.stringify(mine) !== before) writeJson(minePath, mine)
   }
   const moves = readLines(movesPath)
-  const renamedMoves = moves.map((move) => ({ ...move, from: renameSectionWords(move.from), text: renameSectionWords(move.text) }))
+  const renamedMoves = moves.map((move) => ({ ...move, from: renameSectionWords(move.from), text: renameSectionWords(move.text) })).map((move) => ({ ...move, from: movedWords[move.from] || move.from, text: move.text.replace(/^moved to (.+)$/, (whole, place) => `moved to ${movedWords[place] || place}`) }))
   if (JSON.stringify(renamedMoves) !== JSON.stringify(moves)) writeLines(movesPath, renamedMoves)
+}
+const markFields = ['ticks', 'unticked', 'completed', 'commentsDone', 'comments', 'flow', 'blocks', 'waits', 'tracked', 'checkFailed', 'asked', 'snoozed', 'dismissed']
+const carryMarks = (marks, successors) => {
+  let changed = false
+  for (const [before, after] of Object.entries(successors)) {
+    for (const field of markFields) {
+      if (!marks[field] || marks[field][before] === undefined) continue
+      marks[field][after] = field === 'comments' ? [...(marks[field][after] || []), ...marks[field][before]].sort((first, second) => Date.parse(first.at) - Date.parse(second.at)) : marks[field][after] ?? marks[field][before]
+      delete marks[field][before]
+      changed = true
+    }
+    for (const [list, ids] of Object.entries(marks.order || {})) {
+      if (!ids.includes(before)) continue
+      marks.order[list] = [...new Set(ids.map((id) => (id === before ? after : id)))]
+      changed = true
+    }
+  }
+  return changed
+}
+const carryPlacement = (successors) => {
+  const placement = readJson(placementPath, null)
+  if (!placement) return
+  let changed = false
+  for (const [before, after] of Object.entries(successors)) {
+    for (const field of ['lists', 'computed']) {
+      for (const [key, ids] of Object.entries(placement[field] || {})) {
+        if (!ids.includes(before)) continue
+        placement[field][key] = [...new Set(ids.map((id) => (id === before ? after : id)))]
+        changed = true
+      }
+    }
+  }
+  if (changed) writeJson(placementPath, placement)
 }
 const mergeOrder = (pulls) => {
   const numbers = new Set(pulls.map((pull) => pull.number))
@@ -635,7 +692,7 @@ const reviewGroupOf = (card, pull, flow) => {
 const queueingOf = (card, flow) => card.state === 'preparing' && Boolean(flow) && flow.state === 'queued'
 const agentFinishedSince = (card, flow) => Boolean(card.agent) && card.agent.state === 'done' && Date.parse(card.agent.since) > Date.parse(flow.at)
 const resultToRead = (card, task, pull) => !task && !pull && Boolean(card.agent) && card.agent.state === 'done' && !card.materials.length && Boolean(card.explanation)
-const queueReleased =(card, task, flow, pull) => Boolean(flow) && flow.state === 'queued' && agentFinishedSince(card, flow) && !card.materials.length && !(task && task.ready) && !resultToRead(card, task, pull)
+const queueReleased =(card, task, flow, pull) => Boolean(flow) && flow.state === 'queued' && !flow.stopped && agentFinishedSince(card, flow) && !card.materials.length && !(task && task.ready) && !resultToRead(card, task, pull)
 const taskStateOf = (card, task, marks, pull) => {
   const flow = marks.flow[card.id]
   if (marks.blocks[card.id]) return 'blocked'
@@ -671,6 +728,7 @@ const yourTurnSince = (card, source, tick) => {
 }
 
 let lastBuiltCards = {}
+let lastSuccessors = {}
 const buildState = () => {
   const github = readJson(githubPath, { updated: null, mine: [], teammates: [], meetings: [] })
   const tasks = readTasks()
@@ -683,6 +741,21 @@ const buildState = () => {
   const tasksByPull = new Map(tasks.filter((task) => task.pull).map((task) => [task.pull, task]))
   const tasksByBranch = new Map(tasks.map((task) => [`${task.repo}/${task.branch}`, task]))
   const taskOfPull = (pull) => tasksByPull.get(pull.url) || tasksByBranch.get(`${pull.repository}/${pull.head}`) || null
+  const byHandOf = new Map(tasks.flatMap((task) => {
+    const sessions = task.agent ? [task.agent.sessionId, ...(task.agent.former || [])].filter(Boolean) : []
+    const item = Object.values(projectsData.tasks).find((candidate) => candidate.agent && sessions.includes(candidate.agent.sessionId))
+    return item ? [[task, item]] : []
+  }))
+  const pullIdOfTask = new Map([...github.mine, ...github.teammates].flatMap((pull) => (taskOfPull(pull) ? [[taskOfPull(pull), `${pull.repository}#${pull.number}`]] : [])))
+  const successors = {}
+  for (const task of tasks) {
+    const taskId = task.id || `${task.repo}/${task.branch}`
+    const latest = pullIdOfTask.get(task) || taskId
+    if (latest !== taskId) successors[taskId] = latest
+    if (byHandOf.has(task)) successors[byHandOf.get(task).id] = latest
+  }
+  if (carryMarks(mine, successors)) updateMine((stored) => carryMarks(stored, successors))
+  carryPlacement(successors)
   const cards = {}
   const sources = {}
   const sectionOf = {}
@@ -699,20 +772,27 @@ const buildState = () => {
   }
 
   const openUrls = new Set(github.mine.map((pull) => pull.url))
+  const partKeyOf = (task) => (byHandOf.has(task) ? byHandOf.get(task).id : ticketIdOf(task.ticket))
+  const partCounts = new Map()
+  for (const task of tasks) {
+    if (task.kind !== 'mine' || (task.pull && !openUrls.has(task.pull)) || !partKeyOf(task)) continue
+    partCounts.set(partKeyOf(task), (partCounts.get(partKeyOf(task)) || 0) + 1)
+  }
+  const partOf = (task) => {
+    const key = task ? partKeyOf(task) : null
+    if (!key || (partCounts.get(key) || 0) < 2) return null
+    const whole = byHandOf.get(task) || Object.values(projectsData.tasks).find((item) => ticketIdOf(item.ticket) === key)
+    return whole ? whole.title : key
+  }
   const reviewerNames = (pull) => pull.reviewers.filter((reviewer) => reviewer.status !== 'approved').map((reviewer) => nameOf(reviewer.login)).join(' and ')
   const anotherReview = (pull) => (pull.teamsPending || []).length ? pull.teamsPending.map((slug) => `needs ${slug.length <= 3 ? slug.toUpperCase() : slug} review`).join(', ') : 'waiting for another review'
   const waitingStanding = (pull) => pull.waits || (reviewerNames(pull) ? `waiting on ${reviewerNames(pull)}` : anotherReview(pull))
-  const askedOf = (pull) => {
-    if ((pull.labels || []).some((label) => summoningLabels.includes(label))) return 'label'
-    const marks = mine.asked[`${pull.repository}#${pull.number}`] || {}
-    return Object.values(marks)[0] || (pull.reviewers.find((reviewer) => reviewer.asked) || {}).asked || null
-  }
-  const solicited = solicitedOf(github.mine, askedOf)
   for (const pull of github.mine) {
     const task = taskOfPull(pull)
     const card = pullCard(pull, task)
     cards[card.id] = card
     sources[card.id] = { pull, task, repository: pull.repository }
+    card.partOf = partOf(task)
     card.state = taskStateOf(card, task, mine, pull)
     card.tabGroup = card.tabGroup || tabGroupOf(card, pull)
     const threadCount = pull.threads.person + pull.threads.bot
@@ -761,14 +841,8 @@ const buildState = () => {
       place(card, 'Questions')
       card.standing = answerStanding(card, pull.stateSince)
       card.needs = answerNeed(card)
-    } else if (solicited.has(card.id) && ['not-started', 'preparing'].includes(card.state)) {
-      place(card, 'Ask')
-      const reviewer = askReviewerOf(pull, mine.asked[card.id] || {})
-      card.reviewer = reviewer ? nameOf(reviewer.login) : 'a reviewer'
-      card.standing = `${card.reviewer}, not asked`
-      card.needs = `ask ${card.reviewer} to review it`
     } else {
-      place(card, 'PRs')
+      place(card, 'Work')
       const fixesReady = task && task.ready === 'fixes'
       const settled = settledByAgent && card.state === 'not-started'
       const waiting = waitingNeed(card, pull, settled)
@@ -796,7 +870,7 @@ const buildState = () => {
     if (['Ask', 'Questions', 'Merge'].includes(sectionOf[card.id]) && !(approved && ['Waiting for Review', 'Queued'].includes(prsCopy))) {
       card.prsCopy = prsCopy
       if (card.prsCopy === 'Waiting for Me' && !card.needs) card.needs = waitingNeed(card, pull, false)
-      lists.PRs.push(card.id)
+      lists.Work.push(card.id)
     }
   }
 
@@ -825,14 +899,16 @@ const buildState = () => {
     cards[card.id] = card
     place(card, 'Review')
     groupOf[card.id] = reviewGroupOf(card, pull, mine.flow[card.id])
-    card.needs = groupOf[card.id] === 'Queued' ? queuedNeed(card, task, pull, mine.flow[card.id]) : null
+    card.needs = groupOf[card.id] === 'Queued' ? queuedNeed(card, task, pull, mine.flow[card.id]) : groupOf[card.id] === 'Backlog' ? `review ${nameOf(pull.author)}'s pull request (no review prepared)` : null
     card.reviewState = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes requested', REVIEW_REQUIRED: 'review required' }[pull.reviewDecision] || null
     card.standing = pull.myReview && groupOf[card.id] === 'Complete' ? `you ${pull.myReview.state === 'APPROVED' ? 'approved' : pull.myReview.state === 'CHANGES_REQUESTED' ? 'requested changes' : 'commented'} ${ago(pull.myReview.at)} ago` : authorResponded(pull) ? `${nameOf(pull.author)} responded ${ago(pull.authorActivity)} ago` : pull.section === 're-review' ? `pushed since your review, ${ago(pull.stateSince)}` : `${pull.reason || 'waiting on you'}, ${ago(pull.stateSince)}`
   }
 
+  const mentionAsks = new Set()
   for (const [id, source] of Object.entries(sources)) {
     const pull = source.pull
-    if (!pull || !mentionStands(id, pull) || !['Review:Backlog', 'Review:Complete', 'PRs:Waiting for Review', 'PRs:Complete'].includes(`${sectionOf[id]}:${groupOf[id]}`)) continue
+    if (!pull || !mentionStands(id, pull) || !['Review:Backlog', 'Review:Complete', 'Work:Waiting for Review', 'Work:Complete'].includes(`${sectionOf[id]}:${groupOf[id]}`)) continue
+    mentionAsks.add(id)
     groupOf[id] = 'Queued'
     cards[id].needs = `reply to ${nameOf(pull.mention.by)}'s mention`
     cards[id].standing = `${nameOf(pull.mention.by)} mentioned you ${ago(pull.mention.at)} ago`
@@ -840,8 +916,15 @@ const buildState = () => {
 
   for (const task of tasks) {
     if (task.pull && !openUrls.has(task.pull)) continue
-    if (task.pull || task.kind !== 'mine') continue
+    if (task.pull || task.kind !== 'mine' || pullIdOfTask.has(task)) continue
     const card = taskCard(task)
+    const byHand = byHandOf.get(task)
+    card.partOf = partOf(task)
+    if (byHand) {
+      if (!card.partOf) card.title = byHand.title
+      card.project = card.project || byHand.project
+      card.explanation = card.explanation || byHand.explanation || null
+    }
     cards[card.id] = card
     sources[card.id] = { task, repository: task.repo }
     card.state = taskStateOf(card, task, mine, null)
@@ -853,10 +936,10 @@ const buildState = () => {
       card.needs = answerNeed(card)
       if (sectionOf[card.id] && card.id !== assistantTaskId) {
         card.prsCopy = flowGroups[card.state] ?? 'Waiting for Me'
-        lists.PRs.push(card.id)
+        lists.Work.push(card.id)
       }
     } else if (flowGroups[card.state] !== undefined) {
-      place(card, 'PRs')
+      place(card, 'Work')
       groupOf[card.id] = flowGroups[card.state]
       card.needs = card.state === 'queued' ? queuedNeed(card, task, null, mine.flow[card.id]) : null
       if (task.ready === 'work') workReady.push(card.id)
@@ -864,15 +947,15 @@ const buildState = () => {
     } else if (task.agent && task.agent.state === 'done') {
       card.standing = `${shortDoing(task.agent.doing)} ${ago(task.agent.since || task.updated)} ago`
       if (isToday(task.agent.since || task.updated) || completedToday) {
-        place(card, 'PRs')
+        place(card, 'Work')
         groupOf[card.id] = 'Complete'
       }
     } else {
       card.standing = card.agent ? `${card.agent.doing || card.agent.state}, ${ago(card.agent.since || task.updated)}` : 'not started'
       if (card.id !== assistantTaskId && (liveAgent(card) || completedToday)) {
-        place(card, 'PRs')
+        place(card, 'Work')
         groupOf[card.id] = queueingOf(card, mine.flow[card.id]) ? 'Queueing' : 'Waiting for Review'
-        if (liveAgent(card)) card.standing = 'agent working'
+        if (card.agent && card.agent.state === 'working') card.standing = 'agent working'
       }
     }
   }
@@ -908,8 +991,9 @@ const buildState = () => {
         card.standing = card.agent ? `${card.agent.state === 'done' ? 'agent finished, started' : 'started'} ${ago(card.agent.since)} ago` : 'not started'
         card.state = taskStateOf(card, null, mine, null)
         card.tabGroup = tabGroupOf(card, null)
-        if (!hidden(card.id) && !sectionOf[card.id] && (flowGroups[card.state] !== undefined || card.state === 'preparing')) {
-          place(card, 'PRs')
+        const blockedUnstarted = card.state === 'blocked' && !card.agent && !mine.blocks[card.id].started
+        if (!hidden(card.id) && !sectionOf[card.id] && !blockedUnstarted && (flowGroups[card.state] !== undefined || card.state === 'preparing')) {
+          place(card, 'Work')
           groupOf[card.id] = flowGroups[card.state] ?? (queueingOf(card, mine.flow[card.id]) ? 'Queueing' : 'Waiting for Review')
           card.needs = card.state === 'queued' ? queuedNeed(card, null, null, mine.flow[card.id]) : null
           card.standing = card.state === 'preparing' ? 'agent working' : card.agent ? card.standing : card.state
@@ -934,26 +1018,30 @@ const buildState = () => {
         card.possible = []
         card.primary = null
         if (item.doneAt && isToday(item.doneAt) && !sectionOf[card.id]) {
-          place(card, 'PRs')
+          place(card, 'Work')
           groupOf[card.id] = 'Complete'
           card.completed = item.doneAt
         }
         return card.id
       })
     for (const id of pullIds) cards[id].project = cards[id].project || project.name
-    const openCards = [...pullIds, ...taskIds, ...byHandIds]
-    const done = project.done + (project.finished || []).length + doneByHandIds.length
-    return { name: project.name, done, total: done + openCards.length, due: project.due, backlog: Boolean(project.backlog), cards: [...openCards, ...doneByHandIds] }
+    const doneTaskIds = taskIds.filter((id) => mine.completed[id])
+    const openCards = [...pullIds, ...taskIds.filter((id) => !mine.completed[id]), ...byHandIds]
+    const done = project.done + (project.finished || []).length + doneByHandIds.length + doneTaskIds.length
+    return { name: project.name, done, total: done + openCards.length, due: project.due, backlog: Boolean(project.backlog), cards: [...openCards, ...doneTaskIds, ...doneByHandIds] }
   })
 
   for (const card of Object.values(cards)) {
     card.state = card.state || 'not-started'
     card.block = mine.blocks[card.id] || null
+    card.flowAt = mine.flow[card.id] ? mine.flow[card.id].at : null
+    card.waitsOn = mine.waits[card.id] || null
     card.checkFailed = mine.checkFailed[card.id] || null
     const agentStillWorking = Boolean(card.agent) && card.agent.state === 'working'
     if (['queued', 'in-progress'].includes(card.state) && !agentStillWorking && !card.materials.length && sources[card.id] && sources[card.id].task) card.materials = derivedMaterials(sources[card.id].task, card.id, card.url)
     const ownPull = sources[card.id] && sources[card.id].pull && sources[card.id].pull.author === me
-    card.waitsOnTeammate = Boolean(ownPull) && (sectionOf[card.id] === 'Ask' || (sectionOf[card.id] === 'PRs' && groupOf[card.id] === 'Waiting for Review'))
+    const brokenPull = Boolean(ownPull) && (sources[card.id].pull.conflict || sources[card.id].pull.checks === 'fail')
+    card.waitsOnTeammate = Boolean(ownPull) && !brokenPull && (sectionOf[card.id] === 'Ask' || (sectionOf[card.id] === 'Work' && groupOf[card.id] === 'Waiting for Review'))
     const inBacklog = sectionOf[card.id] === 'Review' && groupOf[card.id] === 'Backlog'
     card.queueing = groupOf[card.id] === 'Queueing' || card.prsCopy === 'Queueing'
     if (!mergedToday.has(card.id) && !card.done) {
@@ -985,17 +1073,18 @@ const buildState = () => {
         mineData.unticked[card.id] = note
       })
       mine.unticked[card.id] = note
-      appendLine(movesPath, { at: note.cleared, id: card.id, title: card.title, from: sectionOf[card.id] || '', text: `unticked: ${turn.why}` })
+      appendLine(movesPath, { at: note.cleared, id: card.id, title: card.title, from: '', text: `unticked: ${turn.why}` })
     }
     const unticked = mine.unticked[card.id]
     card.unticked = unticked && Date.now() - Date.parse(unticked.cleared) < 15 * 60 * 1000 && !card.checked ? unticked : null
     const completed = mine.completed[card.id]
-    if (completed && sectionOf[card.id]) {
+    const asksNow = sectionOf[card.id] === 'Questions' && Boolean(card.question && !card.question.answer)
+    if (completed && sectionOf[card.id] && !asksNow) {
       if (yourTurnSince(card, sources[card.id], completed)) {
         updateMine((mineData) => {
           delete mineData.completed[card.id]
         })
-      } else if (sectionOf[card.id] === 'PRs' && sources[card.id].pull && !isToday(completed.at)) {
+      } else if (sectionOf[card.id] === 'Work' && sources[card.id].pull && !isToday(completed.at)) {
         const pull = sources[card.id].pull
         const waiting = waitingNeed(card, pull, false)
         groupOf[card.id] = waiting ? 'Waiting for Me' : 'Waiting for Review'
@@ -1005,6 +1094,14 @@ const buildState = () => {
         card.checked = true
         card.completed = completed.at
       } else {
+        if (sectionOf[card.id] === 'Questions') {
+          const pull = sources[card.id].pull
+          const home = pull && pull.author !== me ? 'Review' : 'Work'
+          lists.Questions.splice(lists.Questions.indexOf(card.id), 1)
+          if (!lists[home].includes(card.id)) lists[home].push(card.id)
+          sectionOf[card.id] = home
+          card.prsCopy = null
+        }
         groupOf[card.id] = 'Complete'
         card.standing = `completed by you ${new Date(completed.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()}`
         card.completed = completed.at
@@ -1108,7 +1205,7 @@ const buildState = () => {
     for (const group of groupNames[name] || ['']) {
       const key = `${name}:${group}`
       const alsoMerge = (id) => name === 'Merge' && Boolean(cards[id].mergeBlockers)
-      const alsoPrs = (id) => name === 'PRs' && Boolean(cards[id].prsCopy)
+      const alsoPrs = (id) => name === 'Work' && Boolean(cards[id].prsCopy)
       current[key] = byAttention.filter((id) => (alsoMerge(id) ? 'Blocked' : alsoPrs(id) ? cards[id].prsCopy : groupOf[id] || '') === group)
       for (const id of current[key]) if ((!alsoMerge(id) && !alsoPrs(id)) || !sectionOf[id]) keyOf[id] = key
     }
@@ -1117,6 +1214,181 @@ const buildState = () => {
   for (const card of Object.values(cards)) {
     if (asked.has(card.id) && !card.needs) console.log(`needs: ${card.id} sits in ${askingPlaces.filter((key) => (current[key] || []).includes(card.id)).join(' and ')} with nothing named for him`)
     card.needs = asked.has(card.id) ? card.needs || null : null
+  }
+  const agentHas = (card) => {
+    const task = sources[card.id] && sources[card.id].task
+    const agent = card.agent
+    if (agent && agent.kind === 'fix') return false
+    if (agent && ['working', 'blocked', 'ready', 'reviewing', 'stopped'].includes(agent.state)) return true
+    if (card.state === 'queued') return card.needs !== stoppedNeed
+    return ['in-progress', 'blocked'].includes(card.state) && Boolean(task && task.ready) && !(agent && agent.state === 'done')
+  }
+  const factStatus = (card) => {
+    const home = sectionOf[card.id] || null
+    const group = groupOf[card.id] || ''
+    const pull = sources[card.id] && sources[card.id].pull
+    const teammate = Boolean(pull) && pull.author !== me
+    if (card.done || (group === 'Complete' && !(teammate && !mine.completed[card.id]))) return 'Done'
+    if (card.waitsOn && card.state !== 'blocked') return 'Waiting on Others'
+    if (teammate) return group === 'Complete' ? 'Waiting on Others' : reviewOthersStatus
+    if (agentHas(card)) return reviewAgentsStatus
+    if (card.needs === stoppedNeed || (pull && pull.draft)) return startWorkStatus
+    if (home === 'Merge') return group === '' ? mergeStatus : 'Waiting on Others'
+    if (pull && card.state === 'in-progress' && pull.reviewDecision === 'APPROVED' && pull.checks === 'pass' && !pull.conflict) return mergeStatus
+    if (pull && mentionAsks.has(card.id)) return 'Waiting on Others'
+    if (pull && (home === 'Work' ? group === 'Waiting for Me' || ['in-progress', 'blocked'].includes(card.state) && Boolean(waitingNeed(card, pull, false)) : home === 'Questions' && Boolean(waitingNeed(card, pull, false)))) return reviewAgentsStatus
+    if (pull) return 'Waiting on Others'
+    if (mine.completed[card.id]) return 'Done'
+    if (card.agent && card.agent.state === 'done' && card.id !== assistantTaskId) return reviewAgentsStatus
+    return startWorkStatus
+  }
+  const pinnedBefore = placement.pinned || {}
+  const statusOf = (card) => {
+    const facts = factStatus(card)
+    if (card.state !== 'in-progress' || facts === 'Done') return facts
+    const earlier = (placement.statuses || {})[card.id]
+    return pinnedBefore[card.id] || (statusNames.includes(earlier) && earlier !== 'Done' ? earlier : facts)
+  }
+  const readyOf = (card) => {
+    if (card.status === 'Done' || card.blocked || card.needsYou || card.running) return false
+    const task = sources[card.id] && sources[card.id].task
+    const prepared = card.state === 'queued' || Boolean(task && task.ready) || (Boolean(card.agent) && ['ready', 'reviewing'].includes(card.agent.state) && card.materials.length > 0)
+    if (card.status === mergeStatus) return true
+    if (card.status === reviewOthersStatus) return prepared
+    if (card.status === 'Waiting on Others') return Boolean(task && task.ready === 'fixes' && sources[card.id].pull && sources[card.id].pull.author === me)
+    if (card.status === reviewAgentsStatus) return agentHas(card) || (Boolean(card.agent) && card.agent.state === 'done' && !(sources[card.id] && sources[card.id].pull))
+    return false
+  }
+  const blockedOf = (card) => {
+    if (card.status === 'Done') return null
+    if (card.block) return { reason: card.block.reason, at: card.block.at, by: 'you' }
+    const holds = sectionOf[card.id] === 'Merge' && card.status === 'Waiting on Others' ? (card.blockers || []).filter((blocker) => !checkBlockers.includes(blocker.text) && !waitingBlocker(blocker.text)) : []
+    return holds.length ? { reason: holds.map((blocker) => blocker.text).join(' · '), at: null, by: 'page' } : null
+  }
+  const nextOf = (card) => {
+    const pull = sources[card.id] && sources[card.id].pull
+    if (card.status === 'Done') return null
+    if (card.needsYou) return { who: 'you', what: card.needs || 'answer the agent', press: null }
+    if (card.blocked) return null
+    if (card.on) return { who: 'you', what: 'current', press: null }
+    if (card.running) return { who: 'agent', what: 'is working on it', press: null }
+    if (card.ready) return { who: 'you', what: card.needs || 'look at what the agent left for you', press: null }
+    const reviewers = pull && pull.author === me ? pull.reviewers.filter((reviewer) => reviewer.status !== 'approved').map((reviewer) => nameOf(reviewer.login)) : []
+    const broken = card.status === 'Waiting on Others' && pull && pull.author === me && !card.waitsOn ? (pull.conflict ? 'the conflict with its base' : pull.checks === 'fail' ? 'the failing checks' : null) : null
+    if (broken) return card.buttons.includes('queue') ? { who: 'agent', what: `can fix ${broken}`, press: 'queue' } : { who: 'you', what: `fix ${broken}`, press: null }
+    if (card.chase) return { who: 'you', what: card.chase.why, press: null }
+    if (card.status === 'Waiting on Others' && card.needs && mentionAsks.has(card.id)) return { who: 'you', what: card.needs, press: null }
+    const lastComment = pull ? [pull.threads.lastOther, pull.lastReview].filter(Boolean).sort().pop() : null
+    const pickedUp = [mine.commentsDone[card.id] && mine.commentsDone[card.id].at, card.agent && card.agent.kind === 'address' && card.agent.since].some((moment) => Boolean(moment) && Date.parse(moment) > Date.parse(lastComment || 0))
+    if (card.status === 'Waiting on Others' && card.address && !card.address.off && !pickedUp) return { who: 'agent', what: 'can address the review comments', press: 'address' }
+    if (card.status === 'Waiting on Others') return { who: 'others', what: card.waitsOn ? `waiting on ${card.waitsOn.who}` : card.waits ? `waiting on ${card.waits.replace(/waits for (#\d+)/g, '$1 to merge')}` : reviewers.length ? `waiting on ${reviewers.join(' and ')}'s review` : 'waiting on review', press: null }
+    if (card.status === reviewOthersStatus && !card.materials.length && card.buttons.includes('queue')) return { who: 'agent', what: `can prepare the review of ${nameOf(pull.author)}'s pull request`, press: 'queue' }
+    if (card.status === reviewAgentsStatus && groupOf[card.id] === 'Waiting for Me' && card.address && !card.address.off) return { who: 'agent', what: `can ${(card.needs || 'address the comments').replace(/^reply to/, 'address')}`, press: 'address' }
+    if (card.status === startWorkStatus && !card.needs && card.buttons.includes('queue')) return card.url || card.explanation ? { who: 'agent', what: 'can start it', press: 'queue' } : { who: 'you', what: 'say what it is first: it has no ticket or explanation for an agent', press: null }
+    return { who: 'you', what: card.needs || 'start it', press: null }
+  }
+  const chaseOf = (card) => {
+    const pull = sources[card.id] && sources[card.id].pull
+    if (card.status !== 'Waiting on Others' || !pull || pull.author !== me || pull.draft) return null
+    if (card.waitsOn || card.needs || sectionOf[card.id] !== 'Work' || groupOf[card.id] !== 'Waiting for Review') return null
+    if (pull.conflict || pull.checks === 'fail') return null
+    if (pull.stack && pull.stack.position > chaseStackDepth) return null
+    const waitingReviewers = pull.reviewers.filter((reviewer) => reviewer.status !== 'approved')
+    const asks = waitingReviewers.flatMap((reviewer) => [reviewer.asked, reviewer.requestedAt, (mine.asked[card.id] || {})[reviewer.login]])
+    const since = [pull.createdAt, pull.readyAt, ...asks].filter((moment) => typeof moment === 'string').sort().pop()
+    const hours = workingHoursSince(since)
+    if (hours <= chaseAfterDays * 24) return null
+    const days = Math.floor(hours / 24)
+    const names = waitingReviewers.map((reviewer) => nameOf(reviewer.login)).join(' and ')
+    return { since, days, why: `no review for ${days} working days: ask ${names || 'a reviewer'} again` }
+  }
+  const addressOf = (card) => {
+    const pull = sources[card.id] && sources[card.id].pull
+    if (!pull || pull.author !== me) return null
+    const requested = pull.reviewers.some((reviewer) => reviewer.review === 'changes requested')
+    const off = !(pull.threads.person + pull.threads.bot) && !requested ? 'no open threads or requested changes'
+      : card.agent && !['done', 'stopped'].includes(card.agent.state) ? 'an agent is already on it'
+      : card.state === 'in-progress' ? 'it is current: stop it first'
+      : null
+    return { off }
+  }
+  const leftNeed = (card) => {
+    if (card.agent && card.agent.state === 'done') return card.explanation ? "read the agent's result in the explanation, then tick it done" : 'check what the agent finished, then tick it done'
+    return 'look at what the agent left for you'
+  }
+  const backOf = (card) => {
+    const { pull, task } = sources[card.id] || {}
+    if (task && task.back) return task.back
+    if (!pull || pull.author !== me) return card.unticked ? card.unticked.why : null
+    const requesters = pull.reviewers.filter((reviewer) => reviewer.review === 'changes requested').map((reviewer) => nameOf(reviewer.login))
+    const threadCount = pull.threads.person + pull.threads.bot
+    const commenters = [...pull.threads.people.filter((login) => login !== me).map(nameOf), ...(pull.threads.bot ? [botReviewer(pull) === 'greptile' ? 'greptile' : 'the bot'] : [])]
+    const cause = threadCount ? `${commenters.join(' and ') || 'a reviewer'} left ${plural(threadCount, 'open thread')}`
+      : requesters.length ? `${requesters.join(' and ')} requested changes`
+      : pull.conflict ? 'it has a conflict with its base'
+      : pull.checks === 'fail' ? 'checks failed'
+      : pull.mention ? `${nameOf(pull.mention.by)} mentioned you`
+      : card.unticked ? card.unticked.why : null
+    const working = card.agent && ['fix', 'address'].includes(card.agent.kind) ? card.agent : null
+    const kindWords = { fix: 'fixing it', address: 'addressing them' }
+    const agentPart = task && task.ready === 'fixes' ? 'the agent has fixes ready for your look before pushing'
+      : card.question && !card.question.answer ? 'the agent asks you before going on'
+      : working && working.state === 'working' ? `the agent is ${kindWords[working.kind]}${working.doing ? `: ${working.doing}` : ''}`
+      : working && working.state === 'done' && cause ? `the agent finished: ${shortDoing(working.doing)}`
+      : null
+    if (!cause && !(task && task.ready === 'fixes') && !(working && working.state === 'working')) return null
+    return [cause, agentPart].filter(Boolean).join(' → ')
+  }
+  const inProject = new Set(projects.flatMap((project) => project.cards))
+  for (const card of Object.values(cards)) {
+    const pull = sources[card.id] && sources[card.id].pull
+    card.status = statusOf(card)
+    const settles = factStatus(card)
+    card.settlesIn = card.status !== settles ? settles : null
+    card.needsYou = sectionOf[card.id] === 'Questions'
+    card.running = inAgentHands(card)
+    card.on = card.state === 'in-progress' ? { since: card.flowAt } : null
+    card.kind = !pull ? 'task' : pull.author === me ? 'pull request' : 'review'
+    if (card.kind === 'review') card.project = reviewsProject
+    card.listed = !hidden(card.id) && (Boolean(sectionOf[card.id]) || (inProject.has(card.id) && card.status !== 'Done'))
+    card.blocked = blockedOf(card)
+    card.ready = readyOf(card)
+    const asks = card.needsYou || (askingStatuses.includes(card.status) && !card.on && !card.blocked && !card.running) || ([startWorkStatus, 'Waiting on Others'].includes(card.status) && Boolean(card.needs) && !card.on && !card.blocked && !card.waitsOn)
+    if (asks && !card.needs) {
+      card.needs = leftNeed(card)
+      if (sectionOf[card.id] && asked.has(card.id)) console.log(`needs: ${card.id} is ${card.status} with nothing named for him`)
+    }
+    if (!asks) card.needs = null
+    card.chase = chaseOf(card)
+    card.address = addressOf(card)
+    card.next = nextOf(card)
+    card.back = card.status === 'Done' ? null : backOf(card)
+  }
+  const trackedBefore = JSON.stringify(mine.tracked)
+  for (const [id, mark] of Object.entries(mine.tracked)) {
+    const done = Boolean(cards[id]) && cards[id].status === 'Done'
+    if (cards[id] && !done) delete mark.doneOn
+    else if (mark.doneOn && mark.doneOn < today()) delete mine.tracked[id]
+    else if (done && !mark.doneOn) mark.doneOn = today()
+  }
+  if (JSON.stringify(mine.tracked) !== trackedBefore) {
+    updateMine((stored) => {
+      stored.tracked = mine.tracked
+    })
+  }
+  for (const card of Object.values(cards)) card.tracked = mine.tracked[card.id] || null
+  const listedIds = Object.keys(cards).filter((id) => cards[id].listed)
+  const looseProjects = [...new Set(listedIds.filter((id) => !inProject.has(id)).map((id) => cards[id].project || otherProject))]
+  for (const name of looseProjects) {
+    const known = projects.find((project) => project.name === name)
+    const loose = listedIds.filter((id) => !inProject.has(id) && (cards[id].project || otherProject) === name)
+    const finished = loose.filter((id) => cards[id].status === 'Done')
+    for (const id of loose) cards[id].project = name
+    if (known) {
+      known.cards = [...known.cards, ...loose]
+      known.done += finished.length
+      known.total += loose.length
+    } else projects.push({ name, done: finished.length, total: loose.length, due: null, backlog: false, loose: true, cards: loose })
   }
   const departed = readJson(departedPath, { date, pulls: {} })
   const goneText = (id) => {
@@ -1128,7 +1400,6 @@ const buildState = () => {
     if (gone.state === 'CLOSED') return 'closed'
     return 'review no longer requested'
   }
-  const labelOf = (key) => key.endsWith(':') ? key.slice(0, -1) : key.split(':')[1]
   const merging = mergeOrder(github.mine)
   placement.manual = placement.manual || {}
   placement.computed = placement.computed || {}
@@ -1147,20 +1418,54 @@ const buildState = () => {
   for (const key of new Set([...Object.keys(placement.lists), ...Object.keys(current)])) {
     const previous = placement.lists[key] || []
     const now = current[key] || []
-    for (const id of previous.filter((id) => !now.includes(id))) {
-      const text = keyOf[id] ? `moved to ${labelOf(keyOf[id])}` : goneText(id)
-      if (!text) continue
-      const card = cards[id] || {}
-      appendLine(movesPath, { at: new Date().toISOString(), id, title: card.title || (departed.pulls[id] && departed.pulls[id].title) || id, from: labelOf(key), text })
-    }
     const stable = [...previous.filter((id) => now.includes(id)), ...now.filter((id) => !previous.includes(id))]
     const computed = placement.computed[key] ? [...placement.computed[key], ...now.filter((id) => !placement.computed[key].includes(id))] : null
     const manual = placement.manual[key] ? [...placement.manual[key].ids.filter((id) => now.includes(id)), ...now.filter((id) => !placement.manual[key].ids.includes(id))] : null
     placement.lists[key] = manual || computed || stable
     if (!placement.lists[key].length) delete placement.lists[key]
   }
+  const statusBefore = placement.statuses || null
+  placement.statuses = Object.fromEntries(listedIds.map((id) => [id, cards[id].status]))
+  const namesChanged = placement.names !== statusNamesVersion
+  placement.names = statusNamesVersion
+  for (const [id, before] of Object.entries(statusBefore || {})) {
+    const now = placement.statuses[id]
+    if (namesChanged || now === before || (renamedStatuses[before] || []).includes(now)) continue
+    const text = now ? `moved to ${now}` : goneText(id)
+    if (!text) continue
+    appendLine(movesPath, { at: new Date().toISOString(), id, title: (cards[id] || {}).title || (departed.pulls[id] && departed.pulls[id].title) || id, from: before, text })
+  }
+  const onBefore = placement.on || Object.keys(statusBefore || {}).filter((id) => statusBefore[id] === 'In Progress')
+  placement.on = listedIds.filter((id) => cards[id].on)
+  for (const id of new Set([...onBefore, ...placement.on])) {
+    if (onBefore.includes(id) === placement.on.includes(id) || !cards[id] || !cards[id].listed || cards[id].status === 'Done') continue
+    appendLine(movesPath, { at: new Date().toISOString(), id, title: cards[id].title, from: '', text: placement.on.includes(id) ? `you started it, in ${cards[id].status}` : `"current" mark taken off, in ${cards[id].status}` })
+  }
+  const blockedBefore = placement.blocked || listedIds.filter((id) => cards[id].blocked)
+  placement.blocked = listedIds.filter((id) => cards[id].blocked)
+  for (const id of new Set([...blockedBefore, ...placement.blocked])) {
+    if (blockedBefore.includes(id) === placement.blocked.includes(id) || !cards[id] || !cards[id].listed || cards[id].status === 'Done') continue
+    appendLine(movesPath, { at: new Date().toISOString(), id, title: cards[id].title, from: '', text: cards[id].blocked ? `blocked: ${cards[id].blocked.reason}, in ${cards[id].status}` : `no longer blocked, in ${cards[id].status}` })
+  }
+  placement.pinned = Object.fromEntries(listedIds.filter((id) => cards[id].on && cards[id].status !== 'Done').map((id) => [id, cards[id].status]))
+  const marksOf = (card) => [card.running && 'running', card.ready && 'ready', card.needsYou && 'question'].filter(Boolean)
+  const marksBefore = placement.marks || null
+  placement.marks = Object.fromEntries(listedIds.filter((id) => marksOf(cards[id]).length).map((id) => [id, marksOf(cards[id])]))
+  for (const id of marksBefore && !namesChanged ? new Set([...Object.keys(marksBefore), ...Object.keys(placement.marks)]) : []) {
+    const card = cards[id]
+    if (!card || !card.listed || card.status === 'Done') continue
+    const before = marksBefore[id] || []
+    const now = placement.marks[id] || []
+    const words = [...now.filter((mark) => !before.includes(mark)).map((mark) => markWords[mark][0]), ...before.filter((mark) => !now.includes(mark)).map((mark) => markWords[mark][1])]
+    if (words.length) appendLine(movesPath, { at: new Date().toISOString(), id, title: card.title, from: '', text: `${words.join(', ')}, in ${card.status}` })
+  }
   if (JSON.stringify(placement) !== placementBefore) writeJson(placementPath, placement)
+  const rankOf = (id) => (cards[id].blocked ? 4 : cards[id].ready ? 0 : cards[id].running ? 3 : cards[id].next && cards[id].next.who === 'others' ? 2 : 1)
+  const sectionOrder = sectionNames.flatMap((name) => (groupNames[name] || ['']).flatMap((group) => placement.lists[`${name}:${group}`] || []))
+  const baseOrder = [...new Set([...sectionOrder, ...projects.flatMap((project) => ordered(`project:${project.name}`, project.cards)), ...listedIds])]
+  const statusesOut = statusNames.map((name) => ({ name, number: statusNumbers[name] || null, cards: ordered(`status:${name}`, baseOrder.filter((id) => cards[id] && cards[id].listed && cards[id].status === name)).map((id, index) => ({ id, index })).sort((first, second) => rankOf(first.id) - rankOf(second.id) || first.index - second.index).map((entry) => entry.id) }))
   lastBuiltCards = JSON.parse(JSON.stringify(cards))
+  lastSuccessors = successors
   const moves = readLines(movesPath)
   if (moves.length > 300) writeLines(movesPath, moves.slice(-200))
   const sectionsOut = sectionNames.map((name) => {
@@ -1177,8 +1482,9 @@ const buildState = () => {
     agentsWorking: agentsList.filter((agent) => agent.kind === 'background' && agent.status === 'busy').length,
     agents: agentsList.filter((agent) => agent.kind === 'background').map((agent) => {
       const card = Object.values(cards).find((candidate) => listedAgentOf(candidate.agent) === agent)
-      return { name: agent.name, sessionId: agent.sessionId, status: agent.status === 'waiting' ? 'needs an approval' : agent.status || null, state: agent.state || null, card: card ? card.id : null, section: card ? sectionOf[card.id] || null : null }
+      return { name: agent.name, sessionId: agent.sessionId, status: agent.status === 'waiting' ? 'needs an approval' : agent.status || null, state: agent.state || null, card: card ? card.id : null, section: card ? sectionOf[card.id] || null : null, cardStatus: card && card.listed ? card.status : null }
     }),
+    statuses: statusesOut,
     sections: sectionsOut,
     cards,
     day,
@@ -1188,7 +1494,12 @@ const buildState = () => {
     acked: [...acknowledged.keys()].filter((key) => Date.now() - acknowledged.get(key) < 2 * 60 * 60 * 1000),
     hidden: hiddenCards,
     answered: readLines(answersPath).slice(-20).reverse(),
-    trackers: { water: (mine.trackers.water || []).filter(isToday), stood: (mine.trackers.stood || []).filter(isToday) }
+    trackers: { water: (mine.trackers.water || []).filter(isToday), stood: (mine.trackers.stood || []).filter(isToday) },
+    prompts: [...waitingPrompts.keys()].filter((sessionId) => promptOf(sessionId) && !Object.values(cards).some((card) => card.listed && card.needsYou && card.agent && card.agent.sessionId === sessionId)).map((sessionId) => {
+      const prompt = waitingPrompts.get(sessionId)
+      const listed = agentsList.find((agent) => agent.sessionId === sessionId)
+      return { sessionId, name: (listed && listed.name) || path.basename(prompt.cwd || '') || 'a Claude session', background: Boolean(listed) && listed.kind === 'background', tool: prompt.tool, detail: prompt.detail, at: prompt.at }
+    })
   }
   return { state, sources, sectionOf, github }
 }
@@ -1224,7 +1535,7 @@ const startAgent = async (id, kind, note) => {
   }
   const earlierAgent = (source.task && source.task.agent) || (source.byHand && source.byHand.agent) || null
   const earlier = listedAgentOf(earlierAgent)
-  if (card.state === 'in-progress') return { status: 409, error: 'you are reviewing this card (In Progress), so no new agent is started on it: move it back to Queued first' }
+  if (card.state === 'in-progress') return { status: 409, error: 'it is your current card, so no new agent is started on it: stop it first' }
   if (earlier && (earlier.status === 'busy' || attachedTo(earlier))) return { status: 409, error: `this card's session ${earlier.id} is ${earlier.status === 'busy' ? 'busy' : 'open in a terminal'}, so no second agent is started beside it` }
   const pull = source.pull
   const target = pull ? pull.url : source.byHand ? source.byHand.ticket || source.byHand.title : source.task.pull || source.task.ticket || source.task.title || source.task.branch
@@ -1245,8 +1556,9 @@ const startAgent = async (id, kind, note) => {
     await runClaude(['stop', earlier.id], home)
     console.log(`stopped ${earlier.sessionId} on ${id} before starting ${kind}: one agent per card`)
   }
-  const inWorktree = cwd !== checkout ? ['--append-system-prompt', `Your working directory ${cwd} is already this branch's git worktree, isolated from other jobs and the main checkout though it is not under .claude/worktrees/: edit in place and never call EnterWorktree, which stops for an approval nobody is at the terminal to give. For another branch's worktree, run \`wk <branch>\` in Bash, which makes one under ~/Projects/.<repo>-worktrees/ and prints its path, and \`cd\` there. Commit and push only as the skill says.`] : []
-  const started = await startSession({ cwd, model: models[kind], name, prompt, addDirectories: [worktrees], flags: inWorktree })
+  const worktreeRule = cwd !== checkout ? ['--append-system-prompt', `Your working directory ${cwd} is already this branch's git worktree, isolated from other jobs and the main checkout though it is not under .claude/worktrees/: edit in place and never call EnterWorktree, which stops for an approval nobody is at the terminal to give. For another branch's worktree, run \`wk <branch>\` in Bash, which makes one under ~/Projects/.<repo>-worktrees/ and prints its path, and \`cd\` there. Commit and push only as the skill says.`]
+    : ['--append-system-prompt', `Your working directory ${cwd} is this repository's main checkout: do not edit here. For the task's branch, run \`wk <branch>\` in Bash, which makes a worktree under ~/Projects/.<repo>-worktrees/ and prints its path, then \`cd\` there and edit in place. Never call EnterWorktree, which stops for an approval nobody is at the terminal to give. Commit and push only as the skill says.`]
+  const started = await startSession({ cwd, model: models[kind], name, prompt, addDirectories: [worktrees], flags: worktreeRule })
   if (source.task && earlierAgent && earlierAgent.sessionId) {
     const fresh = readJson(taskPathOf(source.task), source.task)
     writeJson(taskPathOf(source.task), { ...fresh, agent: { ...fresh.agent, former: [...((fresh.agent && fresh.agent.former) || []), earlierAgent.sessionId].slice(-20) } })
@@ -1648,6 +1960,31 @@ const openTabGroup = (name, urls) => {
   return { ok: false, error: `another session holds ${safariLock}` }
 }
 
+const startCardSession = async (id, card, source) => {
+  const pull = source.pull
+  const group = pull && pull.author !== me ? nameOf(pull.author) : card.project || (pull ? `pr ${pull.number}` : source.repository)
+  const taken = new Set(agentsList.map((agent) => (agent.name || '').toLowerCase()))
+  const session = sessionNameOf({ group, title: card.title, fallback: pull ? `#${pull.number}` : id, taken })
+  const checkout = path.join(home, 'Projects', source.repository)
+  const worktrees = path.join(home, 'Projects', `.${source.repository}-worktrees`)
+  const headBranch = pull ? pull.head : source.task ? source.task.branch : null
+  const cwd = headBranch ? worktreeOf(checkout, headBranch) : checkout
+  const repository = pull ? pull.repository : source.task ? source.task.repo : null
+  const recorded = source.byHand ? `The work page already records this session on its by-hand task ${id}.` : `The work page records this session on that card. Write what you do there with node ~/.claude/scripts/task-set.cjs --task ${repository}/${headBranch}.`
+  const prompt = [`Camen opened this session from his work page, on the card "${card.title}" (${id}).`, card.url, card.explanation, recorded, 'Read that and then wait: he says in this session what he wants. For a branch of your own run `wk <branch>` in Bash and `cd` there, never EnterWorktree.'].filter(Boolean).join('\n\n')
+  const started = await startSession({ cwd, model: 'opus', name: session, prompt, addDirectories: [worktrees], flags: [] })
+  if (source.byHand) {
+    updateProjects((projects) => {
+      projects.tasks[id].agent = { session, sessionId: started.sessionId, since: new Date().toISOString(), kind: 'talk' }
+    })
+  } else {
+    const extra = source.task ? [] : ['--kind', pull.author === me ? 'mine' : 'teammate', '--pull', pull.url, '--title', pull.title, '--base', pull.base]
+    childProcess.execFileSync(process.execPath, [taskSetScript, '--task', `${repository}/${headBranch}`, '--session', session, '--session-id', started.sessionId, ...extra], { encoding: 'utf8' })
+  }
+  console.log(`opened a session on ${id}: ${session} (${started.sessionId})`)
+  return { ...started, session, cwd }
+}
+
 const deliverToCard = async (id, text) => {
   const { sources } = buildState()
   const source = sources[id]
@@ -1676,7 +2013,8 @@ const handlers = {
     const messageId = crypto.randomUUID()
     return deliveryReply(await tellAssistant(`[checked] ${id} ${card.title} ${[...new Set(urls)].join(' ')}`.trim(), messageId), messageId)
   },
-  '/api/check-result': async ({ key, complete, reason }) => {
+  '/api/check-result': async ({ id, key: given, complete, reason }) => {
+    const key = id || given
     const { state } = buildState()
     if (!state.cards[key]) return { status: 404, error: `no card ${key}` }
     if (complete) return handlers['/api/complete']({ id: key, complete: true })
@@ -1684,6 +2022,7 @@ const handlers = {
     updateMine((mine) => {
       delete mine.ticks[key]
       delete mine.commentsDone[key]
+      delete mine.completed[key]
       mine.checkFailed[key] ={ reason: reason.trim(), at: new Date().toISOString() }
     })
     return { status: 200 }
@@ -1696,31 +2035,54 @@ const handlers = {
     if (card.waitsOnTeammate) return { status: 409, error: "nothing for you to review: it waits on a teammate's review" }
     const prepared = card.materials.length > 0 || card.state === 'in-progress'
     const working = Boolean(card.agent) && card.agent.state === 'working'
-    updateMine((mine) => {
+    const queue = () => updateMine((mine) => {
       mine.flow[id] = { state: 'queued', at: new Date().toISOString() }
       delete mine.blocks[id]
       delete mine.checkFailed[id]
     })
-    if (prepared || working) return { status: 200, moved: 'queued' }
+    if (prepared || working) {
+      queue()
+      return { status: 200, moved: 'queued' }
+    }
     const pull = source.pull
     const kind = !pull && !source.task ? 'start' : !pull ? (source.task.ready ? 'review' : 'start') : pull.author !== me ? 'review' : pull.threads.person + pull.threads.bot > 0 ? 'address' : pull.checks === 'fail' || pull.conflict ? 'fix' : 'review'
     const note = 'Camen queued this to review. Do what it needs first, then record what he should open with task-set.cjs --material "kind|label|url" (one per page) so the card lands in his Queued list.'
-    const started = await startAgent(id, kind, note)
-    if (started.status !== 200) {
-      updateMine((mine) => {
-        delete mine.flow[id]
-      })
-      return started
-    }
+    const started = await startAgent(id, kind, note).catch((error) => ({ status: 500, error: error.message }))
+    if (started.status !== 200) return started
+    queue()
     return { ...started, moved: 'preparing', kind }
   },
-  '/api/review': async ({ id }) => {
+  '/api/start': async ({ id }) => {
+    const { state } = buildState()
+    const card = state.cards[id]
+    if (!card) return { status: 404, error: `no card ${id}` }
+    if (card.status === 'Done') return { status: 409, error: 'it is done: untick it before starting it again' }
+    updateMine((mine) => {
+      delete mine.waits[id]
+    })
+    const working = Boolean(card.agent) && card.agent.state === 'working'
+    if (card.materials.length && !working) return handlers['/api/review']({ id, started: true })
+    updateMine((mine) => {
+      mine.flow[id] = { state: 'in-progress', at: new Date().toISOString() }
+      delete mine.blocks[id]
+      delete mine.checkFailed[id]
+    })
+    return { status: 200, moved: 'in-progress' }
+  },
+  '/api/stop': async ({ id }) => {
+    const { state } = buildState()
+    const card = state.cards[id]
+    if (!card) return { status: 404, error: `no card ${id}` }
+    if (card.state !== 'in-progress') return { status: 409, error: 'you are not on it: there is nothing to stop' }
+    return handlers['/api/requeue']({ id, stopped: true })
+  },
+  '/api/review': async ({ id, started }) => {
     const { sources, state } = buildState()
     const card = state.cards[id]
     if (!card) return { status: 404, error: `no card ${id}` }
-    if (card.queueing) return { status: 409, error: 'queueing in progress: an agent is preparing it, and it lands in Queued when ready' }
+    if (!started && card.queueing) return { status: 409, error: 'queueing in progress: an agent is preparing it, and it lands in Queued when ready' }
     if (!card.materials.length && card.state !== 'queued') return { status: 409, error: 'nothing to review yet: no review materials on this card. Press queue to have them prepared' }
-    if (state.sections.some((section) => section.name === 'Review' && section.groups.some((group) => group.name === 'Backlog' && group.cards.includes(id)))) return { status: 409, error: 'queue it first: it is in Backlog' }
+    if (!started && state.sections.some((section) => section.name === 'Review' && section.groups.some((group) => group.name === 'Backlog' && group.cards.includes(id)))) return { status: 409, error: 'queue it first: it is in Backlog' }
     if (!card.materials.length) {
       const asked = await deliverToCard(id, '[open review]')
       if (asked.status && asked.status !== 200) return asked
@@ -1759,18 +2121,20 @@ const handlers = {
       return { status: 200, tabGroup: card.tabGroup, urls, opened: opened.how, agentError: error.message }
     }
   },
-  '/api/requeue': async ({ id }) => {
+  '/api/requeue': async ({ id, stopped }) => {
     const { state } = buildState()
     const card = state.cards[id]
     if (!card) return { status: 404, error: `no card ${id}` }
     if (!['in-progress', 'blocked'].includes(card.state)) return { status: 409, error: `it is ${card.state}, not in progress or blocked` }
     updateMine((mine) => {
-      mine.flow[id] = { state: 'queued', at: new Date().toISOString() }
+      if (stopped) delete mine.flow[id]
+      else mine.flow[id] = { state: 'queued', at: new Date().toISOString() }
       delete mine.blocks[id]
       delete mine.checkFailed[id]
     })
+    const moved = stopped ? 'stopped' : 'queued'
     const live = Boolean(card.agent) && ['working', 'blocked', 'ready', 'reviewing'].includes(card.agent.state)
-    if (!live) return { status: 200, moved: 'queued' }
+    if (!live) return { status: 200, moved }
     try {
       const told = await deliverToCard(id, [
         '[paused]',
@@ -1780,10 +2144,10 @@ const handlers = {
         '3. task-set.cjs --state ready --doing "paused, review again to resume". Leave the materials as they are, the difit ones with their ports too: his review press opens them at once, and the difit tab waits for the server and follows it to whatever port it comes back on.',
         'His next review press arrives as [reviewing] and starts everything again.'
       ].join('\n'))
-      return { status: 200, moved: 'queued', delivery: told.delivery || null, ...(told.error ? { agentError: told.error } : {}) }
+      return { status: 200, moved, delivery: told.delivery || null, ...(told.error ? { agentError: told.error } : {}) }
     } catch (error) {
       console.log(`requeue of ${id}: ${error.message}`)
-      return { status: 200, moved: 'queued', agentError: error.message }
+      return { status: 200, moved, agentError: error.message }
     }
   },
   '/api/block': async ({ id, reason }) => {
@@ -1794,14 +2158,16 @@ const handlers = {
     if (!why) return { status: 400, error: 'reason missing: say in a line what it is blocked on' }
     const at = new Date().toISOString()
     updateMine((mine) => {
-      mine.blocks[id] = { reason: why, at }
+      mine.blocks[id] = { reason: why, at, ...(mine.flow[id] ? { started: true } : {}) }
+      delete mine.waits[id]
       delete mine.flow[id]
       mine.comments[id] = [...(mine.comments[id] || []), { at, text: `Blocked: ${why}` }]
     })
     const messageId = crypto.randomUUID()
     return deliveryReply(await tellAssistant(`[blocked] ${id} ${why}`, messageId), messageId)
   },
-  '/api/unblock': async ({ key, why }) => {
+  '/api/unblock': async ({ id, key: given, why }) => {
+    const key = id || given
     if (!readMine().blocks[key]) return { status: 404, error: `${key} is not blocked` }
     if (!(why || '').trim()) return { status: 400, error: 'why missing: say why the block no longer holds' }
     const at = new Date().toISOString()
@@ -1885,7 +2251,8 @@ const handlers = {
     })
   },
   '/api/in-progress': async ({ id, on }) => {
-    if (!readProjects().tasks[id]) return { status: 404, error: 'only a by-hand task can be put in progress this way' }
+    const source = buildState().sources[id]
+    if (!readProjects().tasks[id] && !(source && source.task && !source.pull)) return { status: 404, error: 'only a task with no pull request can be put in progress this way' }
     updateMine((mine) => {
       if (on) {
         mine.flow[id] = { state: 'in-progress', at: new Date().toISOString() }
@@ -1897,6 +2264,12 @@ const handlers = {
     if (!readProjects().projects.some((entry) => entry.name === project)) return { status: 404, error: `no project ${project}` }
     updateProjects((projects) => {
       projects.projects.find((entry) => entry.name === project).backlog = Boolean(backlog)
+    })
+  },
+  '/api/task-backlog': async ({ id, backlog }) => {
+    if (!readProjects().tasks[id]) return { status: 404, error: 'no by-hand task with this id' }
+    updateProjects((projects) => {
+      projects.tasks[id].backlog = Boolean(backlog)
     })
   },
   '/api/task-explanation': async ({ id, explanation }) => {
@@ -2047,11 +2420,54 @@ const handlers = {
     const agent = source && ((source.task && source.task.agent) || (source.byHand && source.byHand.agent))
     await listAgents()
     const listed = listedAgentOf(agent)
-    if (!listed && !(agent && agent.sessionId)) return { status: 409, error: 'no agent session on this card' }
+    if (!listed && !(agent && agent.sessionId)) {
+      if (!source) return { status: 404, error: `no card ${id}` }
+      const started = await startCardSession(cardId, state.cards[cardId], source)
+      const attach = `claude attach ${started.shortId}`
+      openTerminal(started.cwd, attach, started.session)
+      return { status: 200, command: attach, started: true, session: started.session, sessionId: started.sessionId }
+    }
     const directory = (source.task && source.task.worktree) || (listed && listed.cwd) || path.join(home, 'Projects', source.repository)
     const command = listed ? `claude attach ${listed.id || listed.sessionId}` : `claude --resume ${agent.sessionId}`
     openTerminal(directory, command, (listed && listed.name) || agent.session || state.cards[cardId].title)
     return { status: 200, command }
+  },
+  '/api/wait-on': async ({ id, who, undo }) => {
+    const { state } = buildState()
+    if (!state.cards[id]) return { status: 404, error: `no card ${id}` }
+    if (undo) {
+      updateMine((mine) => {
+        delete mine.waits[id]
+      })
+      return { status: 200 }
+    }
+    const whom = (who || '').trim().split('\n')[0]
+    if (!whom) return { status: 400, error: 'who missing: say in a line who it waits on, and until when if you know' }
+    const at = new Date().toISOString()
+    updateMine((mine) => {
+      mine.waits[id] = { who: whom, at }
+      delete mine.flow[id]
+      delete mine.blocks[id]
+      mine.comments[id] = [...(mine.comments[id] || []), { at, text: `Waiting on: ${whom}` }]
+    })
+    return { status: 200 }
+  },
+  '/api/track': async ({ id, on }) => {
+    const { state } = buildState()
+    if (!state.cards[id]) return { status: 404, error: `no card ${id}` }
+    updateMine((mine) => {
+      if (!on) delete mine.tracked[id]
+      else if (!mine.tracked[id]) mine.tracked[id] = { at: new Date().toISOString() }
+    })
+    return { status: 200, tracked: Boolean(on) }
+  },
+  '/api/waiting': async ({ session_id: hookSession, sessionId, tool_name: tool, tool_input: input, cwd, clear }) => {
+    const session = hookSession || sessionId
+    if (!session) return { status: 400, error: 'session_id missing' }
+    if (clear) return { status: 200, cleared: waitingPrompts.delete(session) }
+    waitingPrompts.set(session, { tool: tool || 'a tool', detail: promptDetailOf(input), cwd: cwd || null, at: new Date().toISOString() })
+    console.log(`waiting on a permission prompt: ${session} ${tool || ''}`)
+    return { status: 200 }
   },
   '/api/refresh': async () => {
     if (refreshing) await refreshing
@@ -2165,6 +2581,7 @@ const server = http.createServer(async (request, response) => {
         sendJson(response, 400, { error: 'not JSON' })
         return
       }
+      if (body && !url.pathname.startsWith('/api/task-')) for (const field of ['id', 'key']) if (lastSuccessors[body[field]]) body[field] = lastSuccessors[body[field]]
       const result = (await handler(body)) || { status: 200 }
       const { status, ...rest } = result
       sendJson(response, status || 200, { ok: (status || 200) < 400, ...rest })
