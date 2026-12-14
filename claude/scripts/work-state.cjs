@@ -28,6 +28,7 @@ const fullFields = `number url title body isDraft createdAt state updatedAt auth
   labels(first: 20) { nodes { name } }
   reviewRequests(first: 15) { nodes { requestedReviewer { __typename ... on User { login } ... on Team { slug } } } }
   commits(last: 1) { nodes { commit { committedDate authoredDate statusCheckRollup { state contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } } } } } } }
+  recentCommits: commits(last: 50) { nodes { commit { committedDate } } }
   latestReviews(first: 20) { nodes { author { __typename login } state submittedAt } }
   pendingReviews: reviews(states: PENDING, first: 5) { nodes { author { login } } }
   reviewThreads(first: 100) { nodes { isResolved comments(first: 20) { nodes { author { __typename login } createdAt body } } ${lastCommentField} } }
@@ -64,7 +65,7 @@ const fingerprintOf = (node) => JSON.stringify([node.updatedAt, node.headRefOid,
 
 const cache = readJson(cachePath, { fullScanAt: null, teams: null, pulls: {} })
 const startedAt = Date.now()
-const fullScan = !cache.fullScanAt || startedAt - Date.parse(cache.fullScanAt) > fullScanMilliseconds
+const fullScan = !cache.fullScanAt || !cache.open || startedAt - Date.parse(cache.fullScanAt) > fullScanMilliseconds
 const teamsStale = !cache.teams || startedAt - Date.parse(cache.teams.at) > teamsMilliseconds
 const watched = watchedPulls()
 const repositoryFilter = repositories.map((repository) => `repo:${owner}/${repository}`).join(' ')
@@ -76,7 +77,7 @@ const searches = {
   mentioned: `is:pr is:open mentions:${me} ${repositoryFilter}`
 }
 const known = [...Object.keys(cache.pulls).filter((url) => cache.pulls[url].member), ...watched].map(pullOf).filter((pull) => pull && repositories.includes(pull.repository))
-const scanField = (repository, after) => `scan${aliasOf(repository)}: repository(owner: "${owner}", name: "${repository}") { pullRequests(states: OPEN, first: 100${after ? `, after: "${after}"` : ''}) { pageInfo { hasNextPage endCursor } nodes { ${listFields} } } }`
+const scanField = (repository, after) => `scan${aliasOf(repository)}: repository(owner: "${owner}", name: "${repository}") { pullRequests(states: OPEN, first: 100${after ? `, after: "${after}"` : ''}) { pageInfo { hasNextPage endCursor } nodes { ${listFields} title baseRefName headRefName } } }`
 
 const listing = {}
 for (const [alias, text] of Object.entries(searches)) Object.assign(listing, graphql(`query { ${alias}: search(query: "${text}", type: ISSUE, first: 100) { issueCount nodes { ... on PullRequest { ${listFields} } } } }`))
@@ -149,6 +150,12 @@ for (const light of considered) {
     if (cached.source) sources.set(light.url, cached.source)
   }
 }
+const openPulls = new Map(Object.entries(fullScan ? {} : cache.open || {}))
+const openEntryOf = (pull) => ({ number: pull.number, title: pull.title, base: pull.baseRefName, head: pull.headRefName, author: pull.author ? pull.author.login : null })
+for (const light of lights) if (light.state === 'OPEN' && light.baseRefName && pullOf(light.url)) openPulls.set(light.url, openEntryOf(light))
+for (const node of nodes.values()) openPulls.set(node.url, openEntryOf(node))
+for (const light of lights) if (light.state && light.state !== 'OPEN') openPulls.delete(light.url)
+
 const nodeOf = (url) => nodes.get(url)
 const sourceNodeOf = (url) => (sources.get(url) || {}).node || null
 
@@ -286,6 +293,31 @@ for (const entry of reviewDetails) {
 }
 for (const pull of mine) headsByRepository.set(`valinor:${pull.head}`, pull.number)
 
+const listedUrls = new Set(reviewDetails.map((entry) => entry.url))
+const myReviewStateOf = (url) => {
+  const node = nodes.get(url)
+  const review = node && node.latestReviews.nodes.find((each) => each.author && each.author.login === me)
+  if (review) return { APPROVED: 'approved', CHANGES_REQUESTED: 'changes requested', DISMISSED: 'dismissed' }[review.state] || 'commented'
+  return listedUrls.has(url) ? 'unreviewed' : 'not asked'
+}
+const teammateStackOf = (url) => {
+  const repository = pullOf(url).repository
+  const inRepository = [...openPulls.entries()].filter(([other]) => pullOf(other).repository === repository).map(([other, pull]) => ({ ...pull, url: other }))
+  const self = inRepository.find((pull) => pull.url === url)
+  if (!self) return null
+  const chain = [self]
+  for (let under = inRepository.find((pull) => pull.head === self.base); under && !chain.includes(under); under = inRepository.find((pull) => pull.head === chain[0].base)) chain.unshift(under)
+  const above = (pull) => inRepository.filter((other) => other.base === pull.head && !chain.includes(other)).sort((first, second) => first.number - second.number)[0]
+  for (let over = above(self); over; over = above(chain[chain.length - 1])) chain.push(over)
+  if (chain.length < 2) return null
+  return {
+    position: chain.indexOf(self) + 1,
+    size: chain.length,
+    bottom: chain[0].number,
+    members: chain.map((pull) => ({ number: pull.number, title: pull.title, url: pull.url, author: pull.author, myReview: pull.author === me ? 'yours' : myReviewStateOf(pull.url), listed: listedUrls.has(pull.url) }))
+  }
+}
+
 const teammates = reviewDetails.map((entry) => {
   const extra = extras[`${entry.repository}#${entry.number}`]
   const queued = queueByUrl.get(entry.url) || {}
@@ -294,6 +326,17 @@ const teammates = reviewDetails.map((entry) => {
   const asked = latest([requestedAt(extra, me), requestedAt(extra, team)])
   const authorReplies = extra.reviewThreads.nodes.flatMap((thread) => thread.comments.nodes.filter((comment) => comment.author && comment.author.login === entry.author).map((comment) => comment.createdAt))
   const authorActivity = latest([lastPush, ...authorReplies, requestedAt(extra, me)])
+  const myThreads = extra.reviewThreads.nodes.filter((thread) => thread.comments.nodes.length > 0 && thread.comments.nodes[0].author && thread.comments.nodes[0].author.login === me)
+  const reviewDetail = myReview
+    ? {
+        state: myReview.state,
+        at: myReview.submittedAt,
+        commitsSince: extra.recentCommits ? extra.recentCommits.nodes.filter((node) => node.commit.committedDate > myReview.submittedAt).length : null,
+        repliesSince: myThreads.filter((thread) => thread.comments.nodes.some((comment) => comment.author && comment.author.login === entry.author && comment.createdAt > myReview.submittedAt)).length,
+        threads: myThreads.length,
+        rerequested: Boolean(requestedAt(extra, me)) && requestedAt(extra, me) > myReview.submittedAt ? requestedAt(extra, me) : null
+      }
+    : null
   return {
     repository: entry.repository,
     number: entry.number,
@@ -305,6 +348,7 @@ const teammates = reviewDetails.map((entry) => {
     head: extra.headRefName,
     headSha: extra.headRefOid,
     stackedOn: headsByRepository.get(`${entry.repository}:${extra.baseRefName}`) || null,
+    stack: teammateStackOf(entry.url),
     createdAt: entry.createdAt,
     additions: entry.additions,
     deletions: entry.deletions,
@@ -324,7 +368,7 @@ const teammates = reviewDetails.map((entry) => {
     teamsPending: entry.teamsPending || [],
     othersPending: entry.othersPending || [],
     labels: entry.labels || [],
-    myReview: myReview ? { state: myReview.state, at: myReview.submittedAt } : entry.myReview || null,
+    myReview: reviewDetail || entry.myReview || null,
     authorActivity,
     respondedSinceReview: Boolean(myReview) && Boolean(authorActivity) && authorActivity > myReview.submittedAt,
     pendingReview: Boolean(entry.pendingReview),
@@ -365,7 +409,7 @@ for (const light of lightByUrl.values()) {
   else if (nodes.has(url) && (members.has(url) || mentionUrls.has(url))) pulls[url] = { ...cached, member: members.has(url) }
   else pulls[url] = { fingerprint: fingerprintOf(light), member: false }
 }
-writeJson(cachePath, { fullScanAt: fullScan ? fetchedAt : cache.fullScanAt, teams: teamsStale ? { at: fetchedAt, slugs: myTeams } : cache.teams, pulls })
+writeJson(cachePath, { fullScanAt: fullScan ? fetchedAt : cache.fullScanAt, teams: teamsStale ? { at: fetchedAt, slugs: myTeams } : cache.teams, pulls, open: Object.fromEntries(openPulls) })
 
 console.log(`github: ${plural(usage.calls, 'call')}, cost ${usage.cost}, remaining ${usage.remaining}; ${fetched.size} fetched, ${nodes.size - fetched.size} reused${fullScan ? ', full scan' : ''}`)
 console.log(`wrote github.json: ${plural(mine.length, 'pull request')} of yours, ${plural(teammates.length, 'teammate pull request')}, ${plural(meetings.length, 'meeting')}`)

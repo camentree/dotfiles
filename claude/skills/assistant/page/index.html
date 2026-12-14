@@ -106,6 +106,9 @@
   html[data-view=focus].notice-open #now { flex: 1; min-height: 0; max-height: none; display: flex; flex-direction: column; padding-bottom: 22px; }
   html[data-view=focus].notice-open #now > * { flex: none; }
   html[data-view=focus].notice-open #now > .quick { flex: 1 0 auto; margin-bottom: 0; }
+  html[data-view=focus].notice-open #now > .quick.about { flex: none; }
+  .quick .notice-links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .quick .notice-links:empty { display: none; }
   html[data-view=focus].notice-open #view { display: none; }
   .notice .whole { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; vertical-align: -5px; border-radius: 6px; color: var(--muted); opacity: 0; transition: opacity 120ms ease; }
   .notice:hover .whole, .notice .whole.on { opacity: 1; }
@@ -357,6 +360,8 @@
   .tcard .marks .cta { flex: none; margin: 0; color: var(--text); text-decoration: none; font-weight: 500; }
   .tools .target.on, .tools .target.on:hover { color: var(--accent); }
   .tcard.focused { border-color: var(--accent); }
+  .tcard.focused::before { content: ""; position: absolute; inset: -1px; border-left: 4px solid var(--accent); border-radius: inherit; pointer-events: none; z-index: 1; }
+  .quiet.focused { box-shadow: inset 3px 0 0 var(--accent); }
   #view .group.split { margin-top: 30px; padding-top: 4px; border-top: 1px solid var(--line); }
   #side section.split { margin-top: 20px; border-top: 1px solid var(--line); }
   .edge span.split { margin-top: 6px; }
@@ -565,6 +570,9 @@
   .draft-image button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); font-size: 12px; line-height: 14px; padding: 0; }
   .chat-images { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
   .chat-images img { max-width: min(220px, 100%); max-height: 160px; border-radius: 8px; cursor: zoom-in; display: block; }
+  .chat-images video { max-width: min(220px, 100%); max-height: 160px; border-radius: 8px; display: block; background: #000; }
+  .chat-popup.dropping { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent), 0 12px 36px rgba(0, 0, 0, 0.18); }
+  .chat-popup.dropping .chat-compose { background: var(--hover); }
   .draft-chip, .ref-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--text); font-size: 12px; }
   .draft-chip svg, .ref-chip svg { width: 12px; height: 12px; flex-shrink: 0; color: var(--muted); }
   .draft-chip span, .ref-chip { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -620,6 +628,13 @@
   .note-line > small { flex: none; font-size: 11.5px; opacity: 0.75; }
   .note-line:hover > span { color: var(--text); }
   .tcard.done > .note-line { opacity: 0.6; }
+  .agent-line-now { display: flex; gap: 7px; align-items: baseline; margin-top: 3px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+  .agent-line-now svg, .more .agent-line-now svg { width: 11px; height: 11px; flex: none; align-self: center; opacity: 0.8; transform: none; }
+  .agent-line-now > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .agent-line-now.alarm { color: var(--failure); }
+  .tcard .more .agent-line-now { margin: -3px 0 6px; }
+  .tcard .more .agent-line-now > span { white-space: normal; }
+  .tcard.done > .agent-line-now { opacity: 0.6; }
   .tcard .more .note-line { margin: -3px 0 6px; }
   .status-line.progress { color: var(--accent); font-weight: 600; }
   .status-line.needs { color: var(--failure); font-weight: 600; }
@@ -662,6 +677,13 @@
   .tools .tool-gap { flex: 1; }
   .tools .next-press { margin: 0 0 0 6px; }
   .tools a.tool { text-decoration: none; }
+  .tools .pr-author { margin-left: 1px; color: var(--muted); font-size: 12.5px; }
+  .tools > a.tool, .tools .pr-author { flex: none; }
+  .tools .row-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; margin-left: 9px; color: var(--muted); font-size: 12.5px; }
+  .row-facts .ref { max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row-facts .size i { width: 36px; }
+  .row-facts .count { display: inline-flex; align-items: center; gap: 4px; }
+  .row-facts .count svg { width: 13px; height: 13px; }
   .tools .tool > b { font-weight: 500; font-size: 12.5px; }
   .tools .tool { position: relative; display: flex; align-items: center; gap: 3px; height: 26px; min-width: 26px; padding: 0 5px; justify-content: center; border-radius: 6px; color: var(--muted); font-size: 12px; }
   .tools .tool:hover, .tools .tool.open { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
@@ -862,7 +884,7 @@
       <dt>Done</dt><dd>Finished today: merged, or marked done and checked.</dd>
       <dt>Marks</dt><dd>None of them moves a card. A spinner: an agent is working on it. A green check: you can act now, something is prepared (a review, built work, fixes, an agent's result, a pull request you can merge). A red "needs you" (a "?" on a row): an agent or the assistant asked you something, stopped, or waits for an approval; it is also at the top of Focus, answered right there. A red dot on a card's corner: ask its reviewer again. "focused" and "blocked" are below. The button left of the green check is the card's next step, named for its state: merge, queue or review, review, start, and on Waiting on Others review or queue when an agent's fixes or unhandled comments are there. Inside a section: checks first, then what you can act on with nothing prepared, then what waits on others, then spinners, then blocked cards.</dd>
       <dt>Blocked</dt><dd>Not a state: a mark on a card of any state, with the reason. Your own block, or a do-not-merge label on the pull request. The card stays in its state, greyed and last, with a "blocked" tag and "blocked: …" on its status line.</dd>
-      <dt>Focused</dt><dd>Not a state: a mark on a card of any state, for what you are working on now, as many as you like, outlined in purple. "focus" in the card's menu puts it on (so does review; pause takes it off a review), "unfocus" takes it off. While it is focused the card never changes state, whatever happens to it; only its marks and words update, and its status line says where it goes when you unfocus.</dd>
+      <dt>Focused</dt><dd>Not a state: a mark on a card of any state, for what you are working on now, as many as you like, outlined in purple with a purple bar down its left side. "focus" in the card's menu puts it on (so does review; pause takes it off a review), "unfocus" takes it off. While it is focused the card never changes state, whatever happens to it; only its marks and words update, and its status line says where it goes when you unfocus.</dd>
     </dl>
 
     <h3>Focus and Everything</h3>
@@ -874,7 +896,7 @@
 
     <h3>A card</h3>
     <dl>
-      <dt>Closed</dt><dd>Four lines. Tags (what it is, its author or project, its place in a stack), the title, and on the right the next-step button and the spinner or green check. The links on the left, the icons on the right. One grey line of explanation. The status line in its state's colour (on Focus it starts with the state's name). A fifth line with your newest note, when there is one. A focused card has a purple border; the target is purple on a tracked or focused card. "part of: …" marks one of several pieces of the same task.</dd>
+      <dt>Closed</dt><dd>Four lines. Tags (what it is, its author or project, its place in a stack), the title, and on the right the next-step button and the spinner or green check. The links on the left, the icons on the right. One grey line of explanation. The status line in its state's colour (on Focus it starts with the state's name). A fifth line with your newest note, when there is one. A focused card has a purple border and a purple bar down its left side; the target is purple on a tracked or focused card. "part of: …" marks one of several pieces of the same task.</dd>
       <dt>Buttons</dt><dd>Always shown. Top row, left of the green check: one next-step button by state. Ready to Merge: merge (opens the pull request on GitHub). Review others' work: queue (an agent prepares the review), then review once it is prepared. Review agents' work: review. Review focuses the card (with review pages prepared it also opens them in one Safari tab group and tells the agent), then reads pause: that unfocuses it and its agent keeps the threads and what it prepared, so review picks it up again. Start new work: start, which starts its agent without focusing the card. Second row, left: the pull request on GitHub and the ticket in Linear (each only when the card has one). Right, before the menu, the target: track the card, purple while tracked or focused. Right: speech bubble (message the assistant with this card attached), the robot (open the card's Claude session in Ghostty; with none recorded it starts one and records it), pencil (your notes, never sent anywhere, with the count once there are some). Menu: the card's main action (answer, queue, asked…), focus or unfocus, address comments, mark done, block, waiting, track, dismiss; a grey row is not possible now, and its tooltip says why.</dd>
       <dt>Open</dt><dd>Click the card. Facts and links on top; recordings and screenshots on the left; on the right the agent's status line, then Explanation, Decisions and the agent's own review. An open question adds a Question tab first, with its options and a box for your words. A card that came back says why above its explanation: "Back because: …".</dd>
       <dt>Mark done</dt><dd>In the card's menu (the three dots), with "not done" to undo: the assistant checks it is really done. Done for real, it moves to Done; not done, it comes back with "Not done: …" and a red border until you hover it. If something puts it back in your hands later (the author answered your review, a new review or comment on yours, checks start failing, it became mergeable, an agent asks you something or stops), the tick clears by itself and the status line says "unticked: …" and why for a few minutes. On a card that asks you to ask a reviewer, it records that you asked instead.</dd>
@@ -943,7 +965,8 @@
   const greptileIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M10.4 6.3A2.7 2.7 0 1 0 10.7 9H8.4"/></svg>'
   const teammateIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"/></svg>'
   const pencilIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></svg>'
-  const bubbleIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h7a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H7.5l-3 2.5V11a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2z"/></svg>'
+  const filmIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.5 6v4l3.5-2z"/></svg>'
+  const bubbleIcon ='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h7a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H7.5l-3 2.5V11a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2z"/></svg>'
   const assistantCard = 'notes/assistant'
   const fixture = new URLSearchParams(location.search).has('fixture')
   const storageKey = 'work-page'
@@ -989,7 +1012,7 @@
   const pendingKey = 'work-page-pending'
   let pending = {}
   const ui = { open: {}, fields: {}, panel: {}, proofIndex: {}, confirm: {}, commentAt: {}, opened: {}, notice: {}, full: {}, chosen: null, sheet: null }
-  const chat = { open: false, sent: null, html: '', cards: [], images: [] }
+  const chat = { open: false, sent: null, html: '', cards: [], images: [], names: {} }
   const storedObject = (key) => {
     try {
       const value = JSON.parse(localStorage.getItem(key) || '{}')
@@ -1135,8 +1158,12 @@
       const name = linkName(link).replace(/^difit:\s*/, '')
       return difitLinks.includes(link) && linkName(link).startsWith('difit:') ? `${linkUrl(link)}&name=${encodeURIComponent(name)}` : linkUrl(link)
     }
-    const own = item.url ? `<a href="${escape(item.url)}" target="_blank" rel="noopener">${item.kind === 'task' ? 'ticket' : 'pull request'}</a>` : ''
-    const others = uniqueLinks.filter((link) => link.url !== item.url).map((link) => `<a href="${escape(hrefOf(link))}" target="_blank" rel="noopener">${escape(linkName(link))}</a>`).join('')
+    const pullUrl = pullUrlOf(item)
+    const ticketUrl = ticketUrlOf(item)
+    const aboveKeys = [pullUrl && pullUrl.match(/github\.com\/[^/]+\/[^/]+\/pull\/\d+/)[0], ticketUrl && ticketUrl.match(/linear\.app\/[^/]+\/issue\/[A-Z]+-\d+/i)[0]].filter(Boolean)
+    const shownAbove = (url) => aboveKeys.some((key) => new RegExp(`${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\D|$)`, 'i').test(url || ''))
+    const own = item.url && !shownAbove(item.url) ? `<a href="${escape(item.url)}" target="_blank" rel="noopener">${item.kind === 'task' ? 'ticket' : 'pull request'}</a>` : ''
+    const others = uniqueLinks.filter((link) => link.url !== item.url && !shownAbove(link.url)).map((link) => `<a href="${escape(hrefOf(link))}" target="_blank" rel="noopener">${escape(linkName(link))}</a>`).join('')
     const proofPage = (item.materials || []).find((material) => material.kind === 'proof' && !uniqueLinks.some((link) => link.url === material.url))
     return `${own}${others}${proofPage ? `<a href="${escape(proofPage.url)}" target="_blank" rel="noopener">proof</a>` : ''}`
   }
@@ -1190,14 +1217,16 @@
   }
   const shortRefs = (text) => String(text ?? '').replace(/https?:\/\/github\.com\/augusthealth\/[\w.-]+\/pull\/(\d+)[^\s)]*/g, '#$1')
   const blockersOf = (item) => item.blockers || item.mergeBlockers || (item.block ? [{ text: item.block.reason }] : null)
-  const statusWords = (item) => {
-    const agent = agentWords(item)
+  const statusWords = (item, taskOnly) => {
+    const agent = taskOnly ? null : agentWords(item)
     const agentText = agent && !(item.agent && item.agent.state === 'idle') ? `agent ${agent.text}` : ''
     const standing = item.standing && !['queued', 'in-progress', 'blocked', 'not-started', 'complete'].includes(item.standing) ? item.standing : ''
     const blockers = blockersOf(item)
     const held = blockers ? blockers.map((blocker) => shortRefs(blocker.text)).join(' · ') : ''
+    const standingSays = taskOnly && item.status === "Review others' work" && !needsYou(item)
     const lead = item.blocked && !needsYou(item) ? `blocked: ${shortRefs(item.blocked.reason).replace(/^blocked\s*(on\s+)?:?\s*/i, '')}`
-      : item.next && item.next.who === 'agent' && item.next.press ? item.next.what
+      : item.next && item.next.who === 'agent' && item.next.press ? (taskOnly ? '' : item.next.what)
+      : standingSays && !item.on ? ''
       : item.needs ? (needsYou(item) ? `needs you: ${item.needs}` : item.needs)
       : item.on ? `focused${item.on.since ? `, since ${ago(item.on.since)} ago` : ''}${item.settlesIn ? `, goes to ${item.settlesIn} when you unfocus` : ''}`
       : item.waitsOn && item.status === 'Waiting on Others' ? `waiting on ${shortRefs(item.waitsOn.who)}`
@@ -1214,9 +1243,24 @@
   const chaseMark = (item) => (item.chase ? `<i class="chase" title="${escape(item.chase.why)}">${item.chase.days ? `${item.chase.days}d` : ''}</i>` : '')
   const onTag = (item) => (item.on ? `<span class="tag tone progress" title="You focused it${item.on.since ? ` ${ago(item.on.since)} ago` : ''}. It keeps its state; unfocus in its menu takes this mark off">focused</span>` : '')
   const readyCheck = (item) => (item.ready ? `<i class="ready-check" title="${escape(`Ready for you: ${item.needs || (item.next && item.next.what) || 'something is prepared'}`)}">${checkIcon}</i>` : '')
-  const runMark = (item) => (item.running ? `<i class="run-mark" style="--phase: -${Date.now() % 1200}ms" title="${escape(`An agent is working on it${item.agent && item.agent.doing ? `: ${item.agent.doing}` : ''}`)}">${spinIcon}</i>` : '')
+  const launchWord = (item) => {
+    const record = pending[item.id]
+    const pressed = Boolean(record) && ['queue', 'start', 'agent'].includes(record.kind) && waitingOn(item.id)
+    if (item.status === startWorkStatus && (pressed || item.queueing || item.running)) return 'starting'
+    if (item.status === "Review others' work" && !item.on && !(item.buttons || []).includes('review') && (pressed || item.queueing || item.running)) return 'queuing'
+    if (item.status === 'Waiting on Others' && (pressed || (item.running && item.agent && item.agent.kind === 'address'))) return 'queuing'
+    return ''
+  }
+  const quietPress = (item) => {
+    const record = pending[item.id]
+    return Boolean(record) && ['queue', 'start', 'agent'].includes(record.kind) && !record.failed && !(record.late && pressLateBad(record, item)) && (Boolean(launchWord(item)) || (Boolean(record.seen) && record.kind !== 'start'))
+  }
+  const runMark = (item) => (item.running || launchWord(item) ? `<i class="run-mark" style="--phase: -${Date.now() % 1200}ms" title="${escape(`An agent is working on it${item.agent && item.agent.doing ? `: ${item.agent.doing}` : ''}`)}">${spinIcon}</i>` : '')
   const askMark = (item) => (needsYou(item) ? `<i class="ask-mark" title="${escape(`Waits on you: ${item.needs || 'answer the agent'}. It is at the top of Focus too`)}">?</i>` : '')
   const pullUrlOf = (item) => [item.url, ...(item.materials || []).filter((material) => material.kind === 'pr').map((material) => material.url)].find((url) => /github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(url || ''))
+  const ticketUrlOf = (item) => [item.url, ...(item.materials || []).filter((material) => material.kind === 'linear').map((material) => material.url), ...(item.links || []).map((link) => link.url), ...(String(item.explanation || '').match(/https:\/\/linear\.app\/\S+/g) || [])].find((url) => /linear\.app\/[^/]+\/issue\/[A-Z]+-\d+/i.test(url || ''))
+  const reReview = (item) => item.status === "Review others' work" && Boolean(item.myReview)
+  const reReviewHelp = (item) => `A second look: ${item.standing || 'you reviewed it before'}`
   const ctaButton = (item) => {
     if (item.blocked) return ''
     const busy = waitingOn(item.id) ? 'the last press on this card is still going through' : ''
@@ -1228,8 +1272,10 @@
     if (item.status === 'Ready to Merge') return pullUrl ? `<a class="small cta" href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub to merge it">merge</a>` : ''
     const reviewing = item.status === "Review others' work" || item.status === "Review agents' work"
     if (reviewing && item.on) return button('stop', 'pause', buttonHelp('pause'))
+    if (launchWord(item)) return `<button class="small cta off" aria-disabled="true" title="${launchWord(item) === 'starting' ? 'An agent is starting on it' : 'An agent is preparing it'}: the button comes back when it is ready">${launchWord(item)}</button>`
     const prepared = (item.buttons || []).includes('review')
-    if (item.status === "Review others' work" && !prepared) return button(item.next && item.next.press || 'queue', buttonLabel('queue', item), buttonTitle('queue', item), buttonOff('queue', item))
+    if (item.status === "Review others' work" && !prepared) return button(item.next && item.next.press || 'queue', buttonLabel('queue', item), `${buttonTitle('queue', item)}${reReview(item) ? `. ${reReviewHelp(item)}` : ''}`, buttonOff('queue', item))
+    if (reReview(item)) return button('start', 're-review', `${buttonTitle(prepared ? 'review' : 'start', item)}. ${reReviewHelp(item)}`)
     if (reviewing) return button('start', 'review', buttonTitle(prepared ? 'review' : 'start', item))
     if (item.status === startWorkStatus) {
       const off = buttonOff('queue', item) || (item.next && item.next.press ? '' : item.next ? item.next.what : 'no agent can be started on it now')
@@ -1237,9 +1283,20 @@
     }
     if (item.status === 'Waiting on Others' && item.ready) return item.on ? button('stop', 'pause', buttonHelp('pause')) : button('start', 'review', buttonTitle(prepared ? 'review' : 'start', item))
     if (item.status === 'Waiting on Others' && item.next && item.next.press === 'address') return button('address', 'queue', buttonHelp('address'))
+    if (item.chase && (item.chase.reviewers || []).length) return button('chase-asked', 'I asked', `Record that you asked ${item.chase.why.replace(/^.*: ask | again$/g, '')} again: the red dot goes away until two more working days pass with no review`)
     return ''
   }
-  const statusLine = (item, place) => `<div class="status-line ${statusClass[toneOf(item, place)] || ''}">${dotOf(toneOf(item, place))}<span>${place === 'focus' ? `${escape(item.status)} · ` : ''}${pullRefs(statusWords(item), item.id)}</span></div>`
+  const statusLine = (item, place, taskOnly) => `<div class="status-line ${statusClass[toneOf(item, place)] || ''}">${dotOf(toneOf(item, place))}<span>${place === 'focus' ? `${escape(item.status)} · ` : ''}${pullRefs(statusWords(item, taskOnly), item.id)}</span></div>`
+  const agentLine = (item) => {
+    const agent = item.agent
+    if (!agent || !['working', 'reviewing', 'ready', 'stopped', 'blocked'].includes(agent.state)) return ''
+    const activity = agentActivity(agent)
+    const prefix = agent.state === 'working' ? activity.label : agent.state === 'stopped' ? `${agentWord(item)} ${ago(agent.since)} ago` : agent.state === 'blocked' ? 'waiting for you' : ''
+    const text = shortRefs([prefix, activity.doing].filter(Boolean).join(': '))
+    if (!text || (activity.doing && statusWords(item, true).toLowerCase().includes(activity.doing.toLowerCase()))) return ''
+    return `<div class="agent-line-now${agent.state === 'stopped' ? ' alarm' : ''}" title="${escape(`What its agent is doing now${agent.session ? ` (session ${agent.session})` : ''}`)}">${robot}<span>${pullRefs(text, item.id)}</span></div>`
+  }
+  const cardStatus = (item, place) => `${statusLine(item, place, true)}${agentLine(item)}`
 
   const noteLine = (item) => {
     const newest = (item.comments || [])[(item.comments || []).length - 1]
@@ -1289,9 +1346,16 @@
       ? `<span class="size"><i><u style="width:${Math.min(100, Math.round(item.lines / 11))}%"></u></i>${item.lines} lines</span>`
       : `<span>${escape(item.size)}</span>`
     const checks = { pass: 'CI pass', fail: 'CI fail', pending: 'CI pending' }[item.checks] || ''
-    const count = (icon, number, who) => number == null ? '<span></span>' : `<span class="count${number ? '' : ' none'}" title="${number} ${who} review${number === 1 ? '' : 's'}">${icon}${number}</span>`
+    const count = (icon, number, who) => !number ? '<span></span>' : `<span class="count" title="${number} ${who} review${number === 1 ? '' : 's'}">${icon}${number}</span>`
     const approval = item.reviewState && item.reviewState !== 'review required' ? `<span>${escape(item.reviewState)}</span>` : '<span></span>'
-    const cells = [item.ref ? `<span>${pullRefs(item.ref, item.id)}</span>` : '', item.who && item.who !== 'you' ? `<span>by ${escape(item.who)}</span>` : '', ageOf(item.opened) === 'new' ? '' : `<span>${ageOf(item.opened)}</span>`, item.lines != null || item.size ? sizeCell : '', checks ? `<span class="${item.checks === 'fail' ? 'bad' : ''}">${checks}</span>` : '', count(greptileIcon, item.greptileReviews, 'Greptile'), count(teammateIcon, item.teammateReviews, 'teammate'), approval]
+    const pullUrl = pullUrlOf(item)
+    const ticketUrl = ticketUrlOf(item)
+    const [head, base] = String(item.ref || '').split(' → ')
+    const headShown = head && !(pullUrl && head === `#${pullUrl.match(/\/pull\/(\d+)/)[1]}`) && !(ticketUrl && head.toUpperCase() === ticketUrl.match(/\/issue\/([A-Z]+-\d+)/i)[1].toUpperCase())
+    const baseShown = base && !['master', 'main'].includes(base)
+    const refText = [headShown ? head : '', baseShown ? `→ ${base}` : ''].filter(Boolean).join(' ')
+    const author = item.who && item.who !== 'you' && item.kind !== 'review' ? `<span>by ${escape(item.who)}</span>` : ''
+    const cells = [refText ? `<span class="ref" title="${escape(item.ref)}">${pullRefs(refText, item.id)}</span>` : '', author, ageOf(item.opened) === 'new' ? '' : `<span>${ageOf(item.opened)}</span>`, item.lines != null || item.size ? sizeCell : '', checks ? `<span class="${item.checks === 'fail' ? 'bad' : ''}">${checks}</span>` : '', count(greptileIcon, item.greptileReviews, 'Greptile'), count(teammateIcon, item.teammateReviews, 'teammate'), approval]
     return cells.filter((cell) => cell && cell !== '<span></span>').join('')
   }
 
@@ -1360,13 +1424,12 @@
     const commentTitle = comments.length ? `${comments[comments.length - 1].text.split('\n')[0]} · ${comments.length === 1 ? 'your note' : `newest of ${comments.length} notes`}, click to see them` : buttonHelp('comment')
     const session = agentLinkParts(item.id, 'icon')
     const pullUrl = pullUrlOf(item)
-    const linearUrls = [item.url, ...(item.materials || []).filter((material) => material.kind === 'linear').map((material) => material.url), ...(item.links || []).map((link) => link.url), ...(String(item.explanation || '').match(/https:\/\/linear\.app\/\S+/g) || [])]
-    const ticketUrl = linearUrls.find((url) => /linear\.app\/[^/]+\/issue\/[A-Z]+-\d+/i.test(url || ''))
+    const ticketUrl = ticketUrlOf(item)
     const pullLink = pullUrl ? `<a class="tool" href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub">${githubIcon}<b>#${pullUrl.match(/\/pull\/(\d+)/)[1]}</b></a>` : ''
     const ticketId = ticketUrl ? ticketUrl.match(/\/issue\/([A-Z]+-\d+)/i)[1].toUpperCase() : ''
     const ticketLink = ticketUrl ? `<a class="tool" href="${escape(ticketUrl.replace(/[),.;]+$/, ''))}" target="_blank" rel="noopener" title="Open ${ticketId} in Linear">${linearIcon}<b>${ticketId}</b></a>` : ''
     return `<div class="tools">
-      ${pullLink}${ticketLink}
+      ${pullLink}${item.kind === 'review' && item.who ? `<span class="pr-author" title="Whose pull request: ${escape(item.who)}">${escape(item.who.split(' ')[0].toLowerCase())}</span>` : ''}${ticketLink}${facts(item) ? `<span class="row-facts">${facts(item)}</span>` : ''}
       <span class="tool-gap"></span>
       <button class="tool" data-action="message" title="${escape(buttonHelp('message'))}">${bubbleIcon}</button>
       <button class="${agentToolClasses(session)}" data-open-agent="${escape(item.id)}" data-label="icon" ${session.off ? 'aria-disabled="true"' : ''} title="${escape(session.title)}">${agentLinkContent(session, 'icon')}</button>
@@ -1375,11 +1438,20 @@
       <span class="tool" title="">${menuIcon}<span class="tmenu">${cardMenu(item)}</span></span>
     </div>`
   }
+  const stackHover = (item) => {
+    const shortTitle = (title) => {
+      const bare = String(title || '').replace(/^(\s*\([^)]*\))+\s*/, '')
+      return bare.length > 48 ? `${bare.slice(0, 47).trim()}…` : bare
+    }
+    const lines = item.stack.map((member, index) => `${index + 1}. #${member.number} ${shortTitle(member.title)}: ${member.myReview}${item.id.endsWith(`#${member.number}`) ? ' (this one)' : ''}${member.listed ? '' : `\n    ${member.url}`}`)
+    return `${item.who ? `${item.who}'s` : 'Its'} stack of ${item.stack.length} open pull requests, bottom first:\n${lines.join('\n')}`
+  }
   const kindTag = (item) => (openAsk(item) ? 'question' : item.needs === 'merge' ? 'merge' : item.kind || 'task')
   const cardTags = (item, place) => [
     `<span class="tag kind">${escape(kindTag(item))}</span>`,
-    item.kind === 'review' ? `<span class="tag" title="Whose pull request">${escape(item.who)}</span>` : item.project ? `<span class="tag" title="Project">${escape(item.project)}</span>` : '',
-    item.stackOrder ? `<span class="tag" title="Its place in its stack of pull requests">${escape(item.stackOrder)}</span>` : '',
+    reReview(item) ? `<span class="tag kind" title="${escape(reReviewHelp(item))}">re-review</span>` : '',
+    item.kind === 'review' ? '' : item.project ?`<span class="tag" title="Project">${escape(item.project)}</span>` : '',
+    item.stackOrder ? `<span class="tag" title="${escape(item.stack ? stackHover(item) : 'Its place in its stack of pull requests')}">${escape(item.stackOrder)}</span>` : '',
     item.backlog ? '<span class="tag">backlog</span>' : '',
     ...(item.tags || []).map((tag) => `<span class="tag">${escape(tag)}</span>`)
   ].join('')
@@ -1402,11 +1474,10 @@
     const classes = `task tcard ${statusClass[toneOf(item, place)] || ''}${open ? ' open' : ''}${ticked(item) ? ' ticked' : ''}${item.blocked && !needsYou(item) ? ' held' : ''}${ui.chosen === id ? ' chosen' : ''}${item.on ? ' focused' : ''}${item.checkFailed && !checkSeen[checkSeenId(item)] ? ' check-failed' : ''}`
     const more = open ? `
       <div class="more">
-        ${facts(item) ? `<div class="meta">${facts(item)}</div>` : ''}
         ${links ? `<div class="links">${links}</div>` : ''}
         ${(blockersOf(item) || []).some((blocker) => blocker.url || blocker.card) ? blockedLine(blockersOf(item)) : ''}
-        ${detail(id, [...(item.proof || []), ...questionMedia(item)], cardPanels(item), `${statusLine(item, place)}${noteLine(item)}`)}
-      </div>` : `${greyLine(item)}${statusLine(item, place)}${noteLine(item)}`
+        ${detail(id, [...(item.proof || []), ...questionMedia(item)], cardPanels(item), `${cardStatus(item, place)}${noteLine(item)}`)}
+      </div>` : `${greyLine(item)}${cardStatus(item, place)}${noteLine(item)}`
     return `
     <div class="${classes}" draggable="true" data-id="${escape(id)}" data-place="${escape(place)}" data-status="${escape(item.status)}">
       ${item.chase ? `<i class="chase-corner" title="${escape(item.chase.why)}"></i>` : ''}
@@ -1414,7 +1485,7 @@
       ${cardTools(item)}
       ${item.partOf ? `<div class="part-of">part of: ${escape(item.partOf)}</div>` : ''}
       ${more}
-      ${pending[item.id] && pending[item.id].kind !== 'answer' ? pressLine(item.id) : ''}
+      ${pending[item.id] && pending[item.id].kind !== 'answer' && !quietPress(item) ? pressLine(item.id) : ''}
       ${item.checkFailed ? `<p class="check-failed-why" title="The assistant checked your tick ${escape(clockOf(new Date(item.checkFailed.at)))}">Not done: ${pullRefs(item.checkFailed.reason, item.id)}</p>` : ''}
       ${isOpen('wait', place, id, false) ? `<div class="strip block-strip" data-part="wait"><input class="line-input" type="text" data-field="wait:${escape(id)}" data-enter="wait" value="${escape(ui.fields[`wait:${id}`])}" placeholder="Who is it waiting on, and until when? One line · Enter saves"><button class="small" data-action="wait-send" title="Move it to Waiting on Others with this line, and add the line to your notes">waiting</button></div>` : ''}
       ${isOpen('block', place, id, false) ? `<div class="strip block-strip" data-part="block"><input class="line-input" type="text" data-field="block:${escape(id)}" data-enter="block" value="${escape(ui.fields[`block:${id}`])}" placeholder="What is it blocked on? One line · Enter blocks it"><button class="small" data-action="block-send" title="Move it to Blocked with this reason, add the reason to your notes, and tell the assistant">block</button></div>` : ''}
@@ -1469,8 +1540,19 @@
     const tail = openAsk(item) ? `asked ${ago(item.question.asked)} ago` : item.standing || ''
     const banner = `<button class="notice" data-notice="${escape(id)}">${dotOf(questionTone)}<div><b>${escape(noticeHead(item))}</b><i class="whole${ui.notice[id] ? ' on' : ''}" data-notice-full="${escape(id)}" title="${item.on || item.tracked ?'See the whole task, opened in the list below' : 'See the whole task on Everything'}"><svg viewBox="0 0 16 16"><path d="M9.5 3H13v3.5M13 3L8.5 7.5M6.5 13H3V9.5M3 13l4.5-4.5"/></svg></i><div class="where">${escape(item.title)}${tail ? ` · ${escape(tail)}` : ''}</div></div><span>${ui.notice[id] ? 'close' : 'open ›'}</span></button>`
     if (!ui.notice[id]) return banner
-    const asked = asking(item) ? `<div class="asks"><b>${pullRefs(item.question.text, id)}</b></div>${paragraphs(item.question.explanation)}${answerBlock(item)}` : `<p>${pullRefs(statusWords(item), id)}</p>${item.back ? `<p class="where">Back because: ${pullRefs(item.back, id)}</p>` : ''}`
-    return `${banner}<div class="quick" data-quick="${escape(id)}">${asked}</div>`
+    if (asking(item)) return `${banner}<div class="quick" data-quick="${escape(id)}"><div class="asks"><b>${pullRefs(item.question.text, id)}</b></div>${paragraphs(item.question.explanation)}${answerBlock(item)}</div>`
+    const agent = item.agent
+    const heard = agent && (agent.heartbeat || agent.since)
+    const heardAt = heard ? new Date(heard) : null
+    const heardLine = heardAt ? `<p>${agent.state === 'stopped' ? 'Agent stopped' : 'Agent last heard from'} ${ago(heard)} ago (${heardAt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}, ${clockOf(heardAt)})</p>` : ''
+    const doingLine = agent && agent.doing ? `<p>${agent.state === 'stopped' ? 'It was' : 'It is'}: ${linkText(agent.doing, id)}</p>` : ''
+    const pullUrl = pullUrlOf(item)
+    const ticketUrl = ticketUrlOf(item)
+    const pullLink = pullUrl ? `<a href="${escape(pullUrl)}" target="_blank" rel="noopener">#${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub</a>` : ''
+    const ticketLink = ticketUrl ? `<a href="${escape(ticketUrl.replace(/[),.;]+$/, ''))}" target="_blank" rel="noopener">${ticketUrl.match(/\/issue\/([A-Z]+-\d+)/i)[1].toUpperCase()} in Linear</a>` : ''
+    const firstParagraph = String(item.explanation || '').split(/\n\s*\n/)[0]
+    const about = `<p><b>${escape(item.title)}</b></p>${paragraphs(firstParagraph)}${heardLine}${doingLine}${item.back ? `<p class="where">Back because: ${pullRefs(item.back, id)}</p>` : ''}<div class="notice-links">${pullLink}${ticketLink}${agent ? agentLink(id, 'open the agent') : ''}</div>`
+    return `${banner}<div class="quick about" data-quick="${escape(id)}">${about}</div>`
   }
   const everythingNow = () => {
     const rows = [...onIds().map((id) => ['Focused', '', id]), ...needingIds().map((id) => ['Needs you', ' needs', id])]
@@ -1491,7 +1573,7 @@
 
   const quietRow = (id) => {
     const item = state.cards[id]
-    return `<button class="quiet" data-goto="${escape(id)}">${dotOf(item.status)}<span><span class="title">${item.kind === 'review' && item.who ? `<span class="tag" title="Whose pull request">${escape(item.who)}</span>` : ''}${escape(item.title)}${chaseMark(item)}${askMark(item)}${item.on ? '<i class="on-mark" title="You focused it">focused</i>' : ''}${runMark(item)}${readyCheck(item)}</span><span class="where">${escape(statusWords(item))}</span></span></button>`
+    return `<button class="quiet${item.on ? ' focused' : ''}" data-goto="${escape(id)}">${dotOf(item.status)}<span><span class="title">${item.kind === 'review' && item.who ? `<span class="tag" title="Whose pull request">${escape(item.who)}</span>` : ''}${escape(item.title)}${chaseMark(item)}${askMark(item)}${item.on ? '<i class="on-mark" title="You focused it">focused</i>' : ''}${runMark(item)}${readyCheck(item)}</span><span class="where">${escape(statusWords(item))}</span></span></button>`
   }
   const sideGroup = (key, head, ids, closedAtFirst, extra, split) => {
     const open = groupOpen(`panel:${key}`, closedAtFirst)
@@ -1565,7 +1647,7 @@
     const listed = line.startsWith('- ')
     return `<div${listed ? ' class="item"' : ''}>${linkText(listed ? line.slice(2) : line)}</div>`
   }).join('')
-  const chatImagesHtml = (urls) => urls.length ? `<span class="chat-images">${urls.map((url) => `<img src="${escape(url)}" alt="pasted image" data-zoom="${escape(url)}" title="Enlarge">`).join('')}</span>` : ''
+  const chatImagesHtml = (urls) => urls.length ? `<span class="chat-images">${urls.map((url) => /^data:video\/|\.(mp4|mov|webm)$/i.test(url) ? `<video src="${escape(url)}" controls muted preload="metadata"></video>` : `<img src="${escape(url)}" alt="pasted image" data-zoom="${escape(url)}" title="Enlarge">`).join('')}</span>` : ''
   const bubblesHtml = () => {
     let previous = null
     return state.log.map((message) => {
@@ -1899,6 +1981,18 @@
     }
   }
 
+  let pointerDownAt = 0
+  let drawAfterPointer = false
+  document.addEventListener('pointerdown', () => { pointerDownAt = Date.now() }, true)
+  const releasePointer = () => setTimeout(() => {
+    pointerDownAt = 0
+    if (!drawAfterPointer) return
+    drawAfterPointer = false
+    fetchState(false)
+  })
+  document.addEventListener('pointerup', releasePointer, true)
+  document.addEventListener('pointercancel', releasePointer, true)
+  document.addEventListener('dragend', releasePointer, true)
   const fetchState = async (force) => {
     let text
     try {
@@ -1917,6 +2011,10 @@
     if (fresh.pageVersion && pageVersion && fresh.pageVersion !== pageVersion) reloadWanted = true
     pageVersion = pageVersion || fresh.pageVersion
     if (!force && state && (fieldFocused() || videoPlaying())) return
+    if (!force && state && Date.now() - pointerDownAt < 5000) {
+      drawAfterPointer = true
+      return
+    }
     state = fresh
     stateText = text
     redrawKeepingFocus()
@@ -2055,14 +2153,14 @@
     const to = after.getBoundingClientRect().height
     if (Math.abs(to - from) < 2) return
     after.style.height = `${from}px`
-    after.style.overflow = 'hidden'
+    after.style.clipPath = 'inset(-8px -8px 0 -8px)'
     after.style.transition = 'height 240ms ease'
     after.classList.add('growing')
     after.getBoundingClientRect()
     after.style.height = `${to}px`
     setTimeout(() => {
       after.style.height = ''
-      after.style.overflow = ''
+      after.style.clipPath = ''
       after.style.transition = ''
       after.classList.remove('growing')
     }, 260)
@@ -2466,7 +2564,7 @@
   const renderChips = () => {
     const chips = document.getElementById('chat-chips')
     chips.hidden = !chat.cards.length && !chat.images.length
-    chips.innerHTML = chat.images.map((url, index) => `<span class="draft-image"><img src="${escape(url)}" alt="attached image"><button data-image-remove="${index}" title="Take this image off the message">×</button></span>`).join('') + chat.cards.map((id) => `<span class="draft-chip" title="${escape(id)}">${bubbleIcon}<span>${escape((state.cards[id] || {}).title || id)}</span><button data-chip-remove="${escape(id)}" title="Take this card off the message">×</button></span>`).join('')
+    chips.innerHTML = chat.images.map((url, index) => url.startsWith('data:video/') ? `<span class="draft-chip" title="${escape(chat.names[url] || 'video')}">${filmIcon}<span>${escape(chat.names[url] || 'video')}</span><button data-image-remove="${index}" title="Take this video off the message">×</button></span>` : `<span class="draft-image"><img src="${escape(url)}" alt="attached image"><button data-image-remove="${index}" title="Take this image off the message">×</button></span>`).join('') + chat.cards.map((id) => `<span class="draft-chip" title="${escape(id)}">${bubbleIcon}<span>${escape((state.cards[id] || {}).title || id)}</span><button data-chip-remove="${escape(id)}" title="Take this card off the message">×</button></span>`).join('')
   }
   const showChat = (open) => {
     chat.open = open
@@ -2542,16 +2640,18 @@
     chatField.style.height = `${Math.min(chatField.scrollHeight, 120)}px`
   })
   const attachImages = (files) => {
-    const pictures = [...files].filter((file) => /^image\/(png|jpeg|gif|webp)$/.test(file.type))
+    const pictures = [...files].filter((file) => /^(image\/(png|jpeg|gif|webp)|video\/(mp4|quicktime|webm))$/.test(file.type))
     pictures.forEach((file) => {
-      if (file.size > 10 * 1024 * 1024) {
-        chat.sent = { text: '', at: Date.now(), answered: true, failed: `${file.name || 'the image'} is over 10 MB` }
+      const video = file.type.startsWith('video/')
+      if (file.size > (video ? 40 : 10) * 1024 * 1024) {
+        chat.sent = { text: '', at: Date.now(), answered: true, failed: `${file.name || (video ? 'the video' : 'the image')} is over ${video ? 40 : 10} MB` }
         renderChat()
         return
       }
       const reader = new FileReader()
       reader.onload = () => {
         chat.images = [...chat.images, reader.result]
+        chat.names[reader.result] = file.name
         renderChips()
       }
       reader.readAsDataURL(file)
@@ -2562,10 +2662,21 @@
     if (attachImages(event.clipboardData ? event.clipboardData.files : [])) event.preventDefault()
   })
   chatPopup.addEventListener('dragover', (event) => {
-    if ([...event.dataTransfer.items].some((item) => item.kind === 'file')) event.preventDefault()
+    if (![...event.dataTransfer.items].some((item) => item.kind === 'file')) return
+    event.preventDefault()
+    chatPopup.classList.add('dropping')
+  })
+  chatPopup.addEventListener('dragleave', (event) => {
+    if (!chatPopup.contains(event.relatedTarget)) chatPopup.classList.remove('dropping')
   })
   chatPopup.addEventListener('drop', (event) => {
-    if (attachImages(event.dataTransfer.files)) event.preventDefault()
+    chatPopup.classList.remove('dropping')
+    if ([...event.dataTransfer.items].some((item) => item.kind === 'file')) event.preventDefault()
+    if (!attachImages(event.dataTransfer.files) && event.dataTransfer.files.length) {
+      chat.sent = { text: '', at: Date.now(), answered: true, failed: 'only images (png, jpeg, gif, webp) and videos (mp4, mov, webm) attach' }
+      renderChat()
+    }
+    chatField.focus()
   })
   chatList.addEventListener('click', (event) => {
     const zooming = event.target.closest('[data-zoom]')
@@ -2778,6 +2889,7 @@
     if (action === 'track' || action === 'untrack') { post('/api/track', { id: id, on: action === 'track' }); return }
     if (action === 'toggle-tick') { setTick(item, !ticked(item)); return }
     if (action === 'asked') { post('/api/asked', { id: id, reviewer: item.reviewer, asked: !ticked(item) }); return }
+    if (action === 'chase-asked') { post('/api/asked', { id: id, reviewers: item.chase.reviewers, asked: true }); return }
     if (action === 'start' && !(item.materials || []).length && item.agent && item.agent.state === 'done' && item.explanation) {
       ui.open[`detail|${place}|${id}`] = true
       ui.panel[id] = 'Explanation'

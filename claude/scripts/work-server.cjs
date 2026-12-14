@@ -451,9 +451,15 @@ const taskFields = (task, id, pullUrl) => ({
   description: task ? task.description : null,
   links: task && task.review ? (task.review.tabs || []).filter((tab) => /^https?:/.test(tab.url)).map((tab) => ({ label: tab.label.replace(/[()]/g, ''), url: tab.url })) : [],
   difitLabels: task && task.review && task.review.difit ? [].concat(task.review.difit).map((entry) => entry.label || null) : [],
-  materials: materialsOf(task, id, pullUrl),
+  materials: withDescriptionEditor(materialsOf(task, id, pullUrl), task, id),
   tabGroup: (task && task.tabGroup) || null
 })
+const withDescriptionEditor = (materials, task, id) => {
+  if (!task || task.kind !== 'mine' || !materials.length || materials.some((material) => (material.url || '').includes('/pr.html'))) return materials
+  const editor = { kind: 'other', label: 'PR description', url: `http://localhost:${port}/pr.html?id=${encodeURIComponent(id)}` }
+  const lastDifit = materials.map((material) => material.kind).lastIndexOf('difit')
+  return lastDifit === -1 ? [...materials, editor] : [...materials.slice(0, lastDifit + 1), editor, ...materials.slice(lastDifit + 1)]
+}
 const tabKinds = { pr: 'pr', difit: 'difit', context: 'context', proof: 'proof', linear: 'linear' }
 const materialsOf = (task, id, pullUrl) => {
   if (!task) return []
@@ -682,6 +688,15 @@ const liveAgent = (card) => Boolean(card.agent) && ['working', 'blocked', 'ready
 const flowGroups = { 'in-progress': '', queued: 'Queued', blocked: 'Blocked' }
 const approvalStands = (pull) => Boolean(pull.myReview) && pull.myReview.state === 'APPROVED' && !pull.requestedMe
 const authorResponded = (pull) => Boolean(pull.respondedSinceReview) && !approvalStands(pull)
+const myReviewWords = (review) => `you ${review.state === 'APPROVED' ? 'approved' : review.state === 'CHANGES_REQUESTED' ? 'requested changes' : review.state === 'DISMISSED' ? 'reviewed (dismissed)' : 'commented'} ${ago(review.at)} ago`
+const sinceReviewWords = (pull) => {
+  const review = pull.myReview
+  const did = [review.commitsSince ? `pushed ${plural(review.commitsSince, 'commit')}` : '', review.rerequested ? 'asked again' : ''].filter(Boolean).join(' and ')
+  const replies = !review.threads ? '' : review.repliesSince ? `replied on ${review.repliesSince} of your ${plural(review.threads, 'comment')}` : `no replies to your ${plural(review.threads, 'comment')}`
+  if (did) return `${nameOf(pull.author)} ${did} ${ago(pull.authorActivity)} ago${replies ? `, ${replies}` : ''}`
+  if (review.repliesSince) return `${nameOf(pull.author)} ${replies} ${ago(pull.authorActivity)} ago`
+  return authorResponded(pull) ? `${nameOf(pull.author)} responded ${ago(pull.authorActivity)} ago` : ''
+}
 const reviewGroupOf = (card, pull, flow) => {
   const reviewed = Boolean(pull.myReview) && !authorResponded(pull) && !pull.pendingReview
   const reviewingSince = card.state === 'in-progress' && flow && Date.parse(flow.at) > Date.parse(pull.myReview ? pull.myReview.at : 0)
@@ -899,9 +914,15 @@ const buildState = () => {
     cards[card.id] = card
     place(card, 'Review')
     groupOf[card.id] = reviewGroupOf(card, pull, mine.flow[card.id])
-    card.needs = groupOf[card.id] === 'Queued' ? queuedNeed(card, task, pull, mine.flow[card.id]) : groupOf[card.id] === 'Backlog' ? `review ${nameOf(pull.author)}'s pull request (no review prepared)` : null
+    card.myReview = pull.myReview && groupOf[card.id] !== 'Complete' ? pull.myReview : null
+    card.needs = groupOf[card.id] === 'Queued' ? queuedNeed(card, task, pull, mine.flow[card.id]) : groupOf[card.id] === 'Backlog' ? `${card.myReview ? 're-review' : 'review'} ${nameOf(pull.author)}'s pull request (no review prepared)` : null
     card.reviewState = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes requested', REVIEW_REQUIRED: 'review required' }[pull.reviewDecision] || null
-    card.standing = pull.myReview && groupOf[card.id] === 'Complete' ? `you ${pull.myReview.state === 'APPROVED' ? 'approved' : pull.myReview.state === 'CHANGES_REQUESTED' ? 'requested changes' : 'commented'} ${ago(pull.myReview.at)} ago` : authorResponded(pull) ? `${nameOf(pull.author)} responded ${ago(pull.authorActivity)} ago` : pull.section === 're-review' ? `pushed since your review, ${ago(pull.stateSince)}` : `${pull.reason || 'waiting on you'}, ${ago(pull.stateSince)}`
+    card.stack = pull.stack ? pull.stack.members : null
+    const reviewPrepared = Boolean(task && task.ready) || (Boolean(card.agent && ['ready', 'reviewing'].includes(card.agent.state)) && card.materials.length > 0)
+    const firstReview = `unreviewed · ${card.state === 'preparing' ? 'review being prepared' : reviewPrepared ? 'review prepared' : 'no review prepared'}`
+    const unreviewedUnder = pull.stack ? pull.stack.members.slice(0, pull.stack.position - 1).filter((member) => ['unreviewed', 'not asked'].includes(member.myReview)).map((member) => `#${member.number}`) : []
+    const stackWords = unreviewedUnder.length ? `${pull.stack.position} of ${pull.stack.size} in ${nameOf(pull.author)}'s stack, ${unreviewedUnder.length > 3 ? `${unreviewedUnder.slice(0, 2).join(', ')} and ${unreviewedUnder.length - 2} more` : unreviewedUnder.join(', ')} under it not reviewed by you` : ''
+    card.standing = pull.myReview && groupOf[card.id] === 'Complete' ? myReviewWords(pull.myReview) : card.myReview ? [myReviewWords(card.myReview), sinceReviewWords(pull), stackWords].filter(Boolean).join(' · ') : pull.section === 're-review' ? `pushed since your review, ${ago(pull.stateSince)}` : [firstReview, stackWords, `${pull.reason || 'waiting on you'}, ${ago(pull.stateSince)}`].filter(Boolean).join(' · ')
   }
 
   const mentionAsks = new Set()
@@ -1038,7 +1059,7 @@ const buildState = () => {
     card.waitsOn = mine.waits[card.id] || null
     card.checkFailed = mine.checkFailed[card.id] || null
     const agentStillWorking = Boolean(card.agent) && card.agent.state === 'working'
-    if (['queued', 'in-progress'].includes(card.state) && !agentStillWorking && !card.materials.length && sources[card.id] && sources[card.id].task) card.materials = derivedMaterials(sources[card.id].task, card.id, card.url)
+    if (['queued', 'in-progress'].includes(card.state) && !agentStillWorking && !card.materials.length && sources[card.id] && sources[card.id].task) card.materials = withDescriptionEditor(derivedMaterials(sources[card.id].task, card.id, card.url), sources[card.id].task, card.id)
     const ownPull = sources[card.id] && sources[card.id].pull && sources[card.id].pull.author === me
     const brokenPull = Boolean(ownPull) && (sources[card.id].pull.conflict || sources[card.id].pull.checks === 'fail')
     card.waitsOnTeammate = Boolean(ownPull) && !brokenPull && (sectionOf[card.id] === 'Ask' || (sectionOf[card.id] === 'Work' && groupOf[card.id] === 'Waiting for Review'))
@@ -1300,7 +1321,7 @@ const buildState = () => {
     if (hours <= chaseAfterDays * 24) return null
     const days = Math.floor(hours / 24)
     const names = waitingReviewers.map((reviewer) => nameOf(reviewer.login)).join(' and ')
-    return { since, days, why: `no review for ${days} working days: ask ${names || 'a reviewer'} again` }
+    return { since, days, why: `no review for ${days} working days: ask ${names || 'a reviewer'} again`, reviewers: waitingReviewers.map((reviewer) => reviewer.login) }
   }
   const addressOf = (card) => {
     const pull = sources[card.id] && sources[card.id].pull
@@ -1463,7 +1484,23 @@ const buildState = () => {
   const rankOf = (id) => (cards[id].blocked ? 4 : cards[id].ready ? 0 : cards[id].running ? 3 : cards[id].next && cards[id].next.who === 'others' ? 2 : 1)
   const sectionOrder = sectionNames.flatMap((name) => (groupNames[name] || ['']).flatMap((group) => placement.lists[`${name}:${group}`] || []))
   const baseOrder = [...new Set([...sectionOrder, ...projects.flatMap((project) => ordered(`project:${project.name}`, project.cards)), ...listedIds])]
-  const statusesOut = statusNames.map((name) => ({ name, number: statusNumbers[name] || null, cards: ordered(`status:${name}`, baseOrder.filter((id) => cards[id] && cards[id].listed && cards[id].status === name)).map((id, index) => ({ id, index })).sort((first, second) => rankOf(first.id) - rankOf(second.id) || first.index - second.index).map((entry) => entry.id) }))
+  const stackKeyOf = (id) => {
+    const pull = sources[id] && sources[id].pull
+    return pull && pull.author !== me && pull.stack ? `${pull.repository}#${pull.stack.bottom}` : null
+  }
+  const stacksTogether = (name, ids) => {
+    if (name !== reviewOthersStatus) return ids
+    const dragged = new Set(mine.order[`status:${name}`] || [])
+    const placed = new Set()
+    return ids.flatMap((id) => {
+      if (placed.has(id)) return []
+      const key = dragged.has(id) ? null : stackKeyOf(id)
+      const group = key ? ids.filter((other) => !dragged.has(other) && stackKeyOf(other) === key).sort((first, second) => sources[first].pull.stack.position - sources[second].pull.stack.position) : [id]
+      group.forEach((member) => placed.add(member))
+      return group
+    })
+  }
+  const statusesOut = statusNames.map((name) => ({ name, number: statusNumbers[name] || null, cards: stacksTogether(name, ordered(`status:${name}`, baseOrder.filter((id) => cards[id] && cards[id].listed && cards[id].status === name)).map((id, index) => ({ id, index })).sort((first, second) => rankOf(first.id) - rankOf(second.id) || first.index - second.index).map((entry) => entry.id)) }))
   lastBuiltCards = JSON.parse(JSON.stringify(cards))
   lastSuccessors = successors
   const moves = readLines(movesPath)
@@ -2188,12 +2225,15 @@ const handlers = {
       mine.day.hours[hour] = entry
     })
   },
-  '/api/asked': async ({ id, reviewer, asked }) => {
-    if (!id || !reviewer) return { status: 400, error: 'id or reviewer missing' }
+  '/api/asked': async ({ id, reviewer, reviewers, asked }) => {
+    const names = reviewers || (reviewer ? [reviewer] : [])
+    if (!id || !names.length) return { status: 400, error: 'id or reviewer missing' }
     updateMine((mine) => {
       const marks = mine.asked[id] || {}
-      if (asked) marks[loginOf(reviewer)] = typeof asked === 'string' ? asked : new Date().toISOString()
-      else delete marks[loginOf(reviewer)]
+      names.forEach((name) => {
+        if (asked) marks[loginOf(name)] = typeof asked === 'string' ? asked : new Date().toISOString()
+        else delete marks[loginOf(name)]
+      })
       mine.asked[id] = marks
     })
   },
@@ -2336,10 +2376,11 @@ const handlers = {
     })
   },
   '/api/log': async ({ text, from, card, images }) => {
-    const pictures = [].concat(images || []).map((image) => /^data:image\/(png|jpeg|gif|webp);base64,(.+)$/.exec(String(image)))
-    if (pictures.some((picture) => !picture)) return { status: 400, error: 'images must be png, jpeg, gif or webp data urls' }
-    const decoded = pictures.map((picture) => ({ extension: picture[1] === 'jpeg' ? 'jpg' : picture[1], bytes: Buffer.from(picture[2], 'base64') }))
-    if (decoded.some((picture) => picture.bytes.length > 10 * 1024 * 1024)) return { status: 413, error: 'an image is over 10 MB' }
+    const pictures = [].concat(images || []).map((image) => /^data:(image|video)\/(png|jpeg|gif|webp|mp4|quicktime|webm);base64,(.+)$/.exec(String(image)))
+    if (pictures.some((picture) => !picture || (picture[1] === 'image') !== ['png', 'jpeg', 'gif', 'webp'].includes(picture[2]))) return { status: 400, error: 'images must be png, jpeg, gif or webp data urls, videos mp4, mov or webm' }
+    const decoded = pictures.map((picture) => ({ video: picture[1] === 'video', extension: { jpeg: 'jpg', quicktime: 'mov' }[picture[2]] || picture[2], bytes: Buffer.from(picture[3], 'base64') }))
+    if (decoded.some((picture) => !picture.video && picture.bytes.length > 10 * 1024 * 1024)) return { status: 413, error: 'an image is over 10 MB' }
+    if (decoded.some((picture) => picture.video && picture.bytes.length > 40 * 1024 * 1024)) return { status: 413, error: 'a video is over 40 MB' }
     if (!text && !decoded.length) return { status: 400, error: 'text missing' }
     const ids = [].concat(card || [])
     const titles = ids.length ? buildState().state.cards : {}
@@ -2395,6 +2436,32 @@ const handlers = {
     const source = sources[id]
     if (source && source.pull && source.pull.author !== me) return { status: 409, error: 'a review is published from difit: write accept:, changes: or comment: in difit and press send comments' }
     return deliverToCard(id, `[publish]\n${description || ''}`)
+  },
+  '/api/pr-draft': async ({ id, title, labels, description }) => {
+    const source = buildState().sources[id]
+    if (!source || !(source.task || source.pull)) return { status: 404, error: 'no task or pull request on this card' }
+    if (source.pull && source.pull.author !== me) return { status: 409, error: 'not your pull request' }
+    const reference = source.task || { repo: source.pull.repository, branch: source.pull.head }
+    const file = taskPathOf(reference)
+    const fresh = readJson(file, source.task || { id: `${reference.repo}/${reference.branch}`, kind: 'mine', repo: reference.repo, branch: reference.branch, pull: source.pull.url })
+    const savedAt = new Date().toISOString()
+    writeJson(file, { ...fresh, title: String(title || '').trim() || fresh.title, labels: (Array.isArray(labels) ? labels : []).map((label) => String(label).trim()).filter(Boolean), description: String(description || ''), descriptionEditedAt: savedAt })
+    fs.writeFileSync(path.join(path.dirname(file), 'description.md'), String(description || ''))
+    return { status: 200, savedAt }
+  },
+  '/api/pr-attachment': async ({ id, name, data }) => {
+    const source = buildState().sources[id]
+    if (!source || !(source.task || source.pull)) return { status: 404, error: 'no task or pull request on this card' }
+    const encoded = /^data:[^;,]*;base64,(.+)$/.exec(String(data || ''))
+    if (!encoded) return { status: 400, error: 'data must be a base64 data url' }
+    const reference = source.task || { repo: source.pull.repository, branch: source.pull.head }
+    const directory = path.join(path.dirname(taskPathOf(reference)), 'attachments')
+    fs.mkdirSync(directory, { recursive: true })
+    const wanted = path.basename(String(name || 'file')).replace(/[^A-Za-z0-9._-]+/g, '-')
+    let saved = wanted
+    for (let copy = 2; fs.existsSync(path.join(directory, saved)); copy += 1) saved = `${copy}-${wanted}`
+    fs.writeFileSync(path.join(directory, saved), Buffer.from(encoded[1], 'base64'))
+    return { status: 200, path: `attachments/${saved}` }
   },
   '/api/terminal': async ({ id, session, sessionId, assistant }) => {
     if (assistant || id === assistantTaskId) {
@@ -2481,7 +2548,7 @@ const readBody = (request) =>
     let body = ''
     request.on('data', (chunk) => {
       body += chunk
-      if (body.length > 60000000) request.destroy()
+      if (body.length > 120000000) request.destroy()
     })
     request.on('end', () => {
       try {
@@ -2512,6 +2579,39 @@ const sendFile = (request, response, file) => {
   }
   response.writeHead(200, { 'content-type': type, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': 'no-store' })
   fs.createReadStream(file).pipe(response)
+}
+
+const labelsByRepository = new Map()
+const repositoryLabels = (repository) => {
+  if (!labelsByRepository.has(repository)) {
+    try {
+      labelsByRepository.set(repository, JSON.parse(run('gh', ['label', 'list', '-R', `${owner}/${repository}`, '--limit', '500', '--json', 'name'], home)).map((label) => label.name).sort((first, second) => first.localeCompare(second)))
+    } catch (error) {
+      console.log(`listing ${repository}'s labels failed: ${error.message}`)
+      return []
+    }
+  }
+  return labelsByRepository.get(repository)
+}
+const pullDraftOf = (given) => {
+  const { state, sources } = buildState()
+  const id = lastSuccessors[given] || given
+  const source = sources[id]
+  if (!source || !(source.task || source.pull)) return null
+  const reference = source.task || { repo: source.pull.repository, branch: source.pull.head }
+  const task = source.task ? readJson(taskPathOf(source.task), source.task) : null
+  const files = `/files/${[reference.repo, ...reference.branch.split('/')].map(encodeURIComponent).join('/')}/`
+  const shared = { id, files, pull: source.pull ? source.pull.url : null, number: source.pull ? source.pull.number : null, savedAt: (task && task.descriptionEditedAt) || null }
+  if (task && task.descriptionEditedAt) return { ...shared, from: 'edited', title: task.title || '', labels: task.labels || [], description: task.description || '' }
+  if (source.pull) {
+    try {
+      const onGitHub = JSON.parse(run('gh', ['pr', 'view', source.pull.url, '--json', 'title,body,labels'], home))
+      return { ...shared, from: 'github', title: onGitHub.title, labels: onGitHub.labels.map((label) => label.name), description: onGitHub.body }
+    } catch (error) {
+      console.log(`reading ${source.pull.url} for its description failed: ${error.message}`)
+    }
+  }
+  return { ...shared, from: task && task.description ? 'draft' : 'empty', title: (task && task.title) || state.cards[id].title || '', labels: (task && task.labels) || [], description: (task && task.description) || '' }
 }
 
 const taskPageKind = (file) => path.basename(file) === 'summary.html' ? 'context' : path.extname(file) === '.html' && path.basename(path.dirname(file)) === 'proof' ? 'proof' : null
@@ -2604,6 +2704,16 @@ const server = http.createServer(async (request, response) => {
       lastPolled = Date.now()
       if (returning && Date.now() - lastRefreshStarted >= refreshMilliseconds) syncTick()
       sendJson(response, 200, { ...buildState().state, localApps: localApps(), pageVersion: Math.max(...['index.html', 'buttons.js'].map((name) => fs.statSync(path.join(pageDirectory, name)).mtimeMs)) })
+      return
+    }
+    if (url.pathname === '/api/pr-draft') {
+      const draft = pullDraftOf(url.searchParams.get('id') || '')
+      sendJson(response, draft ? 200 : 404, draft || { error: 'no task or pull request on this card' })
+      return
+    }
+    if (url.pathname === '/api/pr-labels') {
+      const source = buildState().sources[lastSuccessors[url.searchParams.get('id')] || url.searchParams.get('id')]
+      sendJson(response, 200, { labels: source ? repositoryLabels(source.repository) : [] })
       return
     }
     if (url.pathname.startsWith('/log-images/')) {

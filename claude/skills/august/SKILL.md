@@ -59,7 +59,7 @@ More detail lives beside this file; read the one that fits when this page does n
 
 Experimental-Tools' own CLAUDE.local.md "Local Development" has its detail.
 
-- Experimental Tools now lives in valinor's `internal-tools/` (the old repo refuses new PRs): from `<worktree>/internal-tools`, `yarn install --frozen-lockfile` (Yarn 1.22), `node_modules/.bin/rescript watch`, then `PORT=<p> VITE_API_URL=http://localhost:<p>/backend BACKEND_PORT=<PLAY_HTTP_PORT> DEV_MOCK_USER=<camen's uuid> node_modules/.bin/vite -c ~/Projects/.Experimental-Tools-worktrees/driver/tools-main-today/bin-local/vite.local.config.js --port <p> --strictPort`, which signs in with no login form; that config (Camen's, only in the old repo) adds the mock-JWT proxy to the cwd's `vite.config.js` (worked 2026-12-10).
+- Experimental Tools now lives in valinor's `internal-tools/` (the old repo refuses new PRs): from `<worktree>/internal-tools`, `yarn install --frozen-lockfile` (Yarn 1.22), `node_modules/.bin/rescript watch`, then `PORT=<p> VITE_API_URL=http://localhost:<p>/backend BACKEND_PORT=<PLAY_HTTP_PORT> DEV_MOCK_USER=<camen's uuid> node_modules/.bin/vite -c ~/Projects/.Experimental-Tools-worktrees/driver/tools-main-today/bin-local/vite.local.config.js --port <p> --strictPort`, which signs in with no login form; that config (Camen's, only in the old repo) adds the mock-JWT proxy to the cwd's `vite.config.js` (worked 2026-12-10). Open it at `http://localhost:<p>`, not 127.0.0.1: this vite binds `[::1]` only, unlike the main frontend (2026-12-14).
 
 ## Signing in
 

@@ -32,6 +32,10 @@ Never push to their branch.
 | Comments in difit | Commit locally. Never push. |
 | "looks good", "looks good to me", "lgtm", 👍 or `accept:` in its difit, in any thread or wording | Verify, push, open the pull request with the description drafted on the card (`--description-file`); text after it is a change he wants made to that description first. `accept:` is the marker for a teammate's review; on his own work before a pull request any plain approval opens it, and asking him for `accept:` is wrong (he said, 2026-12-10, after a "looks good to me" was answered with a request for the marker). The card has no publish button (2026-11-24); a `[publish]` with a description that still arrives means the same. |
 
+## The title, labels and description
+
+They are his: he edits them in the card's "PR description" tab (`pr.html`, data.md's `description`), which saves into `task.json` and `description.md`. A pull request opens with what is there when he approves. One that already exists gets his text (`gh pr edit`, the review skill's Publish) only with a push he approved and only when `descriptionEditedAt` says he edited it; never a redraft of yours (2026-12-14).
+
 ## Never
 
 - Push because the fixes are ready or the tests pass: ready means ready for his look.
