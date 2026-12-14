@@ -20,6 +20,10 @@ Python and Scala backend developer, TypeScript/React when needed. Relearning Sca
 - Match the neighbouring code: same shape, same naming, same test structure as the files beside it.
 - A project's own conventions win where they conflict with these.
 
+## Estimates
+
+Don't estimate how long work would take unless I ask. When how long matters, to me or to a decision about whether something is worth doing, estimate the time for Claude to do it, never a human: a change a person would call "a couple of hours" is minutes of agent work, so "too much work" is almost never a reason to skip the better option (2026-12-14). Count what does take real time: builds, test runs, CI, waiting on a person.
+
 ## Editing
 
 Edit files with the Edit and Write tools, never `sed` or inline scripts.
