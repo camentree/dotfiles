@@ -2312,6 +2312,28 @@ const handlers = {
       projects.tasks[id].backlog = Boolean(backlog)
     })
   },
+  '/api/task-project': async ({ id, project }) => {
+    if (!readProjects().tasks[id]) return { status: 404, error: 'no by-hand task with this id' }
+    if (!readProjects().projects.some((entry) => entry.name === project)) return { status: 404, error: `no project ${project}` }
+    updateProjects((projects) => {
+      const task = projects.tasks[id]
+      const target = projects.projects.find((entry) => entry.name === project)
+      const ticket = task.ticket ? ticketIdOf(task.ticket) || task.ticket : null
+      for (const source of projects.projects.filter((entry) => entry !== target && entry.tasks.includes(id))) {
+        source.tasks = source.tasks.filter((taskId) => taskId !== id)
+        source.total = Math.max(0, source.total - 1)
+        if (ticket && source.tickets.includes(ticket)) {
+          source.tickets = source.tickets.filter((entry) => entry !== ticket)
+          if (!target.tickets.includes(ticket)) target.tickets.push(ticket)
+        }
+      }
+      if (!target.tasks.includes(id)) {
+        target.tasks.push(id)
+        target.total += 1
+      }
+      task.project = project
+    })
+  },
   '/api/task-explanation': async ({ id, explanation }) => {
     if (!readProjects().tasks[id]) return { status: 404, error: 'no by-hand task with this id' }
     updateProjects((projects) => {

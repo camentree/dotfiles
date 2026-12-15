@@ -343,6 +343,18 @@
   .facts .size { height: 20px; }
   .facts > span:last-child { white-space: normal; }
   .group { margin-bottom: 6px; }
+  .start-project { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 4px; margin-left: 48px; }
+  @media (max-width: 700px) {
+    .start-project { margin-left: 16px; }
+    .start-project > .group-head { flex-wrap: wrap; }
+    .start-project > .group-head .of { margin-left: 16px; }
+    .start-project > .group-head .bar { flex: 1; min-width: 60px; }
+  }
+  .start-project:first-child { border-top: 0; padding-top: 0; }
+  .start-project > .group-head { width: 100%; margin: 0 0 6px -2px; font-size: 14px; }
+  .start-project > .group-head .of { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .start-project > .group-head .bar { flex: none; width: 140px; height: 4px; border-radius: 2px; background: var(--track); position: relative; margin-left: 4px; }
+  .start-project > .group-head .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }
   .start-backlog { margin: 0 0 4px 14px; }
   .start-backlog .group-head { margin: 2px 0 6px -2px; font-weight: 500; font-size: 13px; color: var(--muted); }
   .ready-check { display: inline-flex; flex: none; color: var(--agent); }
@@ -1502,13 +1514,23 @@
   const startProjects = (ids) => {
     const named = state.projects.map((project) => ({ name: project.name, ids: ids.filter((id) => project.cards.includes(id)) }))
     const placed = new Set(named.flatMap((project) => project.ids))
-    return [...named, { name: 'No project', ids: ids.filter((id) => !placed.has(id)) }].filter((project) => project.ids.length).map((project) => ({ name: project.name, ready: project.ids.filter((id) => !backlogOf(id)), shelved: project.ids.filter(backlogOf) }))
+    const groups = named.filter((project) => project.ids.length).map((project) => ({ name: project.name, ready: project.ids.filter((id) => !backlogOf(id)), shelved: project.ids.filter(backlogOf) }))
+    const resting = (project) => state.projects.some((entry) => entry.name === project.name && entry.backlog) || !project.ready.length
+    const loose = ids.filter((id) => !placed.has(id))
+    const unplaced = loose.length ? [{ name: 'No project', ready: loose.filter((id) => !backlogOf(id)), shelved: loose.filter(backlogOf) }] : []
+    return [...groups.filter((project) => !resting(project)), ...groups.filter(resting), ...unplaced]
   }
   const startList = (ids) => startProjects(ids).map((project) => {
     const key = `everything:backlog:${project.name}`
     const open = groupOpen(key, true)
     const backlog = project.shelved.length ? `<section class="start-backlog" data-key="${escape(key)}"><button class="group-head${open ? ' open' : ''}" data-group="${escape(key)}" title="Tasks of ${escape(project.name)} whose ticket is in Linear's Backlog status. Not counted in the section's number. Click to ${open ? 'fold' : 'unfold'}"><span class="chev">›</span><span>Backlog</span><b>${project.shelved.length}</b></button>${open ? listOf(startWorkStatus, 'everything', project.shelved) : ''}</section>` : ''
-    return `<div class="track-head project-head"><span>${escape(project.name)}</span><b>${project.ready.length}</b></div>${project.ready.length ? listOf(startWorkStatus, 'everything', project.ready) : ''}${backlog}`
+    const projectKey = `everything:project:${project.name}`
+    const projectOpen = groupOpen(projectKey, !project.ready.length)
+    const served = state.projects.find((entry) => entry.name === project.name)
+    const progress = served ? projectProgress(served) : null
+    const words = progress ? `${progress.done} of ${progress.total} done${progress.shelved ? ` · + ${progress.shelved} in backlog` : ''}` : ''
+    const bar = progress ? `<span class="of">${words}</span><i class="bar" title="${escape(words)}"><b style="width:${progress.width}%"></b></i>` : ''
+    return `<section class="start-project" data-key="${escape(projectKey)}"><button class="group-head project-head${projectOpen ? ' open' : ''}" data-group="${escape(projectKey)}" title="${escape(project.name)}: ${project.ready.length} to start. Click to ${projectOpen ? 'fold' : 'unfold'}"><span class="chev">›</span><span>${escape(project.name)}</span><b>${project.ready.length}</b>${bar}</button>${projectOpen ? `${project.ready.length ? listOf(startWorkStatus, 'everything', project.ready) : ''}${backlog}` : ''}</section>`
   }).join('')
   const startRows = (ids, limit) => {
     const projects = startProjects(ids)
@@ -1582,11 +1604,16 @@
   const sideStatuses = () => [needsStatus, ...statusList()]
   const openIds = (project) => statusList().filter((status) => status !== 'Done').flatMap((status) => project.cards.filter((id) => statusOf(id) === status))
   const sideFolded = (key) => key.startsWith('panel:backlog:') || key.startsWith('panel:done:') ||foldedAtFirst.includes(key.replace('panel:status:', '')) || state.projects.some((project) => key === `panel:project:${project.name}` && (project.backlog || !openIds(project).length))
+  const shelvedOf = (project) => openIds(project).filter((id) => state.cards[id].status === startWorkStatus && (project.backlog || state.cards[id].backlog))
+  const projectProgress = (project) => {
+    const shelved = shelvedOf(project).length
+    const total = project.total - shelved
+    return { done: project.done, total: total, shelved: shelved, width: total ? Math.round(project.done / total * 100) : 0 }
+  }
   const sideProject = (project) => {
-    const shelved = project.backlog ? [] : openIds(project).filter((id) => state.cards[id].backlog && state.cards[id].status === startWorkStatus)
+    const shelved = shelvedOf(project)
     const ids = openIds(project).filter((id) => !shelved.includes(id))
-    const total = project.total - shelved.length
-    const width = total ? Math.round(project.done / total * 100) : 0
+    const { total, width } = projectProgress(project)
     const due = project.due ? ` · due ${new Date(`${project.due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
     const head = `<span class="name">${escape(project.name)}</span><span class="of">${project.done} of ${total}${due}</span><i class="bar"><b style="width:${width}%"></b></i>`
     const backlog = shelved.length ? sideGroup(`backlog:${project.name}`, `<span class="name">Backlog</span><b>${shelved.length}</b>`, shelved, true) : ''
@@ -2209,6 +2236,7 @@
     if (!item || !item.listed) return
     if (filters.project && item.project !== filters.project) filters.project = null
     groupsOpen[`everything:${item.status}`] = true
+    if (item.status === startWorkStatus) startProjects([id]).forEach((project) => { groupsOpen[`everything:project:${project.name}`] = true })
     if (item.status === startWorkStatus && backlogOf(id)) startProjects([id]).forEach((project) => { groupsOpen[`everything:backlog:${project.name}`] = true })
     saveGroups()
     ui.chosen = id
@@ -2829,7 +2857,7 @@
     const groupHead = event.target.closest('[data-group]')
     if (groupHead) {
       const key = groupHead.dataset.group
-      groupsOpen[key] = !groupOpen(key, key.startsWith('everything:backlog:') || foldedAtFirst.includes(key.replace('everything:', '')))
+      groupsOpen[key] = !groupHead.classList.contains('open')
       saveGroups()
       growing(`#view section[data-key="${CSS.escape(key)}"]`, render)
       return

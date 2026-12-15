@@ -13,7 +13,7 @@ Rules for every edit:
 - Do not commit, push, or run `nix-rebuild` in the dotfiles repo. He reviews skill edits there as uncommitted changes.
 - `gh` is at `/etc/profiles/per-user/camen/bin/gh` and may be missing from PATH.
 - Test scripts that write the data files against copies: `HOME=<scratch> node ~/.claude/scripts/<script>` with the folder copied to `<scratch>/Documents/notes/today`; add `GH_TOKEN=$(gh auth token)` for scripts that call `gh`, since a changed `HOME` hides its keychain login.
-- Never open a browser window or tab he can see (no `open`, no osascript, no browser tools driving his Chrome or Safari): it takes his focus. Check the page headless, from Chrome's binary with a throwaway `--user-data-dir`.
+- Never open a browser window or tab he can see (no `open`, no osascript, no browser tools driving his Chrome or Safari): it takes his focus. Check the page headless, from `~/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell` with a throwaway `--user-data-dir`, never `/Applications/Google Chrome.app` (a headless run of it left behind is the Chrome his Dock icon opens, with no window, 2026-12-15), and stop it by pid when done.
 - After touching the data files or scripts, run `node ~/.claude/scripts/today-check.cjs` and report what it prints.
 - Report anything wrong you notice in the skill, page or scripts, and fix it when the session says to.
 

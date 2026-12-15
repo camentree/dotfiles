@@ -52,6 +52,11 @@ code { font-size: .88em; background: color-mix(in srgb, var(--line) 55%, transpa
 pre.command { background: color-mix(in srgb, var(--line) 40%, transparent); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font-size: .85rem; line-height: 1.45; }
 pre.command code { background: none; padding: 0; }
 figure { margin: 14px 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.pair figure { margin: 0; }
+@media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--line); color: var(--fg); }
+details > .body h3 { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); }
 figure img, figure video { max-width: 100%; border: 1px solid var(--line); border-radius: 8px; }
 figcaption { color: var(--muted); font-size: .9rem; }
 @media (max-width: 560px) { .progress .state { display: none; } .progress .name { font-size: .78rem; } }
