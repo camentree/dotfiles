@@ -21,7 +21,6 @@ let
 
   oneOffsRoot = "${projectsDirectory}/one-offs";
   parallaxRoot = "${projectsDirectory}/parallax";
-  homeAssistantRoot = "${projectsDirectory}/home-assistant";
   tuvuRoot = "${projectsDirectory}/tuvu";
 
   # environments
@@ -182,6 +181,14 @@ $(tail -c 8000 "$output")"
       types { application/manifest+json webmanifest; }
       default_type application/octet-stream;
       access_log off;
+      # Compress before the tunnel: cloudflared carries what nginx sends, so an
+      # uncompressed JSON response crosses the home uplink at full size and is only
+      # compressed at Cloudflare's edge. The app's launch calls are ~1.4 MB raw.
+      gzip on;
+      gzip_proxied any;
+      gzip_comp_level 5;
+      gzip_min_length 1024;
+      gzip_types application/json application/javascript text/css text/plain image/svg+xml application/manifest+json;
       client_body_temp_path /tmp/nginx-client;
       proxy_temp_path /tmp/nginx-proxy;
       fastcgi_temp_path /tmp/nginx-fastcgi;
@@ -291,7 +298,6 @@ in
         google-cloud-sdk
         msmtp
         nginx
-        ntfy-sh
         playwright-driver.browsers
       ];
 
@@ -360,32 +366,10 @@ in
         };
       };
 
-      launchd.daemons.home-assistant = {
-        serviceConfig = {
-          # Runs the repo's script directly (not via bash) so Login Items shows its name.
-          # Stays a root daemon: as a user agent, macOS's Local Network privacy blocked
-          # the HomeKit bridge's Bonjour broadcasts. KeepAlive.PathState below replaces
-          # the old `test -x` guard by only starting it once the script exists.
-          ProgramArguments = [ "${homeAssistantRoot}/scripts/home-assistant" ];
-          KeepAlive = {
-            PathState = {
-              "${homeAssistantRoot}/scripts/home-assistant" = true;
-            };
-            NetworkState = true;
-          };
-          RunAtLoad = true;
-          StandardOutPath = "/tmp/home-assistant.stdout.log";
-          StandardErrorPath = "/tmp/home-assistant.stderr.log";
-          WorkingDirectory = homeAssistantRoot;
-          EnvironmentVariables = baseEnvironment;
-        };
-      };
-
       # ===== applications =====
 
       launchd.user.agents.parallax-mcp = parallaxService "mcp";
       launchd.user.agents.parallax-http = parallaxService "http";
-      launchd.user.agents.parallax-ntfy = parallaxService "ntfy";
 
       # One worker: quizzes live in a JSON file that every write reads, changes,
       # and rewrites whole, so two workers could drop each other's writes.
