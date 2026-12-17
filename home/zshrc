@@ -108,8 +108,10 @@ APPLESCRIPT
 ## Functions -- Claude Tab Status
 [[ -z "$OUTER_TTY" && -n "$TTY" ]] && rm -f "$HOME/.claude/tab-names/${TTY:t}"
 
+# A Ghostty window opened by a Claude session inherits CLAUDE_CODE_CHILD_SESSION,
+# which turns transcript saving off in every tab of it; force it back on.
 function claude() {
-  CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1 OUTER_TTY=${OUTER_TTY:-$TTY} command claude "$@"
+  CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1 CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1 OUTER_TTY=${OUTER_TTY:-$TTY} command claude "$@"
 }
 
 function tabname () {

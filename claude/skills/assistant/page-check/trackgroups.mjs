@@ -1,0 +1,17 @@
+import { createRequire } from 'node:module'
+const require = createRequire('/Users/camen/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/')
+const { chromium } = require('playwright-core')
+const [port, shot] = process.argv.slice(2)
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' })
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 1100 } })).newPage()
+const problems = []
+page.on('pageerror', (error) => problems.push(error.message))
+await page.goto(`http://localhost:${port}/#view=focus`)
+await page.waitForSelector('#view > *', { state: 'attached' })
+await page.waitForTimeout(700)
+const groups = await page.evaluate(() => [...document.querySelectorAll('#view .track-head')].map((head) => `${head.textContent.trim()}: ${[...head.nextElementSibling.querySelectorAll('.task')].map((card) => `${card.dataset.id} (${card.dataset.status})`).join(', ')}`))
+console.log(groups.join('\n'))
+console.log([...await page.locator('#view h4.lead').allTextContents()].join(' | '))
+console.log(problems.length ? `page errors: ${problems.join(' | ')}` : 'no page errors')
+await page.screenshot({ path: shot })
+await browser.close()
