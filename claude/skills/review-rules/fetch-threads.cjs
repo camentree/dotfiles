@@ -12,6 +12,7 @@ const sinceIndex = argumentList.indexOf("--since");
 const since = sinceIndex >= 0
   ? argumentList[sinceIndex + 1]
   : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const sinceDate = new Date(since);
 
 const portedPrefix = /^\*\*([^*]+)\*\* wrote on (?:`([^`]+)`(?: line `(\d+)`)? on )?\[the old pull request\]\(([^)]+)\)(?: on [^:\n]*)?:\s*\n/;
 const portedReply = /\n\n\*\*([^*]+)\*\* \[replied\]\(([^)]+)\)(?: on [^:\n]*)?:\s*\n/;
@@ -88,7 +89,8 @@ function readComment(node) {
   const login = node.author ? node.author.login : "ghost";
   const ported = splitPorted(node.body || "");
   if (ported && login === pullRequestAuthor) {
-    return ported.comments.map((comment) => ({
+    return ported.comments.map((comment, index) => ({
+      url: index === 0 ? node.url : comment.url,
       reviewer: comment.login,
       body: comment.body,
       ported: true,
@@ -98,14 +100,14 @@ function readComment(node) {
       line: ported.line,
     }));
   }
-  return [{ reviewer: login, body: (node.body || "").trim(), ported: false, bot: isBot(login, node.author && node.author.__typename) }];
+  return [{ url: node.url, reviewer: login, body: (node.body || "").trim(), ported: false, bot: isBot(login, node.author && node.author.__typename) }];
 }
 
 function keep(comment) {
   if (!comment.body) return false;
   if (comment.reviewer === pullRequestAuthor) return false;
   if (comment.bot && !keepBots) return false;
-  return true;
+  return !comment.createdAt || new Date(comment.createdAt) >= sinceDate;
 }
 
 function entriesFor(pullRequest, thread, comments) {
@@ -118,6 +120,7 @@ function entriesFor(pullRequest, thread, comments) {
       url: thread.url,
       diffHunk: thread.diffHunk || null,
     },
+    url: comment.url,
     reviewer: comment.reviewer,
     body: comment.body,
     ported: comment.ported,
@@ -133,7 +136,7 @@ const pullRequests = JSON.parse(runGh([
   "--repo", `${repositoryOwner}/${repositoryName}`,
   "--author", pullRequestAuthor,
   "--state", "all",
-  "--search", `updated:>=${since}`,
+  "--search", `updated:>=${since.slice(0, 10)}`,
   "--json", "number,title,url",
   "--limit", "200",
 ]));

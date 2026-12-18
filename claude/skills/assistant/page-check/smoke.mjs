@@ -5,7 +5,7 @@ const [engine, port, theme = 'light'] = process.argv.slice(2)
 const shots = process.env.SHOTS || '/tmp/work-page-shots'
 const browser = engine === 'webkit'
   ? await webkit.launch({ executablePath: `${process.env.HOME}/Library/Caches/ms-playwright/webkit-2370/pw_run.sh` })
-  : await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' })
+  : await chromium.launch({ executablePath: `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell` })
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: theme })
 const page = await context.newPage()
 const problems = []

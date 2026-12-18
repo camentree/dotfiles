@@ -8,7 +8,7 @@ const { repositories, fields: queueFields, migratedFromPattern: queueMigratedFro
 const owner = 'augusthealth'
 const me = 'camentree'
 const team = 'move-ins'
-const workDirectory = path.join(process.env.HOME, 'Documents/notes/work')
+const workDirectory = path.join(process.env.HOME, 'work')
 const githubPath = path.join(workDirectory, 'github.json')
 const cachePath = path.join(workDirectory, 'github-cache.json')
 const staleMilliseconds = 30 * 60 * 1000
@@ -28,9 +28,9 @@ const fullFields = `number url title body isDraft createdAt state updatedAt auth
   labels(first: 20) { nodes { name } }
   reviewRequests(first: 15) { nodes { requestedReviewer { __typename ... on User { login } ... on Team { slug } } } }
   commits(last: 1) { nodes { commit { committedDate authoredDate statusCheckRollup { state contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } } } } } } }
-  recentCommits: commits(last: 50) { nodes { commit { committedDate } } }
+  recentCommits: commits(last: 50) { nodes { commit { oid committedDate authoredDate } } }
   latestReviews(first: 20) { nodes { author { __typename login } state submittedAt } }
-  pendingReviews: reviews(states: PENDING, first: 5) { nodes { author { login } } }
+  pendingReviews: reviews(states: PENDING, first: 5) { nodes { author { login } comments { totalCount } } }
   reviewThreads(first: 100) { nodes { isResolved comments(first: 20) { nodes { author { __typename login } createdAt body } } ${lastCommentField} } }
   comments(last: 50) { nodes { author { __typename login } createdAt body } }
   timelineItems(first: 50, itemTypes: [REVIEW_REQUESTED_EVENT]) { nodes { ... on ReviewRequestedEvent { requestedReviewer { __typename ... on User { login } ... on Team { slug } } } } }
@@ -224,6 +224,25 @@ const reviewedByOf = (extra, author) => {
 const requestedAt = (extra, name) => latest(extra.requestEvents.nodes.filter((node) => node.requestedReviewer && (node.requestedReviewer.login || node.requestedReviewer.slug) === name).map((node) => node.createdAt))
 const lastReviewOf = (extra) => latest(extra.latestReviews.nodes.filter((review) => review.author && review.author.login !== me).map((review) => review.submittedAt))
 const conflictOf = (extra) => extra.mergeable === 'CONFLICTING' || extra.mergeStateStatus === 'DIRTY'
+const checkRunsOf = (extra) => {
+  const rollup = extra.commits.nodes.length ? extra.commits.nodes[0].commit.statusCheckRollup : null
+  return ((rollup && rollup.contexts && rollup.contexts.nodes) || [])
+    .filter((check) => !(check.__typename !== 'StatusContext' && check.status === 'COMPLETED' && ['SKIPPED', 'NEUTRAL', 'CANCELLED'].includes(check.conclusion)))
+    .map((check) => {
+      if (check.__typename === 'StatusContext') return { name: check.context, result: check.state === 'SUCCESS' ? 'success' : ['FAILURE', 'ERROR'].includes(check.state) ? 'failed' : 'running' }
+      return { name: check.name, result: check.status !== 'COMPLETED' ? 'running' : ['FAILURE', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].includes(check.conclusion) ? 'failed' : 'success' }
+    })
+}
+const reviewsByOf = (extra, author) => {
+  const startedBy = (login) => extra.reviewThreads.nodes.filter((thread) => thread.comments.nodes.length > 0 && thread.comments.nodes[0].author && thread.comments.nodes[0].author.login === login).length
+  const reviewed = extra.latestReviews.nodes.filter((review) => review.author && review.author.login !== author && review.state !== 'PENDING')
+  const commentedOnly = [...new Map(extra.reviewThreads.nodes.filter((thread) => thread.comments.nodes.length > 0 && thread.comments.nodes[0].author).map((thread) => [thread.comments.nodes[0].author.login, thread.comments.nodes[0]])).values()]
+    .filter((comment) => comment.author.login !== author && !reviewed.some((review) => review.author.login === comment.author.login))
+  return [
+    ...reviewed.map((review) => ({ login: review.author.login, bot: isBotAuthor(review.author), state: review.state, at: review.submittedAt, comments: startedBy(review.author.login) })),
+    ...commentedOnly.map((comment) => ({ login: comment.author.login, bot: isBotAuthor(comment.author), state: 'COMMENTED', at: comment.createdAt, comments: startedBy(comment.author.login) }))
+  ]
+}
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
@@ -265,6 +284,8 @@ const mine = myPulls.map((pull) => {
     reviewCount: extra.latestReviews.nodes.filter((review) => review.author && review.author.login !== me && !isBotAuthor(review.author)).length,
     reviewDecision: pull.reviewDecision,
     reviewedBy: reviewedByOf(extra, me),
+    reviewsBy: reviewsByOf(extra, me),
+    checkRuns: checkRunsOf(extra),
     labels: pull.labels,
     reviewers: pull.needs.map((login) => ({ login, ...pull.reviews[login], requestedAt: requestedAt(extra, login) })),
     teamsPending: pull.requestedTeams,
@@ -347,6 +368,7 @@ const teammates = reviewDetails.map((entry) => {
     base: extra.baseRefName,
     head: extra.headRefName,
     headSha: extra.headRefOid,
+    commits: extra.recentCommits && extra.recentCommits.nodes.every((node) => node.commit.oid) ? extra.recentCommits.nodes.map((node) => ({ oid: node.commit.oid.slice(0, 10), authored: node.commit.authoredDate })) : null,
     stackedOn: headsByRepository.get(`${entry.repository}:${extra.baseRefName}`) || null,
     stack: teammateStackOf(entry.url),
     createdAt: entry.createdAt,
@@ -360,6 +382,9 @@ const teammates = reviewDetails.map((entry) => {
     reviews: extra.latestReviews.nodes.filter((review) => review.author).map((review) => ({ login: review.author.login, state: review.state, submittedAt: review.submittedAt })),
     threads: threadsOf(extra, openThread),
     reviewedBy: reviewedByOf(extra, entry.author),
+    reviewsBy: reviewsByOf(extra, entry.author),
+    checkRuns: checkRunsOf(extra),
+    conflict: conflictOf(extra),
     section: entry.section,
     needsMe: Boolean(entry.needsMe),
     why: entry.why || queued.why || null,
@@ -372,6 +397,7 @@ const teammates = reviewDetails.map((entry) => {
     authorActivity,
     respondedSinceReview: Boolean(myReview) && Boolean(authorActivity) && authorActivity > myReview.submittedAt,
     pendingReview: Boolean(entry.pendingReview),
+    pendingComments: extra.pendingReviews.nodes.filter((review) => review.author && review.author.login === me && review.comments).map((review) => review.comments.totalCount)[0] ?? null,
     watched: Boolean(entry.watched),
     mentionOnly: Boolean(entry.mentionOnly),
     mention: mentionOf(extra),

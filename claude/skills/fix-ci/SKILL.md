@@ -18,7 +18,7 @@ Only his own pull requests: the author is `camentree`. Anyone else's: stop, `--s
 
 ## Reporting
 
-This session is the only writer of the task's `task.json`: `node ~/.claude/scripts/task-set.cjs` from the worktree. At the start `--pull <url> --kind mine --state working --doing "fixing CI: reading logs"`, then `--doing` at least every 10 minutes, always starting "fixing CI:" so the card says which kind of agent it is (he asked, 2026-11-25). Once a question is answered, `--question-clear` and `--state working`: `--question ""` posts an empty question and leaves the card blocked (2026-12-09).
+This session is the only writer of the task's `task.json`: `node ~/.claude/scripts/task-set.cjs` from the worktree. At the start `--pull <url> --kind mine --state working --doing "fixing CI: reading logs"`, then `--doing` at least every 10 minutes, always starting "fixing CI:" so the card says which kind of agent it is (he asked, 2026-11-25), and when finished "done: <what was produced>" ("done: checks passing", "done: Jest still failing on master too"), since the card's agent line shows it as written (2026-12-15). Once a question is answered, `--question-clear` and `--state working`: `--question ""` posts an empty question and leaves the card blocked (2026-12-09).
 
 ## Steps
 

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review suggestions</title>
+<link rel="icon" href="/icons/work.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f4f6;
+    --card: #ffffff;
+    --text: #1d1d20;
+    --muted: #74767e;
+    --quiet: #62646c;
+    --faint: #b4b6bd;
+    --line: #dcdce2;
+    --field: #f1f1f4;
+    --accent: #5b5bd6;
+    --track: #dfdff0;
+    --failure: #c4372a;
+    --on-accent: #ffffff;
+    --hover: #ecebfa;
+    --radius: 8px;
+  }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --page: #0e0e10;
+    --card: #19191c;
+    --text: #e9e9ec;
+    --muted: #8b8d96;
+    --quiet: #9698a1;
+    --faint: #55575f;
+    --line: #2d2d33;
+    --field: #232327;
+    --accent: #8f94f2;
+    --track: #2a2c40;
+    --failure: #ef8a7b;
+    --on-accent: #14141c;
+    --hover: #20203a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  main { max-width: 672px; margin: 0 auto; padding: 28px 16px 96px; }
+  button { font: inherit; color: inherit; background: none; border: 0; border-radius: var(--radius); padding: 0; cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--quiet); }
+  .top a { text-decoration: none; }
+  .top a:hover { color: var(--text); }
+  .bar { height: 3px; margin-top: 10px; border-radius: 2px; background: var(--track); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width 0.2s ease; }
+  .problem { margin: 12px 0 0; font-size: 13px; color: var(--failure); }
+  .undo { display: flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; color: var(--quiet); }
+  .undo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .undo button { color: var(--accent); font-weight: 600; flex: none; }
+  .undo button:hover { text-decoration: underline; }
+  kbd { font: 11px/1 ui-monospace, Menlo, monospace; color: var(--quiet); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 28px 28px 20px; }
+  .card.fresh { animation: arrive 120ms ease-out; }
+  @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+  .tags { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--quiet); }
+  .tag { border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; color: var(--text); font-weight: 500; }
+  h1 { margin: 14px 0 0; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  h1.long { font-size: 17px; line-height: 1.4; -webkit-line-clamp: 4; }
+  .idea { margin: 8px 0 0; }
+  blockquote { margin: 20px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--faint); }
+  blockquote cite { display: block; font-style: normal; font-size: 12.5px; color: var(--quiet); }
+  blockquote p { margin: 2px 0 0; font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .more-link { margin-top: 12px; font-size: 13px; color: var(--quiet); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+  .more-link:hover { color: var(--text); }
+  .more { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+  .more p { margin: 0 0 10px; }
+  .more pre { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); font: 12px/1.45 ui-monospace, Menlo, monospace; overflow: auto; max-height: 200px; }
+  .more a { display: block; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more a:hover { color: var(--text); }
+  .said { margin: 20px 0 -8px; font-size: 13px; color: var(--quiet); }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 24px; }
+  .choices > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .choice { width: 100%; height: 46px; border-radius: var(--radius); font-size: 15px; font-weight: 600; border: 1.5px solid transparent; }
+  .choice.yes { background: var(--accent); color: var(--on-accent); }
+  .choice.yes:hover { filter: brightness(1.08); }
+  .choice.but { border-color: var(--accent); color: var(--accent); }
+  .choice.but:hover { background: var(--hover); }
+  .choice.no { border-color: var(--line); color: var(--text); font-weight: 500; }
+  .choice.no:hover { background: var(--field); }
+  .but-row { margin-top: 24px; }
+  .but-row input { width: 100%; height: 46px; border-radius: var(--radius); border: 1.5px solid var(--accent); background: var(--card); color: var(--text); font: inherit; padding: 0 14px; }
+  .but-row input::placeholder { color: var(--quiet); }
+  .but-row input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .but-row small { display: block; margin-top: 6px; height: 11px; font-size: 11px; line-height: 1; color: var(--quiet); text-align: center; }
+  h2 { margin: 36px 0 6px; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: var(--quiet); }
+  h2 button { font-weight: 600; }
+  h2 button:hover { color: var(--text); }
+  h2 .chevron { display: inline-block; width: 12px; transition: transform 0.15s; }
+  h2 .chevron.open { transform: rotate(90deg); }
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; height: 32px; padding: 0 12px; border-radius: var(--radius); text-align: left; font-size: 14px; }
+  .row:hover { background: var(--hover); }
+  .row .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .area { margin-left: auto; flex: none; font-size: 12px; color: var(--quiet); }
+  .row .mark { flex: none; width: 44px; font-size: 12.5px; color: var(--quiet); }
+  .row .mark.yes, .row .mark.yes-but { color: var(--accent); }
+  .row .note { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--quiet); }
+  .row .title.decided { flex: 0 1 auto; }
+  .caught { margin: 72px 0 24px; text-align: center; color: var(--quiet); }
+  @media (max-width: 520px) {
+    main { padding-top: 18px; }
+    .card { padding: 20px 18px 18px; }
+    h1 { font-size: 20px; }
+    .choices { grid-template-columns: 1fr; }
+    .choices kbd, .undo kbd { display: none; }
+    .choices > div { gap: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card.fresh { animation: none; }
+    .bar i, h2 .chevron { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a href="/" title="Back to the work page. Escape does the same">← Work page</a><span id="count"></span></div>
+  <div class="bar"><i id="bar-fill"></i></div>
+  <div id="view"></div>
+</main>
+<script>
+  const decidedStatuses = ['yes', 'no', 'yes-but']
+  const statusWords = { yes: 'yes', no: 'no', 'yes-but': 'yes, but' }
+  const markWords = { yes: '✓ yes', no: '✕ no', 'yes-but': '✓ but' }
+  const view = document.getElementById('view')
+  let suggestions = []
+  let loaded = false
+  let currentId = null
+  let moreOpen = false
+  let butOpen = false
+  let butText = ''
+  let decidedOpen = false
+  let lastDecision = null
+  let problem = ''
+  let pendingPosts = 0
+
+  const escape = (text) => String(text == null ? '' : text).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]))
+  const isDecided = (suggestion) => decidedStatuses.includes(suggestion.status)
+  const waiting = () => suggestions.filter((suggestion) => !isDecided(suggestion))
+  const decided = () => suggestions.filter(isDecided).sort((first, second) => String(second.statusAt || '').localeCompare(String(first.statusAt || '')))
+  const current = () => suggestions.find((suggestion) => suggestion.id === currentId) || null
+  const titleOf = (suggestion) => suggestion.title || suggestion.line || suggestion.id
+  const plain = (text) => String(text || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/[*`]/g, '').replace(/\s+/g, ' ').trim()
+  const quoteOf = (suggestion) => {
+    const example = suggestion.example || {}
+    const words = plain(suggestion.quote || example.quote)
+    const reviewerIndex = (suggestion.raisedBy || []).indexOf(example.reviewer)
+    const pullNumber = ((example.url || '').match(/\/pull\/(\d+)/) || [])[1]
+    return {
+      words: words.length > 200 ? `${words.slice(0, 199).trimEnd()}…` : words,
+      by: suggestion.quoteBy || (suggestion.raisedNames || [])[reviewerIndex] || example.reviewer || '',
+      pull: suggestion.quotePull || (pullNumber ? `#${pullNumber}` : '')
+    }
+  }
+  const raisedOf = (suggestion) => {
+    const names = [...new Set((suggestion.raisedNames || []).map((name) => name.split(' ')[0]))]
+    const hits = Number(suggestion.hits) || 0
+    return [names.join(' and '), hits ? `${hits} ${hits === 1 ? 'time' : 'times'}` : ''].filter(Boolean).join(' · ')
+  }
+
+  const moreOf = (suggestion) => {
+    const example = suggestion.example || {}
+    const seen = new Set()
+    const pulls = (suggestion.pulls || []).filter((pull) => !seen.has(pull.number) && seen.add(pull.number))
+    return `<div class="more">
+      ${suggestion.line && suggestion.line !== titleOf(suggestion) ? `<p>${escape(suggestion.line)}</p>` : ''}
+      ${suggestion.conflictsWith ? `<p>Conflicts with a line you have: “${escape(suggestion.conflictsWith.line)}”</p>` : ''}
+      ${example.diffHunk ? `<pre>${escape(example.diffHunk)}</pre>` : ''}
+      ${pulls.map((pull) => `<a href="${escape(pull.threadUrl)}" target="_blank" rel="noopener">#${escape(pull.number)} ${escape(pull.title)}</a>`).join('')}
+    </div>`
+  }
+  const cardOf = (suggestion, fresh) => {
+    const quote = quoteOf(suggestion)
+    const title = titleOf(suggestion)
+    const raised = raisedOf(suggestion)
+    const quoteHead = [quote.by, quote.pull].filter(Boolean).join(' on ')
+    const said = isDecided(suggestion) ? `<p class="said">You said ${statusWords[suggestion.status]}${suggestion.status === 'yes-but' && suggestion.note ? `: “${escape(suggestion.note)}”` : ''}</p>` : ''
+    const choices = butOpen
+      ? `<div class="but-row"><input id="but" type="text" placeholder="but…" aria-label="Yes, but" value="${escape(butText)}" autocomplete="off"><small>Enter saves · Esc goes back</small></div>`
+      : `<div class="choices">
+          <div><button class="choice yes" data-decide="yes">Yes</button><kbd>Y</kbd></div>
+          <div><button class="choice but" data-but>Yes, but…</button><kbd>B</kbd></div>
+          <div><button class="choice no" data-decide="no">No</button><kbd>N</kbd></div>
+        </div>`
+    return `<article class="card${fresh ? ' fresh' : ''}">
+      <div class="tags">${suggestion.area ? `<span class="tag">${escape(suggestion.area)}</span>` : ''}${raised ? `<span>${escape(raised)}</span>` : ''}</div>
+      <h1${title.length > 70 ? ' class="long"' : ''}>${escape(title)}</h1>
+      ${suggestion.idea ? `<p class="idea">${escape(suggestion.idea)}</p>` : ''}
+      ${quote.words ? `<blockquote>${quoteHead ? `<cite>${escape(quoteHead)}</cite>` : ''}<p>${escape(quote.words)}</p></blockquote>` : ''}
+      <button class="more-link" data-more aria-expanded="${moreOpen}" title="The full line, the diff and the pull requests · M">${moreOpen ? 'less' : 'more'}</button>
+      ${moreOpen ? moreOf(suggestion) : ''}
+      ${said}
+      ${choices}
+    </article>`
+  }
+  const render = (fresh) => {
+    const total = suggestions.length
+    const done = decided()
+    const shown = current()
+    const queue = waiting().filter((suggestion) => suggestion !== shown)
+    const count = document.getElementById('count')
+    count.textContent = loaded && total ? `${total - done.length} left` : ''
+    count.title = `${done.length} of ${total} decided`
+    document.getElementById('bar-fill').style.width = total ? `${(done.length / total) * 100}%` : '0'
+    const undo = lastDecision && current() !== suggestions.find((suggestion) => suggestion.id === lastDecision.id)
+      ? `<div class="undo"><span>${escape(markWords[lastDecision.now])} · ${escape(lastDecision.title)}</span><button data-undo title="Take that decision back · U">Undo</button><kbd>U</kbd></div>`
+      : '<div class="undo"></div>'
+    const caughtUp = loaded && !shown
+    const upNext = queue.length ? `<h2>Up next</h2>${queue.map((suggestion) => `<button class="row" data-open="${escape(suggestion.id)}"><span class="title">${escape(titleOf(suggestion))}</span><span class="area">${escape(suggestion.area || '')}</span></button>`).join('')}` : ''
+    const decidedRows = decidedOpen || caughtUp ? done.map((suggestion) => `<button class="row" data-open="${escape(suggestion.id)}" title="Open it again to change the decision"><span class="mark ${suggestion.status}">${markWords[suggestion.status]}</span><span class="title decided">${escape(titleOf(suggestion))}</span><span class="note">${suggestion.status === 'yes-but' ? escape(suggestion.note || '') : ''}</span></button>`).join('') : ''
+    const decidedList = done.length ? `<h2><button data-decided-toggle aria-expanded="${decidedOpen || caughtUp}"><span class="chevron${decidedOpen || caughtUp ? ' open' : ''}">›</span>Decided · ${done.length}</button></h2>${decidedRows}` : ''
+    view.innerHTML = `${problem ? `<p class="problem">${escape(problem)}</p>` : ''}${undo}${shown ? cardOf(shown, fresh) : ''}${caughtUp ? '<p class="caught">All caught up · next look Monday</p>' : ''}${upNext}${decidedList}`
+    const butField = document.getElementById('but')
+    if (butField) {
+      butField.focus()
+      butField.setSelectionRange(butField.value.length, butField.value.length)
+    }
+  }
+
+  const load = async () => {
+    try {
+      const response = await fetch('/api/state')
+      const state = await response.json()
+      const found = ((state.reviewSuggestions || {}).suggestions || []).slice()
+      suggestions = found.sort((first, second) => (Number(second.hits) || 0) - (Number(first.hits) || 0))
+      loaded = true
+      problem = ''
+    } catch (error) {
+      problem = 'Could not read the suggestions: the work page server did not answer.'
+    }
+    if (!current()) currentId = (waiting()[0] || {}).id || null
+    render(false)
+  }
+  const post = async (body) => {
+    pendingPosts += 1
+    try {
+      const response = await fetch('/api/review-suggestion', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      const reply = await response.json()
+      return reply.ok ? '' : reply.error || `error ${response.status}`
+    } catch (error) {
+      return 'the work page server did not answer'
+    } finally {
+      pendingPosts -= 1
+    }
+  }
+  const setStatus = (suggestion, status, note) => {
+    suggestion.status = status
+    suggestion.statusAt = new Date().toISOString()
+    if (status === 'yes-but') suggestion.note = note
+    else delete suggestion.note
+  }
+  const show = (id) => {
+    currentId = id
+    moreOpen = false
+    butOpen = false
+    butText = ''
+    render(true)
+  }
+  const decide = async (status, note) => {
+    const suggestion = current()
+    if (!suggestion) return
+    const before = { id: suggestion.id, title: titleOf(suggestion), status: suggestion.status, note: suggestion.note, statusAt: suggestion.statusAt, now: status }
+    const position = waiting().indexOf(suggestion)
+    setStatus(suggestion, status, note)
+    lastDecision = before
+    problem = ''
+    const queue = waiting()
+    show((queue[Math.max(position, 0)] || queue[0] || {}).id || null)
+    const failure = await post({ id: suggestion.id, status: status, note: note })
+    if (!failure) return
+    suggestion.status = before.status
+    suggestion.statusAt = before.statusAt
+    suggestion.note = before.note
+    if (lastDecision === before) lastDecision = null
+    problem = `Not saved (${failure}): “${before.title}” is back.`
+    show(suggestion.id)
+  }
+  const undo = async () => {
+    const before = lastDecision
+    const suggestion = before && suggestions.find((entry) => entry.id === before.id)
+    if (!suggestion) return
+    const after = { status: suggestion.status, note: suggestion.note, statusAt: suggestion.statusAt }
+    const status = decidedStatuses.includes(before.status) ? before.status : 'new'
+    setStatus(suggestion, status, before.note)
+    lastDecision = null
+    problem = ''
+    show(suggestion.id)
+    const failure = await post({ id: suggestion.id, status: status, note: before.note })
+    if (!failure) return
+    Object.assign(suggestion, after)
+    problem = `Not undone (${failure}).`
+    show((waiting()[0] || {}).id || null)
+  }
+  const move = (step) => {
+    const queue = waiting()
+    if (!queue.length) return
+    const position = queue.indexOf(current())
+    const target = position === -1 ? (step > 0 ? queue[0] : queue[queue.length - 1]) : queue[position + step]
+    if (target) show(target.id)
+  }
+  const openBut = () => {
+    if (!current()) return
+    butOpen = true
+    butText = current().status === 'yes-but' ? current().note || '' : ''
+    render(false)
+  }
+  const closeBut = () => {
+    butOpen = false
+    butText = ''
+    render(false)
+  }
+  const toggleMore = () => {
+    if (!current()) return
+    moreOpen = !moreOpen
+    render(false)
+  }
+
+  view.addEventListener('click', (event) => {
+    const deciding = event.target.closest('[data-decide]')
+    if (deciding) return decide(deciding.dataset.decide)
+    if (event.target.closest('[data-but]')) return openBut()
+    if (event.target.closest('[data-more]')) return toggleMore()
+    if (event.target.closest('[data-undo]')) return undo()
+    if (event.target.closest('[data-decided-toggle]')) {
+      decidedOpen = !decidedOpen
+      return render(false)
+    }
+    const opening = event.target.closest('[data-open]')
+    if (opening) {
+      show(opening.dataset.open)
+      window.scrollTo({ top: 0 })
+    }
+  })
+  view.addEventListener('input', (event) => {
+    if (event.target.id === 'but') butText = event.target.value
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    if (event.target.id === 'but') {
+      if (event.key === 'Escape') closeBut()
+      if (event.key === 'Enter' && butText.trim()) decide('yes-but', butText.trim())
+      return
+    }
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+    const actions = {
+      y: () => decide('yes'),
+      n: () => decide('no'),
+      b: openBut,
+      u: undo,
+      m: toggleMore,
+      j: () => move(1),
+      k: () => move(-1),
+      ArrowDown: () => move(1),
+      ArrowRight: () => move(1),
+      ArrowUp: () => move(-1),
+      ArrowLeft: () => move(-1),
+      Escape: () => { location.href = '/' }
+    }
+    if (!actions[key]) return
+    event.preventDefault()
+    actions[key]()
+  })
+  window.addEventListener('focus', () => {
+    if (!pendingPosts && !butOpen) load()
+  })
+  load()
+</script>
+</body>
+</html>

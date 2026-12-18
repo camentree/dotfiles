@@ -34,6 +34,7 @@ const buttonOff = (name, item, sectionName) => {
   if (name === 'queue') return 'already queued'
   if (name === 'requeue' && item.state === 'queued') return 'it is already in Queued'
   if (name === 'requeue') return 'only a card in progress or blocked moves back to Queued. Press queue to have it prepared'
+  if (name === 'review' && working) return `the agent is still working${item.agent.doing ? `: ${item.agent.doing}` : ''}`
   if (name === 'review' && item.queueing) return 'queueing in progress: it opens once the agent has it ready'
   if (name === 'review' && (item.buttons || []).includes('queue')) return 'queue it first'
   if (name === 'review') return 'nothing to review yet: it has no review materials. Press queue to have them prepared'
@@ -50,6 +51,7 @@ const buttonTitle = (name, item, sectionName) => {
   const live = name === 'agent' && Boolean(item.agent) && !['done', 'stopped'].includes(item.agent.state)
   if (name === 'open' && item.agent && item.agent.state === 'reviewing') return 'It is open in difit: opens it in a new tab. If its difit server has stopped, the agent is asked to open it again'
   const working = Boolean(item.agent) && item.agent.state === 'working'
+  if (name === 'queue' && item.staleReview && (item.buttons || []).includes('queue')) return `Have the new commits prepared: an agent runs the code review and the proof on only what was pushed after the last prepare${item.staleReview.preparedHead ? ` (${item.staleReview.preparedHead.slice(0, 10)}..${item.staleReview.head.slice(0, 10)})` : ''}, and the green check and review come back when it is done`
   if (name === 'start') return (item.materials || []).length && !working ? `Open ${item.materials.map((material) => material.label).join(', ')} in one Safari tab group named "${item.tabGroup}", tell its agent, and focus it` : buttonHelp('start')
   const materials = (item.buttons || []).includes('review') ? item.materials || [] : []
   if (name === 'review' && materials.length) return `Open ${materials.map((material) => material.label).join(', ')} in one Safari tab group named "${item.tabGroup}", and focus it`
@@ -60,7 +62,7 @@ const buttonTitle = (name, item, sectionName) => {
   return off ? `${help}. Not available yet: ${off}` : help
 }
 
-const pressStart = { queue: 'queuing…', review: 'opening the review in Safari…', block: 'blocking…', agent: 'starting an agent…', start: 'starting…', stop: 'stopping…', note: 'sending your note…', open: 'asking the agent to open the review…', answer: 'sending your answer…', requeue: 'moving it to Queued…', dismiss: 'hiding…' }
+const pressStart = { queue: 'queuing…', review: 'opening the review in Safari…', block: 'blocking…', agent: 'starting an agent…', start: 'starting…', stop: 'stopping…', note: 'sending your note…', open: 'asking the agent to open the review…', reopen: 'asking the agent to restart difit and its comment watch…', answer: 'sending your answer…', requeue: 'moving it to Queued…', dismiss: 'hiding…' }
 
 const pressSaid = (kind, reply) => {
   if (reply.unreachable) return 'no answer from the server, checking…'
@@ -94,6 +96,7 @@ const pressSeen = (record, item, sectionName, hidden) => {
   if (record.kind === 'dismiss') return hidden ? 'dismissed' : ''
   if (record.kind === 'agent') return agent && !['done', 'stopped'].includes(agent.state) && Date.parse(agent.since) > record.at - 5000 ? `agent "${agent.session}" is working${telling}` : ''
   if (record.kind === 'note') return moved ? `the agent got your note${telling}` : ''
+  if (record.kind === 'reopen') return moved ? `the agent is reopening difit${telling}` : !record.answering && item && item.difitAnswering === true ? 'difit answers again' : ''
   if (record.kind === 'open') return agent && agent.state === 'reviewing' ? `the review ${record.already ? 'is already' : 'is'} open${telling}` : ''
   if (record.kind === 'answer') return item && item.question && !item.question.answer ? '' : !item || !item.question || moved ? `the agent has your answer${telling}` : ''
   return ''

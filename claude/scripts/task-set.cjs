@@ -17,7 +17,7 @@ const usage = `usage: node task-set.cjs [--task <repo>/<branch>] [--title "..."]
   [--context <file> --caption "..."] [--context-clear]
   [--question "<text>" --explanation-q "..." --why-q "..." --option "<label>|<cost>"... [--picture <file>]...] [--question-clear]
   [--material "<${materialKinds.join('|')}>|<label>|<url>"]... [--material-clear] [--tab-group "<name>"]
-  [--review-file <path to json>] [--json]`
+  [--review-file <path to json>] [--prepared-head <sha>] [--addressed <count>] [--json]`
 
 const fail = (message) => {
   console.error(message ? `${message}\n${usage}` : usage)
@@ -34,7 +34,7 @@ const listedSessions = () => {
   }
 }
 
-const valueFlags = ['--task', '--title', '--kind', '--project', '--pull', '--ticket', '--base', '--state', '--doing', '--session', '--session-id', '--agent-kind', '--ready', '--explanation', '--back', '--description-file', '--label', '--decision', '--why', '--alternative', '--finding', '--detail', '--proof', '--context', '--caption', '--question', '--explanation-q', '--why-q', '--option', '--picture', '--review-file', '--material', '--tab-group']
+const valueFlags = ['--task', '--title', '--kind', '--project', '--pull', '--ticket', '--base', '--state', '--doing', '--session', '--session-id', '--agent-kind', '--ready', '--explanation', '--back', '--description-file', '--label', '--decision', '--why', '--alternative', '--finding', '--detail', '--proof', '--context', '--caption', '--question', '--explanation-q', '--why-q', '--option', '--picture', '--review-file', '--prepared-head', '--addressed', '--material', '--tab-group']
 const switchFlags = ['--reproduced', '--own-session', '--back-clear', '--proof-clear', '--context-clear', '--findings-clear', '--decisions-clear', '--question-clear', '--material-clear', '--json']
 
 const flags = process.argv.slice(2)
@@ -95,6 +95,8 @@ for (let index = 0; index < flags.length; index += 1) {
 if (options.kind && !kinds.includes(options.kind)) fail(`--kind must be one of ${kinds.join(', ')}`)
 if (options.state && !states.includes(options.state)) fail(`--state must be one of ${states.join(', ')}`)
 if (options.ready && !readies.includes(options.ready)) fail(`--ready must be one of ${readies.join(', ')}`)
+if (options['prepared-head'] !== undefined && !/^[0-9a-f]{7,40}$/.test(options['prepared-head'])) fail(`--prepared-head must be a commit sha of 7 to 40 hex characters, got "${options['prepared-head']}"`)
+if (options.addressed !== undefined && !/^\d+$/.test(options.addressed)) fail(`--addressed must be a count of review comments, got "${options.addressed}"`)
 if (options['own-session']) {
   if (!process.env.CLAUDE_CODE_SESSION_ID) fail('--own-session needs CLAUDE_CODE_SESSION_ID, set only inside a Claude Code session')
   if (options.session || options['session-id']) fail('--own-session takes the place of --session and --session-id')
@@ -176,7 +178,10 @@ task.findings.push(...options.findings)
 task.proof.push(...options.proofs)
 if (options['context-clear']) task.context = []
 task.context = [...(task.context || []), ...options.contexts]
-if (options['review-file']) task.review = JSON.parse(fs.readFileSync(options['review-file'], 'utf8'))
+const preparedBefore = task.review && task.review.preparedHead ? { preparedHead: task.review.preparedHead, preparedAt: task.review.preparedAt } : {}
+if (options['review-file']) task.review = { ...preparedBefore, ...JSON.parse(fs.readFileSync(options['review-file'], 'utf8')) }
+if (options['prepared-head']) task.review = { ...(task.review || {}), preparedHead: options['prepared-head'], preparedAt: now }
+if (options.addressed !== undefined) task.addressed = { count: Number(options.addressed), at: now }
 if (options['question-clear']) task.question = null
 if (options['material-clear']) task.materials = []
 if (options.materials.length) {
@@ -188,7 +193,7 @@ if (options.materials.length) {
 }
 if (options['tab-group'] !== undefined) task.tabGroup = options['tab-group']
 
-const agentFlags = ['state', 'doing', 'ready', 'session', 'session-id', 'agent-kind', 'description-file', 'proof-clear', 'findings-clear', 'decisions-clear', 'question-clear', 'review-file', 'material-clear']
+const agentFlags = ['state', 'doing', 'ready', 'session', 'session-id', 'agent-kind', 'description-file', 'proof-clear', 'findings-clear', 'decisions-clear', 'question-clear', 'review-file', 'prepared-head', 'material-clear']
 const agentActivity = agentFlags.some((name) => options[name] !== undefined) || options.decisions.length > 0 || options.findings.length > 0 || options.proofs.length > 0 || options.materials.length > 0 || Boolean(options.question)
 if (agentActivity) {
   const agent = task.agent || { session: null, sessionId: null, state: null, doing: null, since: null, heartbeat: null }

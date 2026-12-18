@@ -27,6 +27,7 @@
     --reviewed: #b8560f;
     --merge: #5f7d0e;
     --hover: #ecebfa;
+    --radius: 8px;
   }
   :root[data-theme=dark] {
     --agent: #5cc493;
@@ -59,16 +60,16 @@
   .top { position: sticky; top: 0; z-index: 3; padding-bottom: 10px; transition: transform 0.22s ease; }
   .top::before { content: ""; position: absolute; inset: 0 -100vw; z-index: -1; background: color-mix(in srgb, var(--page) 78%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid transparent; transition: border-color 0.2s ease; }
   .top.floating::before { border-bottom-color: var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); }
-  .top.away { transform: translateY(-115%); }
   html[data-view=focus] { overflow: hidden; }
   html[data-view=focus] main { max-width: 820px; height: 100vh; display: flex; flex-direction: column; padding: 0 32px; }
   html[data-view=focus] .top { position: static; flex: none; padding-bottom: 0; }
   html[data-view=focus] .top::before { display: none; }
   html[data-view=focus] #view { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 8px -8px 0 -6px; padding: 0 20px 40px 8px; }
   html[data-view=focus] #to-focus, html[data-view=focus] #date, html[data-view=focus] #chips { display: none; }
-  html[data-view=everything] #clock, html[data-view=everything] #focus-date, html[data-view=everything] #trackers { display: none; }
+  html[data-view=everything] #clock, html[data-view=everything] #focus-date { display: none; }
+  html[data-view=everything] #trackers { margin-top: 8px; }
   .shell { overflow-x: clip; }
-  button { font: inherit; color: inherit; background: transparent; border: 0; border-radius: 6px; cursor: pointer; padding: 0; }
+  button { font: inherit; color: inherit; background: transparent; border: 0; border-radius: var(--radius); cursor: pointer; padding: 0; }
   button:disabled { cursor: default; }
   button, input, textarea { transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
   button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -84,9 +85,9 @@
   .head-buttons { display: flex; gap: 4px; align-items: center; color: var(--muted); font-size: 13px; margin-left: auto; }
   .toolbar { display: flex; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
   .head-buttons > button, .menu > button { padding: 4px 8px; }
-  .toolbar .menu > button { height: 28px; min-width: 32px; border-radius: 7px; }
-  .head-buttons > button:hover, .menu > button:hover, .menu > button[aria-expanded=true] { background: var(--field); color: var(--text); }
-  .back-btn { font-size: 17px; width: 30px; height: 30px; margin-left: -6px; color: var(--muted); border-radius: 7px; }
+  .toolbar .menu > button { height: 28px; min-width: 32px; border-radius: var(--radius); }
+.head-buttons > button:hover, .menu > button:hover, .menu > button[aria-expanded=true] { background: var(--field); color: var(--text); }
+  .back-btn { font-size: 17px; width: 30px; height: 30px; margin-left: -6px; color: var(--muted); border-radius: var(--radius); }
   .back-btn:hover { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
   .filters { display: flex; flex-wrap: wrap; gap: 4px; margin-left: 8px; }
   .filters .tag { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin: 0; }
@@ -110,29 +111,37 @@
   .quick .notice-links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
   .quick .notice-links:empty { display: none; }
   html[data-view=focus].notice-open #view { display: none; }
-  .notice .whole { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; vertical-align: -5px; border-radius: 6px; color: var(--muted); opacity: 0; transition: opacity 120ms ease; }
+  .notice .whole { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; vertical-align: -5px; border-radius: var(--radius); color: var(--muted); opacity: 0; transition: opacity 120ms ease; }
   .notice:hover .whole, .notice .whole.on { opacity: 1; }
   .notice .whole:hover { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
   .notice .whole svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .notice { display: flex; gap: 10px; align-items: center; width: 100%; max-width: 560px; text-align: left; background: var(--card); border: 1px solid var(--failure); border-radius: 999px; padding: 7px 16px 7px 14px; margin-bottom: 8px; }
   .notice:hover { background: var(--hover); }
   .notice > div { flex: 1; min-width: 0; }
-  .notice b { font-weight: 600; }
+  .notice b { font-weight: 600; overflow-wrap: anywhere; }
+  .quick { overflow-wrap: anywhere; }
+  .quick .asks-detail { margin: 4px 0 10px; padding: 8px 10px; background: var(--field); border-radius: 6px; font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow-y: auto; }
   .notice .where { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .notice > span { color: var(--failure); font-weight: 600; font-size: 13px; white-space: nowrap; }
   html[data-view=focus] .notice { border-radius: 9px; padding: 5px 12px; margin-bottom: 4px; }
   html[data-view=focus] .notice > div { display: flex; align-items: baseline; gap: 9px; }
-  html[data-view=focus] .notice > div > b { flex: none; }
+  html[data-view=focus] .notice > div > b { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html[data-view=focus] .notice > div > .where { flex: 1; min-width: 0; font-size: 12.5px; }
   html[data-view=focus] .notice .whole { flex: none; order: 3; margin: 0; align-self: center; }
   .nowbar { border: 1px solid var(--accent); background: var(--card); border-radius: 10px; padding: 5px 6px; font-size: 13.5px; }
-  .nowbar .line { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 3px 6px; border-radius: 6px; }
-  .nowbar .line:hover { background: var(--hover); }
+  .nowbar .line { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 3px 6px; border-radius: var(--radius); position: relative; isolation: isolate; }
+  .nowbar .line:hover { background: transparent; }
+  .nowbar .line::before { content: ''; position: absolute; top: 0; bottom: 0; left: 90px; right: 0; border-radius: var(--radius); z-index: -1; }
+  .nowbar .line:hover::before { background: var(--hover); }
   .nowbar .line > span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nowbar .lead { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); width: 82px; flex: none; }
   .nowbar .lead.needs { color: var(--failure); }
+  .nowbar .lead.tracking { color: var(--muted); }
   .nowbar .tag { margin: 0; flex: none; }
   .menu { position: relative; }
+  .backdrop { position: fixed; inset: 0; z-index: 7; }
+  html.menu-open .top { z-index: 8; pointer-events: none; }
+  html.menu-open .menu ul, html.menu-open .questions { z-index: 8; pointer-events: auto; }
   .menu ul, .questions { position: absolute; right: 0; top: 32px; z-index: 3; width: 320px; list-style: none; margin: 0; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1); }
   .menu li button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 6px 8px; text-align: left; color: var(--text); }
   .menu li button:hover { background: var(--field); }
@@ -172,7 +181,7 @@
   .menu li.theme-choices button { justify-content: center; padding: 3px 8px; font-size: 13px; color: var(--muted); }
   .menu li.theme-choices button:hover { background: transparent; color: var(--text); }
   .menu li.theme-choices button[aria-pressed=true] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
-  .menu li .local-app { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--text); }
+  .menu li .local-app { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius); color: var(--text); }
   .menu li .local-app:hover { background: var(--field); text-decoration: none; }
   .local-app em { font-style: normal; }
   .local-app small { margin-left: auto; color: var(--faint); font-size: 12px; }
@@ -245,7 +254,7 @@
 
   .task { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
   .task.waits { opacity: 0.5; }
-  .task.done .name a, .task.done .name > span:last-child, .done-title { color: var(--muted); }
+  .done-title { color: var(--muted); }
   .task.compact .title-row { align-items: center; flex-wrap: nowrap; }
   .task.compact .title-row > input { margin-top: 0; }
   .task.compact .name { display: flex; align-items: center; gap: 8px; }
@@ -293,14 +302,14 @@
   .notices .pressed { margin-top: 0; }
   .small.busy, .small.busy:hover, .small.busy:active { opacity: 0.5; cursor: progress; background: transparent; border-color: var(--line); transform: none; }
   .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 27px; }
-  .actions button, .small { font-size: 13px; padding: 2px 9px; border: 1px solid var(--line); }
+  .actions button, .small { font-size: 13px; padding: 2px 9px; border: 1px solid var(--line); border-radius: var(--radius); }
   .actions button:hover, .small:hover, .small.open { background: var(--field); border-color: var(--faint); }
   .actions button:active, .small:active { transform: translateY(1px); }
   .small.off, .small.off:hover, .small.off:active { color: var(--faint); background: transparent; border-color: var(--line); border-style: dashed; cursor: not-allowed; transform: none; }
   .actions button.more { border-color: transparent; color: var(--muted); width: 28px; height: 26px; padding: 0; display: inline-grid; place-items: center; }
   .actions button.more:hover { border-color: transparent; }
   .actions button.more:hover, .actions button.more.open { color: var(--text); }
-  .actions button.card-icon { border-color: transparent; color: var(--muted); min-width: 28px; height: 26px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border-radius: 6px; font-size: 12px; }
+  .actions button.card-icon { border-color: transparent; color: var(--muted); min-width: 28px; height: 26px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border-radius: var(--radius); font-size: 12px; }
   .actions button.card-icon:hover, .actions button.card-icon.open { color: var(--text); background: var(--field); border-color: transparent; }
   .card-icon svg { width: 15px; height: 15px; }
   .actions button.card-icon.off, .actions button.card-icon.off:hover { color: var(--faint); background: transparent; border-color: var(--line); border-style: dashed; cursor: not-allowed; }
@@ -321,8 +330,8 @@
   .comment small button:hover { color: var(--text); text-decoration: underline; }
   .comment a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); }
   .comment-none { margin: 4px; }
-  .pr-ref { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 2px; }
-  .pr-ref:hover { text-decoration-color: currentColor; }
+  .pr-ref, .ticket-ref { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 2px; }
+  .pr-ref:hover, .ticket-ref:hover { text-decoration-color: currentColor; }
   .pr-tip { position: fixed; z-index: 60; max-width: 380px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font-size: 12px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); pointer-events: none; }
   .blocked-why { margin: 8px 0 0 27px; font-size: 13px; color: var(--text); }
   .blocked-why b { color: var(--failure); font-weight: 600; }
@@ -379,9 +388,10 @@
   .edge span.split { margin-top: 6px; }
   .edge span.split::before { content: ""; position: absolute; left: 2px; right: 2px; top: -9px; border-top: 1px solid var(--line); }
   .edge span { position: relative; }
-  .tag.blocked-tag { border-color: transparent; background: var(--muted); color: var(--on-accent); font-weight: 600; }
-  .tcard.held > .thead .title, .tcard.held > .line, .tcard.held > .status-line > span { opacity: 0.6; }
-  .tcard.held > .status-line { color: var(--muted); font-weight: 400; }
+  .tcard .thead .tag.blocked-tag { border-color: var(--failure); background: transparent; color: var(--failure); font-weight: 600; }
+  .tag.blocked-tag button { margin-left: 4px; padding: 0 1px; font: inherit; line-height: 1; color: inherit; }
+  .tag.blocked-tag button:hover { color: var(--text); }
+  .tcard.held > .status-line { color: var(--text); font-weight: 400; }
   .dot.merge { background: var(--merge); }
   .status-line.merge { color: var(--merge); font-weight: 600; }
   .tag.tone.merge { color: var(--merge); }
@@ -430,7 +440,7 @@
   .bad { color: var(--failure); }
 
   .strip { display: flex; gap: 6px; align-items: flex-start; padding: 0 14px 12px 41px; flex-wrap: wrap; }
-  textarea, .line-input { flex: 1; width: 100%; font: inherit; font-size: 14px; color: var(--text); background: var(--field); border: 0; border-radius: 8px; padding: 9px 11px; min-height: 40px; resize: none; }
+  textarea, .line-input { flex: 1; width: 100%; font: inherit; font-size: 14px; color: var(--text); background: var(--field); border: 0; border-radius: var(--radius); padding: 9px 11px; min-height: 40px; resize: none; }
   .strip .label { font-size: 13px; color: var(--muted); padding: 3px 4px 0 0; }
   .strip.hours { gap: 4px; }
   .strip.hours .small { padding: 2px 7px; white-space: nowrap; }
@@ -556,7 +566,7 @@
   .chat-popup { position: fixed; left: 22px; bottom: 78px; z-index: 7; width: min(380px, calc(100vw - 40px)); height: min(560px, calc(100vh - 100px)); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18); overflow: hidden; transform-origin: bottom left; animation: chat-open 0.16s ease-out; }
   @keyframes chat-open { from { opacity: 0; transform: scale(0.96) translateY(6px); } }
   .chat-head { position: relative; padding: 9px 14px; border-bottom: 1px solid var(--line); text-align: left; font-size: 13px; font-weight: 600; }
-  .chat-head .agent-link { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 3px 5px; border: none; border-radius: 6px; background: none; color: var(--muted); }
+  .chat-head .agent-link { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 3px 5px; border: none; border-radius: var(--radius); background: none; color: var(--muted); }
   .chat-head .agent-link:hover { background: var(--field); color: var(--accent); }
   .chat-head .agent-link.ok { color: var(--accent); }
   .chat-head .agent-link svg { width: 16px; height: 16px; flex-shrink: 0; }
@@ -615,6 +625,30 @@
   @media (max-width: 760px) { .help { padding: 18px 16px 20px; } .help dl { grid-template-columns: 1fr; } .help dd { margin-bottom: 6px; } }
   .lightbox { position: fixed; inset: 0; z-index: 6; background: rgba(0, 0, 0, 0.7); display: grid; place-items: center; cursor: zoom-out; }
   .lightbox img, .lightbox video { width: min(1000px, 90vw); max-height: 90vh; object-fit: contain; border-radius: 12px; background: var(--card); }
+  .viewer { display: grid; grid-template-columns: 1fr 1fr; width: 96vw; height: 94vh; background: var(--card); border-radius: 12px; overflow: hidden; cursor: default; }
+  .viewer .viewer-text { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 20px 24px; border: 0; }
+  .viewer .viewer-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+  .viewer .viewer-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600; }
+  .viewer .viewer-head .cta { flex: none; }
+  .viewer .updates { margin: 10px 0 14px; }
+  .viewer .detail-tabs { flex: none; }
+  .viewer .viewer-body { flex: 1; min-height: 0; overflow-y: auto; font-size: 14px; line-height: 1.5; padding-right: 6px; }
+  .viewer .viewer-media { position: relative; display: flex; min-width: 0; min-height: 0; padding: 20px; background: var(--field); }
+  .viewer .viewer-picture { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; min-height: 0; }
+  .viewer .viewer-stage { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
+  .viewer .viewer-stage { position: relative; }
+  .viewer .viewer-stage img, .viewer .viewer-stage video { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: contain; border-radius: 0; background: none; }
+  .viewer .viewer-caption { flex: none; color: var(--muted); font-size: 13px; text-align: center; }
+  .viewer .viewer-steps { flex: none; display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 13px; }
+  .viewer .viewer-steps button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); font-size: 16px; }
+  .viewer .viewer-steps button:disabled { opacity: 0.35; }
+  .viewer .viewer-close { position: absolute; top: 8px; right: 10px; z-index: 1; width: 28px; height: 28px; border-radius: var(--radius); color: var(--muted); font-size: 20px; line-height: 1; }
+  .viewer .viewer-close:hover { color: var(--text); background: var(--card); }
+  @media (max-width: 800px) {
+    .viewer { grid-template-columns: 1fr; grid-template-rows: 45% 1fr; width: 100vw; height: 100vh; border-radius: 0; }
+    .viewer .viewer-media { order: -1; padding: 12px; }
+    .viewer .viewer-text { padding: 14px 16px; }
+  }
 
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: none; }
   .dot.progress { background: var(--accent); }
@@ -639,14 +673,12 @@
   .note-line > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .note-line > small { flex: none; font-size: 11.5px; opacity: 0.75; }
   .note-line:hover > span { color: var(--text); }
-  .tcard.done > .note-line { opacity: 0.6; }
   .agent-line-now { display: flex; gap: 7px; align-items: baseline; margin-top: 3px; font-size: 12.5px; color: var(--muted); min-width: 0; }
   .agent-line-now svg, .more .agent-line-now svg { width: 11px; height: 11px; flex: none; align-self: center; opacity: 0.8; transform: none; }
   .agent-line-now > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .agent-line-now.alarm { color: var(--failure); }
   .tcard .more .agent-line-now { margin: -3px 0 6px; }
   .tcard .more .agent-line-now > span { white-space: normal; }
-  .tcard.done > .agent-line-now { opacity: 0.6; }
   .tcard .more .note-line { margin: -3px 0 6px; }
   .status-line.progress { color: var(--accent); font-weight: 600; }
   .status-line.needs { color: var(--failure); font-weight: 600; }
@@ -668,9 +700,9 @@
   .group-head .chev { color: var(--muted); font-weight: 400; width: 10px; display: inline-block; transition: transform 0.15s; }
   .group-head.open .chev { transform: rotate(90deg); }
 
-  .task.tcard { padding: 9px 12px; margin-bottom: 7px; cursor: pointer; box-shadow: none; scroll-margin-top: 110px; }
+  .task.tcard { padding: 9px 12px; margin-bottom: 7px; cursor: default; box-shadow: none; scroll-margin-top: 110px; }
+  .tcard .thead .title, .tcard .title-wrap > .caret, .task.tcard[data-place=notice] { cursor: pointer; }
   .task.tcard:hover { background: var(--hover); }
-  .tcard.done > .thead, .tcard.done > .line, .tcard.done > .status-line { opacity: 0.6; }
   .tcard.chosen { box-shadow: 0 0 0 2px var(--text); }
   .tcard .thead { display: flex; gap: 6px; align-items: center; }
   .tcard .thead .tag { flex: none; margin: 0; vertical-align: 0; border-color: var(--line); white-space: nowrap; }
@@ -685,6 +717,192 @@
   .tcard .pressed, .tcard .check-failed-why, .tcard .blocked-why { margin-left: 0; }
   html[data-view=focus] .tcard { padding: 14px 16px; }
   html[data-view=focus] .tcard .title { font-size: 16px; }
+  .tcard.fixed .thead { height: 28px; }
+  .tcard.fixed { --strip: var(--card); }
+  .tcard.fixed:hover { --strip: var(--hover); }
+  .tcard.fixed .title-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; }
+  .tcard.fixed .title-wrap > .title { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard.fixed .title-wrap > .caret { flex: none; margin-left: -2px; }
+  .tcard.fixed .thead > .marks { margin-left: 0; display: flex; align-items: center; gap: 8px; flex: none; }
+  .tcard.fixed .title-wrap > .htools { position: absolute; right: 0; top: 1px; margin: 0; padding-left: 4px; background: var(--strip); visibility: hidden; }
+  .tcard.fixed .title-wrap > .htools::before { content: ''; position: absolute; right: 100%; top: 0; bottom: 0; width: 28px; background: linear-gradient(to right, transparent, var(--strip)); pointer-events: none; }
+  .tcard.fixed:hover .htools, .tcard.fixed:focus-within .htools { visibility: visible; }
+  .amark { position: relative; flex: none; display: inline-flex; width: 17px; height: 17px; cursor: pointer; }
+  .amark.none { cursor: default; }
+  .amark > svg { width: 17px; height: 17px; }
+  .amark.ready, .amark.waiting { color: var(--agent); }
+  .amark.needs { color: var(--failure); }
+  .amark.working { color: var(--muted); }
+  .amark.idle { color: var(--muted); opacity: 0.45; }
+  .amark.idle > .mark-tip { opacity: 1; }
+  .amark.working > svg { width: 16px; height: 16px; animation: spin 1.2s linear infinite; animation-delay: var(--phase, 0ms); }
+  .mark-tip { visibility: hidden; cursor: default; position: absolute; z-index: 9; right: -6px; top: calc(100% + 8px); width: max-content; max-width: 380px; padding: 8px 11px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); font-size: 13px; font-weight: 400; color: var(--muted); white-space: normal; text-align: left; }
+  .mark-tip > b, .mark-tip > span, .mark-tip > small { display: block; }
+  .mark-tip > b { color: var(--text); font-weight: 600; }
+  .mark-tip > small { margin-top: 3px; font-size: 12px; }
+  .amark:hover > .mark-tip, .amark:focus > .mark-tip { visibility: visible; }
+  .tcard.fixed .arow { color: var(--muted); font-size: 13px; gap: 8px; }
+  .tcard.fixed .arow > svg { flex: none; width: 14px; height: 14px; }
+  .tcard.fixed .arow > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard.fixed .arow.none { opacity: 0.55; }
+  .tcard.fixed.four .cfoot { align-items: flex-end; }
+  .tcard.fixed .htools .tool.target { display: none; }
+  .tcard.fixed:hover, .tcard.fixed:focus-within { z-index: 6; }
+  .tcard.fixed .cpic { position: relative; flex: none; display: flex; height: 50px; cursor: default; }
+  .tcard.fixed .cthumb.empty { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line); background: transparent; color: var(--muted); font-size: 10.5px; opacity: 0.8; cursor: default; }
+  .tcard.fixed .cthumb { display: block; width: 80px; height: 50px; }
+  .pic-tip, .stack-tip { visibility: hidden; position: absolute; z-index: 9; padding: 8px 11px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); font-size: 13px; font-weight: 400; color: var(--muted); white-space: normal; text-align: left; cursor: default; }
+  .pic-tip { right: 0; top: calc(100% + 6px); width: 420px; max-width: 70vw; pointer-events: none; }
+  .pic-tip > b, .pic-tip > span, .pic-tip > small { display: block; }
+  .pic-tip > b, .stack-tip > b { color: var(--text); font-weight: 600; }
+  .pic-tip > small { margin-top: 4px; font-size: 12px; }
+  .cpic:hover > .pic-tip, .cpic:focus-within > .pic-tip { visibility: visible; transition: visibility 0s 0.25s; }
+  .tag.stack-tag { cursor: pointer; }
+  .tcard .thead { position: relative; }
+  .stack-tip { left: 0; top: 100%; width: max-content; max-width: min(520px, 100%); text-transform: none; letter-spacing: 0; }
+  .stack-tip > b { display: block; margin-bottom: 4px; }
+  .stack-tip .stack-row { display: flex; align-items: center; gap: 7px; width: 100%; padding: 3px 4px; border-radius: 5px; font: inherit; color: var(--muted); text-align: left; white-space: nowrap; }
+  .stack-tip .stack-row > span { overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .stack-tip .stack-row > small { margin-left: auto; padding-left: 10px; font-size: 11.5px; }
+  .stack-tip .stack-row.here { background: var(--field); }
+  .stack-tip button.stack-row:hover { background: var(--hover); }
+  .tag.stack-tag:hover > .stack-tip, .tag.stack-tag:focus-within > .stack-tip { display: grid; visibility: visible; }
+  .tcard.fixed .crow > .crefs { flex: 1; min-width: 0; overflow: hidden; }
+  .tcard.fixed .crefs > * { flex: none; }
+  .tcard.fixed .cthumb.empty { white-space: nowrap; }
+  .tcard.fixed .cstatus { color: var(--text); }
+  .tcard.fixed .cstatus > .run-mark { flex: none; }
+  .tcard.fixed > .tools { height: 26px; flex-wrap: nowrap; }
+  .tcard.fixed > .tools .row-facts { flex: 0 1 auto; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .tcard.fixed > .tools .row-facts > * { flex: none; }
+  .tcard.fixed > .tools > .tool, .tcard.fixed > .tools > .pr-author { flex: none; }
+  .tcard.fixed .cfoot { display: flex; align-items: center; gap: 12px; }
+  .tcard.fixed .cfoot-text { flex: 1; min-width: 0; }
+  .tcard.fixed .crow { display: flex; align-items: center; gap: 12px; height: 26px; min-width: 0; }
+  .tcard.fixed .crow > .line, .tcard.fixed .crow > .status-line, .tcard.fixed .crow > .pressed, .tcard.fixed .crow > .check-failed-why, .tcard.fixed .crow > .strip { flex: 1; min-width: 0; margin: 0; }
+  .tcard.fixed .crow > .pressed, .tcard.fixed .crow > .check-failed-why { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard.fixed .crow > .pressed i { display: inline-block; margin-right: 8px; vertical-align: -2px; }
+  .tcard.fixed .crow > .tools { flex: none; margin: 0 -5px 0 0; }
+  .tcard.fixed .crow > .tools .comment-icon { width: 40px; justify-content: flex-start; }
+  .tcard.fixed .cstatus b { font-size: inherit; font-weight: 400; color: inherit; }
+  .tcard.fixed .cstatus b.asks { color: var(--accent); font-weight: 600; }
+  .tcard.fixed .cstatus b.held-lead { color: var(--text); }
+  .tcard.fixed .crefs { gap: 6px; align-items: center; }
+  .tcard.fixed .crefs > i { font-style: normal; opacity: 0.6; }
+  .tcard.fixed .crow > .strip { padding: 0; flex-wrap: nowrap; align-items: center; }
+  .tcard.fixed .crow > .strip .line-input { min-height: 0; height: 24px; padding: 0 9px; font-size: 13px; }
+  .tcard.fixed .crow > .strip .small { padding-top: 1px; padding-bottom: 1px; }
+  .task.tcard.fixed { padding: 10px 12px; margin-bottom: 8px; }
+  .tcard.fixed .thead { height: 22px; gap: 8px; }
+  .tcard.fixed .title-wrap { height: 22px; }
+  .tcard.fixed .title-wrap > .htools { top: -2px; }
+  .tcard.fixed .title-wrap > .title { font-size: 15px; }
+  .tcard.fixed .thead > .tag { flex: none; font-size: 11px; padding: 1px 6px; border-radius: 5px; background: var(--field); color: var(--muted); border: 0; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+  .tcard.fixed .thead > .tag.state { font-weight: 600; }
+  .tcard.fixed .thead > .tag.outline { background: none; border: 1px solid var(--line); }
+  .tcard.fixed .cfoot { align-items: flex-end; }
+  .tcard.fixed .meta { display: flex; align-items: center; gap: 14px; height: 18px; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+  .tcard.fixed .meta > span, .tcard.fixed .meta > a { display: inline-flex; align-items: center; gap: 4px; flex: none; white-space: nowrap; }
+  .tcard.fixed .meta svg, .tcard.fixed .update .glyph svg { width: 13px; height: 13px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .tcard.fixed .meta a { color: inherit; text-decoration: none; }
+  .tcard.fixed .meta a:hover { color: var(--text); text-decoration: underline; }
+  .tcard.fixed .meta .missing { opacity: 0.45; }
+  .tcard.fixed .meta .pull { min-width: 52px; }
+  .tcard.fixed .meta .ticket { min-width: 46px; }
+  .tcard.fixed .meta .size { min-width: 190px; }
+  .tcard.fixed .meta .ci { min-width: 72px; }
+  .tcard.fixed .meta .ci.pass { color: var(--agent); }
+  .tcard.fixed .meta .ci.fail { color: var(--failure); }
+  .tcard.fixed .meta .bar { position: relative; display: inline-block; width: 44px; height: 4px; border-radius: 2px; background: var(--line); }
+  .tcard.fixed .meta .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--muted); }
+  .tcard.fixed .has-pop { cursor: pointer; position: relative; }
+  .tcard.fixed .pop { display: none; cursor: default; position: absolute; left: 0; top: calc(100% + 4px); z-index: 9; row-gap: 5px; min-width: 240px; padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); color: var(--text); font-size: 12.5px; font-weight: 400; white-space: normal; }
+  .tcard.fixed .has-pop:hover > .pop, .tcard.fixed .has-pop:focus > .pop { display: grid; }
+  .pop-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; white-space: nowrap; }
+  .pop-row > span:last-child { color: var(--muted); }
+  .pop-row .bad, .pop-row > span.bad:last-child { color: var(--failure); }
+  .pop-row .good { color: var(--agent); }
+  .pop-heading { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; white-space: normal; max-width: 420px; }
+  .tcard.fixed .description { margin: 8px 0; height: 18px; line-height: 18px; color: var(--text); opacity: 0.86; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard.fixed .description.missing { opacity: 0.45; }
+  .tcard.fixed .meta { position: relative; overflow: visible; min-width: 0; flex-wrap: wrap; height: auto; min-height: 18px; row-gap: 2px; }
+  .tcard.fixed .updates { display: grid; row-gap: 1px; font-size: 13px; min-width: 0; }
+  .tcard.fixed .updates > .crow { height: 19px; }
+  .tcard.fixed .update { display: flex; align-items: center; gap: 8px; height: 19px; min-width: 0; white-space: nowrap; overflow: hidden; color: var(--muted); }
+  .tcard.fixed .update .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tcard.fixed .update .glyph { width: 8px; flex: none; display: grid; place-items: center; }
+  .tcard.fixed .cstatus { height: 19px; margin: 0; font-size: 13px; }
+  .tcard.fixed .updates .strip .line-input { height: 19px; }
+  .tcard.fixed .cpic { height: 60px; }
+  .tcard.fixed .cthumb { width: 96px; height: 60px; }
+  .tcard.fixed .cthumb.empty { font-size: 11px; }
+  .stack-tip { display: none; row-gap: 2px; min-width: min(300px, 100%); }
+  .stack-tip .stack-line { display: flex; align-items: flex-start; gap: 8px; padding: 0 4px; border-radius: 6px; }
+  .stack-tip .stack-line > .number { flex: none; width: 12px; padding-top: 6px; color: var(--muted); font-size: 12px; }
+  .stack-tip .stack-line > .quiet { flex: 1; min-width: 0; width: auto; margin: 0; font-size: 13px; color: var(--muted); }
+  .stack-tip .quiet .title .tag { margin-right: 6px; }
+  .stack-tip .stack-line.here { background: var(--field); }
+  .stack-tip .stack-line.here .title { font-weight: 600; }
+  .stack-tip .quiet .title { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
+  @media (hover: none), (max-width: 700px) {
+    .tcard.fixed .title-wrap > .htools { position: static; flex: none; margin-left: auto; padding: 0; background: none; visibility: visible; }
+    .tcard.fixed .title-wrap > .htools::before { display: none; }
+    .tcard.fixed .htools > .tool:not(:last-child) { display: none; }
+  }
+  @media (max-width: 700px) {
+    .tcard.fixed .meta { column-gap: 10px; }
+    .tcard.fixed .meta .bar, .tcard.fixed .meta .by { display: none; }
+    .tcard.fixed .meta .pull, .tcard.fixed .meta .ticket, .tcard.fixed .meta .size, .tcard.fixed .meta .ci { min-width: 0; }  }
+  @media (max-width: 700px) {
+    .tcard.fixed .cthumb { width: 64px; height: 40px; }
+    .tcard.fixed .cpic { height: 40px; }
+    .tcard.fixed .cthumb.empty { font-size: 9px; }
+    .tcard.fixed .crow { gap: 8px; }
+    .tcard.fixed .thead > .tag:not(.blocked-tag):not(.alert):not(.review-kind) { display: none; }
+  }
+  .task.tcard.closed { display: flex; align-items: center; gap: 10px; }
+  .tcard.closed.check-failed { border: 1px solid var(--failure); box-shadow: 0 0 0 1px var(--failure); }
+  .tcard.closed > .cbody { flex: 1; min-width: 0; }
+  .tcard.closed .thead { height: 24px; }
+  .tcard.closed .thead > .title { flex: 0 1 auto; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard.closed .thead > .caret { flex: none; margin-left: -2px; }
+  .tcard.closed .thead .small { padding-top: 1px; padding-bottom: 1px; }
+  .tcard .title-input { flex: 1; min-width: 0; height: 22px; padding: 0 6px; font: inherit; font-weight: 600; color: var(--text); background: var(--field); border: 0; border-radius: var(--radius); }
+  .tcard .title-tip { visibility: hidden; position: absolute; left: 12px; top: 34px; z-index: 7; max-width: min(560px, calc(100% - 24px)); padding: 8px 11px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); font-size: 13px; font-weight: 400; color: var(--muted); white-space: normal; pointer-events: none; }
+  .tcard .title-tip > b, .tcard .title-tip > span, .tcard .title-tip > small { display: block; }
+  .tcard .title-tip > b { color: var(--text); font-weight: 600; }
+  .tcard .title-tip > small { margin-top: 3px; font-size: 12px; }
+  .tcard.closed .title:hover ~ .title-tip { visibility: visible; transition: visibility 0s 0.45s; }
+  .tcard.closed .title:focus-visible ~ .title-tip { visibility: visible; }
+  .tcard.closed .cline { display: flex; align-items: center; gap: 10px; height: 24px; margin-top: 2px; min-width: 0; }
+  .tcard.closed .cline > .status-line { flex: 1; margin: 0; min-width: 0; }
+  .tcard.closed .cstatus b { font-size: inherit; font-weight: 400; color: inherit; }
+  .tcard.closed .cstatus b.asks { color: var(--accent); font-weight: 600; }
+  .tcard.closed .cstatus b.held-lead { color: var(--text); }
+  .tcard.closed .cline > .pressed, .tcard.closed .cline > .check-failed-why { display: block; flex: 1; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard.closed .cline > .check-failed-why { color: var(--failure); }
+  .tcard.closed .cline > .pressed i { display: inline-block; margin-right: 8px; vertical-align: -2px; }
+  .tcard.closed .cline > .strip { flex: 1; min-width: 0; padding: 0; flex-wrap: nowrap; align-items: center; }
+  .tcard.closed .cline > .strip .line-input { min-height: 0; height: 24px; padding: 0 9px; font-size: 13px; }
+  .crefs { flex: none; display: flex; gap: 10px; font-size: 12.5px; color: var(--muted); white-space: nowrap; cursor: default; }
+  .crefs a { color: inherit; text-decoration: none; }
+  .crefs a:hover { color: var(--text); text-decoration: underline; }
+  .crefs .bad { color: var(--failure); }
+  .tools.ctools { display: none; flex: none; margin: 0; height: 24px; }
+  .tools.ctools .tool { height: 24px; }
+  .tcard.closed:hover .ctools, .tcard.closed:focus-within .ctools { display: flex; }
+  @media (hover: none), (max-width: 700px) {
+    .tools.ctools { display: flex; }
+    .tools.ctools > .tool:not(:last-child) { display: none; }
+  }
+  @media (max-width: 700px) {
+    .tcard.closed .crefs > span:not(.bad) { display: none; }
+    .tcard.closed > .cthumb { display: none; }
+    .tcard.closed .thead > .tag:not(.blocked-tag):not(.alert):not(.review-kind) { display: none; }
+  }
+  .cthumb { position: relative; flex: none; width: 80px; height: 50px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--field); cursor: zoom-in; }
+  .cthumb img, .cthumb video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .cthumb > i { position: absolute; right: 4px; bottom: 3px; font-style: normal; font-size: 10px; color: #fff; text-shadow: 0 0 3px rgba(0, 0, 0, 0.8); }
   .tools { display: flex; align-items: center; gap: 2px; margin: 4px 0 0 -5px; cursor: default; }
   .tools .tool-gap { flex: 1; }
   .tools .next-press { margin: 0 0 0 6px; }
@@ -697,14 +915,14 @@
   .row-facts .count { display: inline-flex; align-items: center; gap: 4px; }
   .row-facts .count svg { width: 13px; height: 13px; }
   .tools .tool > b { font-weight: 500; font-size: 12.5px; }
-  .tools .tool { position: relative; display: flex; align-items: center; gap: 3px; height: 26px; min-width: 26px; padding: 0 5px; justify-content: center; border-radius: 6px; color: var(--muted); font-size: 12px; }
+  .tools .tool { position: relative; display: flex; align-items: center; gap: 3px; height: 26px; min-width: 26px; padding: 0 5px; justify-content: center; border-radius: var(--radius); color: var(--muted); font-size: 12px; }
   .tools .tool:hover, .tools .tool.open { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
   .tools .tool.off { opacity: 0.35; cursor: not-allowed; }
   .tools .tool i { font-style: normal; }
   .tools svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .tools .tmenu { display: none; position: absolute; top: 26px; right: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); padding: 4px; min-width: 150px; z-index: 6; }
   .tools .tool:hover .tmenu { display: block; }
-  .tools .tmenu button { display: block; width: 100%; text-align: left; padding: 4px 9px; border-radius: 5px; color: var(--text); font-size: 13px; white-space: nowrap; }
+  .tools .tmenu button { display: block; width: 100%; text-align: left; padding: 4px 9px; border-radius: var(--radius); color: var(--text); font-size: 13px; white-space: nowrap; }
   .tools .tmenu button:hover { background: var(--field); }
   .tools .tmenu button.off, .tools .tmenu button.off:hover { color: var(--faint); background: transparent; cursor: not-allowed; }
   .tools .tmenu button.main { font-weight: 600; }
@@ -719,6 +937,7 @@
   .tcard .detail.no-proof { grid-template-columns: minmax(0, 1fr); max-height: none; }
   .tcard .detail .proof { height: 190px; }
   .tcard .detail .panel { max-height: 340px; }
+  .tcard .detail .panel.question-panel { max-height: none; overflow: visible; }
   .agentline { display: flex; gap: 6px; align-items: flex-start; color: var(--accent); font-size: 13.5px; margin: 0 0 6px; }
   .agentline.stopped { color: var(--failure); }
   .agentline.finished { color: var(--muted); }
@@ -736,18 +955,18 @@
   .switch-mode.project .knob { transform: translateX(100%); }
   .modal { z-index: 30; }
   .lightbox { z-index: 31; }
-  .tcard.ticked .title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+  .tcard.ticked:not(.done) .title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
   .switch-mode button { position: relative; text-align: center; padding: 4px 0; color: var(--muted); font-weight: 500; }
   .switch-mode button.on { color: var(--text); font-weight: 600; }
   .switch-mode button:hover { color: var(--text); }
-  .side .group-head { flex-wrap: wrap; margin: 18px 0 6px -8px; padding: 3px 8px; font-size: 13px; border-radius: 6px; width: calc(100% + 8px); }
+  .side .group-head { flex-wrap: wrap; margin: 18px 0 6px -8px; padding: 3px 8px; font-size: 13px; border-radius: var(--radius); width: calc(100% + 8px); }
   .side .group-head:hover, .quiet:hover { background: var(--hover); }
   .side .group-head .chev { opacity: 0; margin-left: -14px; }
   .side .group-head:hover .chev { opacity: 1; }
   .side .group-head .of { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 12.5px; }
   .side .group-head .bar { flex-basis: 100%; height: 3px; border-radius: 2px; background: var(--track); display: block; position: relative; margin-top: 2px; }
   .side .group-head .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }
-  .quiet { display: flex; gap: 9px; width: calc(100% + 8px); text-align: left; padding: 5px 8px; margin-left: -8px; border-radius: 7px; }
+  .quiet { display: flex; gap: 9px; width: calc(100% + 8px); text-align: left; padding: 5px 8px; margin-left: -8px; border-radius: var(--radius); }
   .quiet .dot { margin-top: 7px; }
   .quiet > span { min-width: 0; }
   .quiet .title { display: block; font-weight: 500; font-size: 14px; }
@@ -771,6 +990,9 @@
   .tools .tool.opening, .tools .tool.opening:hover, .agent-link.opening, .agent-link.opening:hover, .menu li.session button.opening { color: var(--accent); cursor: progress; animation: opening-pulse 1s ease-in-out infinite; }
   .menu li.session button.opening span { color: var(--accent); }
   .small.agent-link.opening { border-color: var(--accent); }
+  .small.reopen.opening, .small.reopen.opening:hover { color: var(--accent); border-color: var(--accent); background: transparent; cursor: progress; animation: opening-pulse 1s ease-in-out infinite; }
+  .small.reopen.down, .tools .tool.reopen.down { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .tools .tool.reopen.down > b { font-weight: 600; }
   .tools .tool.bad, .chat-head .agent-link.bad { color: var(--failure); }
   .sheet-body .hidden-row { border-top: 1px solid var(--line); }
   .sheet-body .columns > div { border: 0; padding: 0; }
@@ -785,11 +1007,21 @@
   .chat-popup { left: auto; right: 22px; z-index: 9; }
   .chat-button b { border: 2px solid var(--page); width: 12px; height: 12px; top: 0; right: 0; }
   html.panel-open .shell { padding-right: 420px; }
+  @media (max-width: 500px) { html.panel-open .shell { padding-right: 76px; } }
   main { transition: opacity 90ms ease; }
   html { overflow: hidden; }
   html[data-view=everything] main { position: relative; height: 100vh; display: flex; flex-direction: column; padding: 0 16px; }
-  html[data-view=everything] .top { position: absolute; top: 0; left: 16px; right: 16px; }
-  html[data-view=everything] #view { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px 0 -6px; padding: calc(var(--top-height, 140px) + 8px) 20px 96px 8px; }
+  html[data-view=everything] .top { position: relative; flex: none; display: grid; grid-template-columns: 324px minmax(0, 1fr); column-gap: 32px; align-items: start; }
+  html[data-view=everything] .top > .head { grid-column: 1 / -1; }
+  html[data-view=everything] #now { grid-column: 2; margin-top: 8px; }
+  html[data-view=everything] .nowbar { max-height: 80px; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px; }
+  html[data-view=everything] .nowbar .line { padding: 1px 6px; }
+  html[data-view=everything] #now:empty { display: none; }
+  @media (max-width: 700px) {
+    html[data-view=everything] .top { grid-template-columns: minmax(0, 1fr); }
+    html[data-view=everything] #now { grid-column: 1; margin-top: 10px; }
+  }
+  html[data-view=everything] #view { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px 0 -6px; padding: 8px 20px 96px 8px; }
   .edge { justify-items: start; }
   .edge b { justify-self: center; }
   .edge span { width: 100%; justify-content: flex-start; padding: 2px 4px; margin: -2px -4px; border-radius: 5px; box-sizing: content-box; }
@@ -802,11 +1034,11 @@
   html[data-view=focus] .task.tcard { --pad-y: 14px; --pad-x: 16px; padding: var(--pad-y) var(--pad-x); }
   .task.tcard.open:hover { background: var(--card); }
   .tcard.open > .thead { margin: calc(0px - var(--pad-y)) calc(0px - var(--pad-x)) 0; padding: var(--pad-y) var(--pad-x) 6px; border-radius: 9px 9px 0 0; transition: background-color 120ms ease; }
-  .tcard.open:hover > .thead { background: var(--hover); }
+  .tcard.open > .thead:has(.title:hover, .title-wrap > .caret:hover) { background: var(--hover); }
   .task.growing .more, .opened.growing > .task { animation: fade-in 240ms ease both; }
   .task.tcard.check-failed { border: 1px solid var(--failure); }
   .tcard .check-failed-why { color: color-mix(in srgb, var(--failure) 65%, var(--muted)); }
-  .tcard .thead .tag.alert { border-color: transparent; background: var(--failure); color: var(--on-accent); font-weight: 600; }
+  .tcard .thead .tag.alert, .tcard.fixed .thead > .tag.alert { border: 1px solid var(--failure); background: color-mix(in srgb, var(--failure) 9%, transparent); color: color-mix(in srgb, var(--failure) 85%, var(--text)); font-weight: 600; }
   .tcard .more .status-line { margin: 0 0 6px; }
   .tcard .more .status-line > span { white-space: normal; }
   .tcard .more .meta label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -821,7 +1053,7 @@
   .tag.tone { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--muted); border-color: currentColor; vertical-align: 2px; }
   .tag.tone .dot { width: 7px; height: 7px; }
   .tag.tone.progress { color: var(--accent); }
-  .tag.tone.needs { color: var(--failure); }
+  .tag.tone.needs { color: color-mix(in srgb, var(--failure) 85%, var(--text)); background: color-mix(in srgb, var(--failure) 9%, transparent); }
   .tag.tone.ready { color: var(--ready); }
   .tag.tone.waiting { color: var(--waiting); }
   .tag.tone.reviewed { color: var(--reviewed); }
@@ -878,6 +1110,7 @@
 </div>
 <div class="lightbox" id="lightbox" hidden></div>
 <div class="pr-tip" id="pr-tip" hidden></div>
+<div class="backdrop" id="backdrop" hidden></div>
 <div class="comments-menu" id="comments-menu" hidden></div>
 <div class="modal" id="help" hidden>
   <div class="help">
@@ -894,7 +1127,7 @@
       <dt>4 Start new work</dt><dd>Your own tasks nothing has happened on yet, listed by project, and your drafts to finish. Under each project a folded Backlog row holds its tasks whose ticket is in Linear's Backlog status; the section's number leaves those out.</dd>
       <dt>Waiting on Others</dt><dd>Your pushed work up for review, a review you posted, checks, or a hold on the pull request. A red dot on the card's top-left corner means ask the reviewer again: your pull request has waited over 2 working days since it was opened, marked ready or last had a review requested, nothing is left for you to do on it, and it is no deeper than third among the unmerged pull requests of its stack (in the sidebar the dot follows the title with "3d"). A "review" button and the green check: an agent addressed comments and its fixes wait for your look. A "queue" button: there are review comments no agent has picked up, and it starts the address agent. Failing checks or a conflict keep it here, with queue in its menu for the fix agent.</dd>
       <dt>Done</dt><dd>Finished today: merged, or marked done and checked.</dd>
-      <dt>Marks</dt><dd>None of them moves a card. A spinner: an agent is working on it. A green check: you can act now, something is prepared (a review, built work, fixes, an agent's result, a pull request you can merge). A red "needs you" (a "?" on a row): an agent or the assistant asked you something, stopped, or waits for an approval; it is also at the top of Focus, answered right there. A red dot on a card's corner: ask its reviewer again. "focused" and "blocked" are below. The button left of the green check is the card's next step, named for its state: merge, queue or review, review, start, and on Waiting on Others review or queue when an agent's fixes or unhandled comments are there. Inside a section: checks first, then what you can act on with nothing prepared, then what waits on others, then spinners, then blocked cards.</dd>
+      <dt>Marks</dt><dd>None of them moves a card. A spinner: an agent is working on it. A green check: you can act now, something is prepared (a review, built work, fixes, an agent's result, a pull request you can merge); on Waiting on Others, your part is done and it waits on a reviewer or whoever you named. A red "needs you" (a "?" on a row): an agent or the assistant asked you something, stopped, or waits for an approval; it is also at the top of Focus, answered right there. A red dot on a card's corner: ask its reviewer again. "focused" and "blocked" are below. The button left of the green check is the card's next step, named for its state: merge, queue or review, review, start, and on Waiting on Others review or queue when an agent's fixes or unhandled comments are there. Inside a section: checks first, then what you can act on with nothing prepared, then what waits on others, then spinners, then blocked cards.</dd>
       <dt>Blocked</dt><dd>Not a state: a mark on a card of any state, with the reason. Your own block, or a do-not-merge label on the pull request. The card stays in its state, greyed and last, with a "blocked" tag and "blocked: …" on its status line.</dd>
       <dt>Focused</dt><dd>Not a state: a mark on a card of any state, for what you are working on now, as many as you like, outlined in purple with a purple bar down its left side. "focus" in the card's menu puts it on (so does review; pause takes it off a review), "unfocus" takes it off. While it is focused the card never changes state, whatever happens to it; only its marks and words update, and its status line says where it goes when you unfocus.</dd>
     </dl>
@@ -902,7 +1135,7 @@
     <h3>Focus and Everything</h3>
     <dl>
       <dt>Focus</dt><dd>Opens first and never scrolls as a whole. Under the time and the Day, Water and Stand bars, a strip of red rows, one per card with an open question (an agent's or the assistant's question, a stopped agent, an approval prompt), which opens right there for your answer; the card stays in its own state. Under them: your focused cards under "Focused", then under "Tracking" the cards you track. Track any card, whatever its status, with its target (purple while tracked) or from its menu ("track", then "stop tracking"): it shows here as the same card with its own status, so you can watch it move; tracking changes nothing about the card and tells no agent. A tracked card that finishes stays for that day. The → beside the time goes to Everything.</dd>
-      <dt>Everything</dt><dd>Every card grouped by state, in your order: 1 Ready to Merge, 2 Review others' work, 3 Review agents' work, 4 Start new work, Waiting on Others, Done. The numbers are the order to work the numbered states in. Each group folds (Start new work and Done start folded; the page remembers). A line separates the four numbered states from the rest, here, in the sidebar and on its collapsed strip. Under the date, one row per focused card and per card that needs you: click it to jump to the card, outlined until you hover it, click or scroll. The header hides as you scroll down and returns as you scroll up. The ← goes back to Focus.</dd>
+      <dt>Everything</dt><dd>Every card grouped by state, in your order: 1 Ready to Merge, 2 Review others' work, 3 Review agents' work, 4 Start new work, Waiting on Others, Done. The numbers are the order to work the numbered states in. Each group folds (Start new work and Done start folded; the page remembers). A line separates the four numbered states from the rest, here, in the sidebar and on its collapsed strip. Under the date, the Day, Water and Stand bars, the same as on Focus, and beside them (under them on a narrow window) one row per focused card, per card that needs you and per card you track (under "Tracking", when not focused): click it to jump to the card, outlined until you hover it, click or scroll. The header stays above the list while it scrolls; the rows beside the bars scroll inside their box when there are more than three.The ← goes back to Focus.</dd>
       <dt>Sidebar</dt><dd>On the right in both views. Status lists Needs you (questions and stopped agents, in red on the strip), then each state, with its cards and their marks. Project lists each project with "11 of 21", its bar and its open cards, backlog projects and ones with nothing open folded at the end. To add a task, ask the assistant through the + at the bottom right. Hover a row for a preview, click it to go to the card on Everything. Click a section's title to fold it. Closed, the sidebar is a tab on the right edge with a count per section: click it to open or close, or press ]. It never opens on hover.</dd>
     </dl>
 
@@ -930,7 +1163,7 @@
       <dt>Sync arrows</dt><dd>GitHub sync: green when it last synced within 5 minutes, red when later or when the last sync failed (then the page shows what it read last), turning while a sync runs. Click for the history (when, what changed, how long) and "sync now".</dd>
       <dt>Robot</dt><dd>How many of the sessions it lists are busy right now, with a red dot when one is waiting for you (ready, a question, an approval). Lists the assistant and, for every card with an agent, the one session recorded on that card: the live ones under their card's status, and the finished ones in a folded "Finished" group, newest first. Background sessions on no card are counted on a last faint line, "N other sessions", which opens them in place; pick one to open it in a terminal (the row says "opened ✓" or why not), or → to go to its card.</dd>
       <dt>Gear</dt><dd>Settings. Appearance: System follows the Mac's light or dark setting, Light and Dark keep that one; this browser remembers the choice. Local apps: the apps the assistant keeps running, each opening in a new tab, with a green dot when it answered the server's last check. Pull requests: every open pull request in one table, yours and the ones waiting on others, with stack position and age. Hidden cards: what you dismissed, to restore. Your answers: your last 20 answers to agents. Notifications: a system notification when a card newly needs you; clicking it opens that card on Focus. Help opens this page.</dd>
-      <dt>Day, Water, Stand</dt><dd>The three bars under the date on Focus: the sun is Day, how much of 8 am to 6 pm has gone; the drop is Water and the figure is Stand. Each click on Water or Stand adds one and moves its bar one step toward 8 for the day; Option-click, press and hold, or the "−" beside it takes the last one off. Beside the bar, the time now or when you last marked it. Water or Stand is blue for an hour after you mark it, then red until the next one.</dd>
+      <dt>Day, Water, Stand</dt><dd>The three bars under the date on Focus: the sun is Day, how much of 9 am to 5 pm has gone; the drop is Water and the figure is Stand. Each click on Water or Stand adds one and moves its bar one step toward 8 for the day; Option-click, press and hold, or the "−" beside it takes the last one off. Beside the bar, the time now or when you last marked it. Water or Stand is blue for an hour after you mark it, then red until the next one.</dd>
     </dl>
 
     <h3>The chat</h3>
@@ -939,7 +1172,7 @@
     </dl>
 
     <h3>Reviewing</h3>
-    <p>A card's difit link opens difit under a thin bar with one button, "agent", which opens the agent's chat in Ghostty (on the machine running this page). The tab is named after the card. While you review, the agent watches difit and answers each comment you post as it lands: first a line saying what it will do, then the result.</p>
+    <p>A card's difit link opens difit under a thin bar with two buttons: "agent", which opens the agent's chat in Ghostty (on the machine running this page), and "reopen", which asks the agent to start difit again on the same port and watch for your comments again, opening nothing else (the agent stops both after an hour with no comment). The tab is named after the card. While you review, the agent watches difit and answers each comment you post as it lands: first a line saying what it will do, then the result.</p>
     <p>To publish a teammate's review, write it in difit: start a comment with <b>post:</b> for each one that should go to GitHub, and leave one verdict comment starting <b>accept:</b>, <b>changes:</b> or <b>comment:</b> followed by the summary: the agent posts the review once it reads the verdict. On your own pull requests the same goes for fixes and replies: say "looks good" (or post:, accept:, changes:, comment:) in difit, and the agent pushes and posts them. If it finds one of your comments factually off, it asks you first: the question shows on the card and in the speech bubble, with options such as posting it revised (the revision in full), posting it as written, or dropping it, and a box for your own wording.</p>
   </div>
 </div>
@@ -969,6 +1202,7 @@
   const statusHelp = { 'Ready to Merge': 'Your pull requests that are approved, green and free to merge', "Review others' work": "Teammates' pull requests waiting for your review, prepared or not, with the prep agent's spinner while it works", "Review agents' work": "Your own cards an agent works on or has worked on: a spinner while it works, a check when its fixes, built work or result are ready for you, and your pull requests with a reviewer's comments an agent can address", [startWorkStatus]: 'Your tasks nothing has happened on yet, and your drafts to finish', 'Waiting on Others': 'Waiting on a reviewer, on checks, or held by a block. A red dot on the corner means ask the reviewer again: your pull request has waited over 2 working days for a review with nothing left for you to do, and it is no deeper than third among the unmerged pull requests of its stack. Review and the check mean an agent addressed comments and the fixes wait for you; queue starts an agent on comments nobody has picked up', Done: 'Finished today' }
   const spinIcon = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.25"/><path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
   const checkIcon = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.2l2.2 2.2 4.2-4.6" fill="none" stroke="var(--card)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  const reopenIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>'
   const targetIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.5"/><circle cx="8" cy="8" r="0.6" fill="currentColor"/></svg>'
   const githubIcon = '<svg viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="12.5" r="1.5"/><path d="M4.5 5v6M11.5 11V6.5a2 2 0 0 0-2-2H7.5M9 3L7.5 4.5 9 6"/></svg>'
   const linearIcon = '<svg viewBox="0 0 16 16"><path d="M3.6 4.1A6 6 0 1 1 11.9 12.4M2.3 7.1l6.6 6.6M2.9 10.4l2.7 2.7"/></svg>'
@@ -998,9 +1232,22 @@
   const sheetBody = document.getElementById('sheet-body')
   const bars = document.getElementById('top')
   new ResizeObserver(() => requestAnimationFrame(() => {
-    view.style.scrollPaddingTop = `${bars.offsetHeight}px`
-    main.style.setProperty('--top-height', `${bars.offsetHeight}px`)
+    const atTop = view.scrollTop === 0
+    view.style.scrollPaddingTop = viewName === 'everything' ? '8px' : `${bars.offsetHeight}px`
+    if (atTop) takeAnchor()
   })).observe(bars)
+  const placePop = (trigger) => {
+    const pop = trigger.querySelector(':scope > .pop')
+    if (!pop) return
+    pop.style.left = ''
+    const limit = Math.min(trigger.closest('.tcard').getBoundingClientRect().right, document.documentElement.clientWidth) - 8
+    const over = pop.getBoundingClientRect().right - limit
+    if (over > 0) pop.style.left = `${-over}px`
+  }
+  ;['mouseover', 'focusin'].forEach((type) => document.addEventListener(type, (event) => {
+    const trigger = event.target.closest && event.target.closest('.tcard.fixed .has-pop')
+    if (trigger) placePop(trigger)
+  }))
   const lightbox = document.getElementById('lightbox')
   const commentsMenu = document.getElementById('comments-menu')
   const help = document.getElementById('help')
@@ -1012,18 +1259,18 @@
 
   let state = null
   let stateText = ''
+  let stateReachedAt = 0
   let pageVersion = null
   let reloadWanted = false
   let viewName = 'focus'
   let panelOpen = true
   let panelMode = 'status'
   let hoverStatus = null
-  let headHidden = false
   let knownNeeds = null
   const filters = { statuses: new Set(), project: null }
   const pendingKey = 'work-page-pending'
   let pending = {}
-  const ui = { open: {}, fields: {}, panel: {}, proofIndex: {}, confirm: {}, commentAt: {}, opened: {}, notice: {}, full: {}, chosen: null, sheet: null }
+  const ui = { open: {}, fields: {}, panel: {}, proofIndex: {}, confirm: {}, commentAt: {}, opened: {}, notice: {}, full: {}, chosen: null, sheet: null, titleEdit: null }
   const chat = { open: false, sent: null, html: '', cards: [], images: [], names: {} }
   const storedObject = (key) => {
     try {
@@ -1064,11 +1311,17 @@
   const localDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
   const pullRefs = (text, id) => {
     const repository = /^[\w.-]+#\d+$/.test(id || '') ? id.split('#')[0] : 'valinor'
-    return escape(text).replace(/(^|[^&\w])#(\d+)\b/g, (whole, before, number) => `${before}<a class="pr-ref" data-pr="${repository}#${number}" href="https://github.com/augusthealth/${repository}/pull/${number}" target="_blank" rel="noopener">#${number}</a>`)
+    return escape(text)
+      .replace(/(^|[^&\w])([a-z][\w.-]*)?#(\d+)\b/g, (whole, before, named, number) => `${before}<a class="pr-ref" data-pr="${named || repository}#${number}" href="https://github.com/augusthealth/${named || repository}/pull/${number}" target="_blank" rel="noopener">${named ? `${named}#` : '#'}${number}</a>`)
+      .replace(/\b(AH|AI|BIL|BILL|CARE|CX|CXSUP|CXSYS|DS|EHR|EMI|ENT|GTM|INS|INT|LD|MEDS|MOV|OPS|REL|SNAP|TOOL|WOR)-(\d+)\b/g, (whole) => `<a class="ticket-ref" href="https://linear.app/august-health/issue/${whole}" target="_blank" rel="noopener">${whole}</a>`)
   }
-  const linkText = (text, id) => String(text ?? '').split(/(https?:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]])/).map((piece, index) => index % 2
-    ? `<a href="${escape(piece)}" target="_blank" rel="noopener">${escape(piece)}</a>`
-    : pullRefs(piece, id)).join('')
+  const linkText = (text, id) => String(text ?? '').split(/(\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]])/).map((piece, index) => {
+    if (!(index % 2)) return pullRefs(piece, id)
+    const named = /^\[([^\]\n]+)\]\((.+)\)$/.exec(piece)
+    return named
+      ? `<a href="${escape(named[2])}" target="_blank" rel="noopener">${escape(named[1])}</a>`
+      : `<a href="${escape(piece)}" target="_blank" rel="noopener">${escape(piece)}</a>`
+  }).join('')
   const pullSummary = (id) => {
     const item = state.cards[id]
     if (!item) return ''
@@ -1128,10 +1381,13 @@
       </div>`
   }
 
-  const detail = (id, proof, panels, lead) => {
+  const chosenPanel = (id, names) => names.includes(ui.panel[id]) ? ui.panel[id] : names[0]
+  const panelMedia = (item, panel) => panel === 'Question' ? questionMedia(item) : panel === 'Explanation' ? item.proof || [] : []
+  const detail = (id, item, panels, lead) => {
     const names = Object.keys(panels)
-    const chosen = names.includes(ui.panel[id]) ? ui.panel[id] : names[0]
-    const nothingRecorded = !proof.length && names.length === 1 && panels.Explanation.includes('No explanation written yet') && !lead
+    const chosen = chosenPanel(id, names)
+    const proof = panelMedia(item, chosen)
+    const nothingRecorded = !(item.proof || []).length && names.length === 1 && panels.Explanation.includes('No explanation written yet') && !lead
     if (nothingRecorded) return '<div class="detail nothing" data-part="detail">Nothing recorded yet. An agent adds the explanation and proof when it works on this.</div>'
     return `
       <div class="detail${proof.length ? '' : ' no-proof'}" data-part="detail">
@@ -1139,7 +1395,7 @@
         <div class="words">
           ${lead}
           <div class="detail-tabs">${names.map((name) => `<button class="${name === chosen ? 'on' : ''}" data-action="panel" data-panel="${escape(name)}">${escape(name)}</button>`).join('')}</div>
-          ${names.map((name) => `<div class="panel" ${name === chosen ? '' : 'hidden'}>${panels[name]}</div>`).join('')}
+          ${names.map((name) => `<div class="panel${name === 'Question' ? ' question-panel' : ''}" ${name === chosen ? '' : 'hidden'}>${panels[name]}</div>`).join('')}
         </div>
       </div>`
   }
@@ -1183,7 +1439,7 @@
     const context = (item.context || []).length ? `<div class="context">${item.context.map((entry, index) => `<button class="context-item" data-action="context" data-index="${index}" title="Enlarge"><span class="thumb">${entry.kind === 'video' ? `<video muted preload="metadata" src="${escape(entry.url)}#t=0.1"></video><b>▶</b>` : `<img src="${escape(entry.url)}" alt="" draggable="false">`}</span><small>${escape(entry.caption)}</small></button>`).join('')}</div>` : ''
     const back = item.back ? `<div class="back"><b>Back because:</b> ${pullRefs(item.back, item.id)}</div>` : ''
     const panels = {}
-    if (asking(item)) panels.Question = `<div class="asks"><b>${pullRefs(item.question.text, item.id)}</b><small>asked ${ago(item.question.asked)} ago</small></div>${paragraphs(item.question.explanation)}${item.question.why ? `<p><b>Why you:</b> ${escape(item.question.why)}</p>` : ''}${answerBlock(item)}`
+    if (asking(item)) panels.Question = `<div class="asks"><b>${pullRefs(item.question.text, item.id)}</b><small>asked ${ago(item.question.asked)} ago</small></div>${paragraphs(item.question.explanation)}${item.question.why ? `<p><b>Why you:</b> ${escape(item.question.why)}</p>` : ''}${answerBlock(item, true)}`
     panels.Explanation = `${back}${paragraphs(item.explanation) || '<p>No explanation written yet.</p>'}${context}`
     if ((item.decisions || []).length) panels.Decisions = `<dl>${item.decisions.map((decision) => `<dt>${escape(decision.title)}</dt><dd>${pullRefs(decision.why, item.id)}${decision.alternative ? ` Alternative: ${pullRefs(decision.alternative, item.id)}.` : ''}</dd>`).join('')}</dl>`
     if ((item.findings || []).length) panels['Agent review'] = `<dl>${item.findings.map((finding) => `<dt>${escape(finding.title)}</dt><dd>${finding.reproduced ? 'Reproduced: ' : 'Not reproduced: '}${escape(finding.detail)}</dd>`).join('')}</dl>`
@@ -1227,7 +1483,10 @@
       finished: word.startsWith('finished')
     }
   }
-  const shortRefs = (text) => String(text ?? '').replace(/https?:\/\/github\.com\/augusthealth\/[\w.-]+\/pull\/(\d+)[^\s)]*/g, '#$1')
+  const shortRefs = (text) => String(text ?? '')
+    .replace(/https?:\/\/github\.com\/augusthealth\/[\w.-]+\/pull\/(\d+)[^\s)]*/g, '#$1')
+    .replace(/https?:\/\/(?:www\.)?([^\/\s)]+)[^\s)]*/g, '$1')
+    .replace(/(^|[\s('"=])~?\/(?:[^\s\/'"()]+\/)+([^\s\/'"()]+)\/?/g, '$1…/$2')
   const blockersOf = (item) => item.blockers || item.mergeBlockers || (item.block ? [{ text: item.block.reason }] : null)
   const statusWords = (item, taskOnly) => {
     const agent = taskOnly ? null : agentWords(item)
@@ -1253,8 +1512,14 @@
   }
   const toneOf = (item, place) => (place === 'notice' ? questionTone : item.status)
   const chaseMark = (item) => (item.chase ? `<i class="chase" title="${escape(item.chase.why)}">${item.chase.days ? `${item.chase.days}d` : ''}</i>` : '')
+  const chaseHeadMark = (ids) => {
+    const count = ids.filter((id) => state.cards[id] && state.cards[id].chase).length
+    return count ? `<i class="chase" data-chase-head title="${count} to ask for a review"></i>` : ''
+  }
   const onTag = (item) => (item.on ? `<span class="tag tone progress" title="You focused it${item.on.since ? ` ${ago(item.on.since)} ago` : ''}. It keeps its state; unfocus in its menu takes this mark off">focused</span>` : '')
-  const readyCheck = (item) => (item.ready ? `<i class="ready-check" title="${escape(`Ready for you: ${item.needs || (item.next && item.next.what) || 'something is prepared'}`)}">${checkIcon}</i>` : '')
+  const partDone = (item) => item.status === 'Waiting on Others' && !item.ready && !item.running && !item.blocked && !needsYou(item) && Boolean(item.next) && item.next.who === 'others' && !launchWord(item)
+  const readyCheck = (item) => (item.ready ? `<i class="ready-check" title="${escape(`Ready for you: ${item.needs || (item.next && item.next.what) || 'something is prepared'}`)}">${checkIcon}</i>`
+    : partDone(item) ? `<i class="ready-check" title="${escape(`Your part is done: ${item.next.what}`)}">${checkIcon}</i>` : '')
   const launchWord = (item) => {
     const record = pending[item.id]
     const pressed = Boolean(record) && ['queue', 'start', 'agent'].includes(record.kind) && waitingOn(item.id)
@@ -1271,7 +1536,9 @@
   const askMark = (item) => (needsYou(item) ? `<i class="ask-mark" title="${escape(`Waits on you: ${item.needs || 'answer the agent'}. It is at the top of Focus too`)}">?</i>` : '')
   const pullUrlOf = (item) => [item.url, ...(item.materials || []).filter((material) => material.kind === 'pr').map((material) => material.url)].find((url) => /github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(url || ''))
   const ticketUrlOf = (item) => [item.url, ...(item.materials || []).filter((material) => material.kind === 'linear').map((material) => material.url), ...(item.links || []).map((link) => link.url), ...(String(item.explanation || '').match(/https:\/\/linear\.app\/\S+/g) || [])].find((url) => /linear\.app\/[^/]+\/issue\/[A-Z]+-\d+/i.test(url || ''))
-  const reReview = (item) => item.status === "Review others' work" && Boolean(item.myReview)
+  const reviewKindOf = (item) => (item.status !== "Review others' work" || item.kind !== 'review' ? '' : item.reviewKind || (item.myReview ? 're-review' : ''))
+  const reviewKindHelp = (item) => ({ new: 'A fresh review: you have not reviewed it, and no review of yours is under way', 'in progress': 'A first review of yours is under way: an agent is preparing or has prepared it, you have a draft review on GitHub, or you focused it', 're-review': reReviewHelp(item) })[reviewKindOf(item)] || ''
+  const reReview = (item) => reviewKindOf(item) === 're-review'
   const reReviewHelp = (item) => `A second look: ${item.standing || 'you reviewed it before'}`
   const ctaButton = (item) => {
     if (item.blocked) return ''
@@ -1284,12 +1551,14 @@
     if (item.status === 'Ready to Merge') return pullUrl ? `<a class="small cta" href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub to merge it">merge</a>` : ''
     const reviewing = item.status === "Review others' work" || item.status === "Review agents' work"
     if (reviewing && item.on) return button('stop', 'pause', buttonHelp('pause'))
+    if (item.running && (reviewing || item.status === startWorkStatus || (item.status === 'Waiting on Others' && Boolean(item.agent) && item.agent.kind === 'address'))) return `<button class="small cta off" aria-disabled="true" title="${escape(`The agent is still working${item.agent && item.agent.doing ? `: ${item.agent.doing}` : ''}`)}">working</button>`
     if (launchWord(item)) return `<button class="small cta off" aria-disabled="true" title="${launchWord(item) === 'starting' ? 'An agent is starting on it' : 'An agent is preparing it'}: the button comes back when it is ready">${launchWord(item)}</button>`
     const prepared = (item.buttons || []).includes('review')
     if (item.status === "Review others' work" && !prepared) return button(item.next && item.next.press || 'queue', buttonLabel('queue', item), `${buttonTitle('queue', item)}${reReview(item) ? `. ${reReviewHelp(item)}` : ''}`, buttonOff('queue', item))
     if (reReview(item)) return button('start', 're-review', `${buttonTitle(prepared ? 'review' : 'start', item)}. ${reReviewHelp(item)}`)
     if (reviewing) return button('start', 'review', buttonTitle(prepared ? 'review' : 'start', item))
     if (item.status === startWorkStatus) {
+      if (item.on && !item.agent && !(item.next && item.next.press)) return ''
       const off = buttonOff('queue', item) || (item.next && item.next.press ? '' : item.next ? item.next.what : 'no agent can be started on it now')
       return button(item.next && item.next.press || 'queue', item.queueing ? 'starting…' : 'start', off ? `${buttonHelp('begin')}. Not available now: ${off}` : buttonHelp('begin'), off)
     }
@@ -1298,10 +1567,16 @@
     if (item.chase && (item.chase.reviewers || []).length) return button('chase-asked', 'I asked', `Record that you asked ${item.chase.why.replace(/^.*: ask | again$/g, '')} again: the red dot goes away until two more working days pass with no review`)
     return ''
   }
+  const needFirst = (words) => {
+    const parts = words.split(' · ')
+    const readyAt = parts.findIndex((part) => /^(prepared, )?ready for you$/.test(part))
+    return readyAt > 0 ? ['Ready for you', ...parts.filter((part, index) => index !== readyAt)].join(' · ') : words
+  }
   const statusLine = (item, place, taskOnly) => `<div class="status-line ${statusClass[toneOf(item, place)] || ''}">${dotOf(toneOf(item, place))}<span>${place === 'focus' ? `${escape(item.status)} · ` : ''}${pullRefs(statusWords(item, taskOnly), item.id)}</span></div>`
   const agentLine = (item) => {
     const agent = item.agent
     if (!agent || !['working', 'reviewing', 'ready', 'stopped', 'blocked'].includes(agent.state)) return ''
+    if (item.staleReview && agent.state === 'ready') return ''
     const activity = agentActivity(agent)
     const prefix = agent.state === 'working' ? activity.label : agent.state === 'stopped' ? `${agentWord(item)} ${ago(agent.since)} ago` : agent.state === 'blocked' ? 'waiting for you' : ''
     const text = shortRefs([prefix, activity.doing].filter(Boolean).join(': '))
@@ -1334,7 +1609,9 @@
       ...(['start', 'stop'].includes(main.action) || (item.blocked && !item.on) ? [] : [focusAction(item)]),
       ...(item.address ? [{ action: 'address', label: 'address comments', title: 'Start an agent that addresses the open threads and requested changes; its fixes wait for your look before they are pushed', off: item.address.off || '' }] : []),
       ...(item.reviewer ? [] : [{ action: 'toggle-tick', label: ticked(item) ? 'not done' : 'mark done', title: 'Mark it done: the assistant checks it is really done, then it moves to Done, or comes back with the reason' }]),
-      { action: 'show-block', label: 'block', title: buttonHelp('block'), off: item.state === 'blocked' ? 'it is already blocked' : item.status === 'Done' ? 'it is done' : '' },
+      blockedByYou(item) ? { action: 'unblock', label: 'unblock', title: `Take your block off (“${item.blocked.reason}”): the card goes back to where it stood` } : { action: 'show-block', label: 'block', title: buttonHelp('block'), off: item.state === 'blocked' ? 'it is already blocked' : item.status === 'Done' ? 'it is done' : '' },
+      { action: 'edit-title', label: 'edit title', title: 'Give this card your own title, on this page only: nothing is written to GitHub or Linear' },
+      ...(item.titleOriginal ? [{ action: 'reset-title', label: 'reset title', title: `Go back to its own title: ${item.titleOriginal}` }] : []),
       item.waitsOn ? { action: 'unwait', label: 'no longer waiting', title: 'Take the waiting mark off: it goes back to where it stood' } : { action: 'show-wait', label: 'waiting on someone', title: 'It is in someone else’s hands: say who and until when. It moves to Waiting on Others and is no longer marked as yours; focus brings it back', off: item.status === 'Done' ? 'it is done' : '' },
       item.tracked ? { action: 'untrack', label: 'stop tracking', title: 'Take it off Focus. Nothing else about the card changes' } : { action: 'track', label: 'track', title: 'Show this card on Focus under Tracking, with its own status, so you can watch it move. Its status does not change and no agent is told' },
       { action: 'dismiss', label: 'dismiss', title: buttonHelp('dismiss') }
@@ -1390,6 +1667,25 @@
     const parts = agentLinkParts(id, label)
     return `<button class="${parts.classes}" data-open-agent="${escape(id)}" data-label="${escape(label)}" ${parts.off ? 'aria-disabled="true"' : ''} title="${escape(parts.title)}">${agentLinkContent(parts, label)}</button>`
   }
+  const reopenable = (item) => Boolean(item && item.agent && (item.agent.session || item.agent.sessionId)) && (item.materials || []).some((material) => material.kind === 'difit')
+  const reopenParts = (item) => {
+    const reopening = waitingOn(item.id) && pending[item.id].kind === 'reopen'
+    const busy = waitingOn(item.id) && !reopening
+    const down = item.difitAnswering === false
+    const help = `${down ? 'Its difit is not answering. ' : ''}Ask the agent to start its difit servers again, on the same ports where it can, and restart the watch that picks up your difit comments. It opens no tab`
+    const title = reopening ? 'Asking the agent to restart difit and its comment watch…' : busy ? `${help}. Not available now: the last press on this card is still going through` : help
+    return { reopening, off: reopening || busy, tone: reopening ? 'opening' : busy ? 'off' : down ? 'down' : '', title }
+  }
+  const reopenButton = (item) => {
+    if (!reopenable(item)) return ''
+    const parts = reopenParts(item)
+    return `<button class="small reopen${parts.tone ? ` ${parts.tone}` : ''}" ${parts.off ? 'aria-disabled="true"' : 'data-action="reopen"'} data-reopen="${escape(item.id)}" title="${escape(parts.title)}">${parts.reopening ? 'reopening…' : 'reopen'}</button>`
+  }
+  const reopenTool = (item) => {
+    if (!reopenable(item)) return ''
+    const parts = reopenParts(item)
+    return `<button class="tool reopen${parts.tone ? ` ${parts.tone}` : ''}" ${parts.off ? 'aria-disabled="true"' : 'data-action="reopen"'} title="${escape(parts.title)}">${reopenIcon}<b>${parts.reopening ? 'reopening…' : 'reopen'}</b></button>`
+  }
   const paintAgentLinks = (id) => {
     document.querySelectorAll('[data-open-agent]').forEach((button) => {
       if (button.dataset.openAgent !== id) return
@@ -1413,12 +1709,13 @@
       paintAgentLinks(id)
     }, 8000)
   }
-  const answerBlock = (item) => {
-    if (!awaiting(item)) return `${answerFields(item)}${pressLine(item.id)}`
+  const answerBlock = (item, inCard) => {
+    const line = inCard && pending[item.id] && pending[item.id].kind !== 'answer' && !quietPress(item) ? '' : pressLine(item.id)
+    if (!awaiting(item)) return `${answerFields(item)}${line}`
     const answer = item.question.answer
     const reply = [(answer.options || []).join(', '), answer.text].filter(Boolean).join('. ')
-    const status = pressLine(item.id) || `<p class="pressed waiting">sent ${clockOf(new Date(answer.at))}, not picked up yet: the agent has not reported in since</p>`
-    return `<p class="your-answer">You: ${escape(reply)} · ${clockOf(new Date(answer.at))}</p>${status}<div class="send">${agentLink(item.id)}</div>`
+    const status = line || `<p class="pressed waiting">sent ${clockOf(new Date(answer.at))}, not picked up yet: the agent has not reported in since</p>`
+    return `<p class="your-answer">You: ${escape(reply)} · ${clockOf(new Date(answer.at))}</p>${status}<div class="send">${agentLink(item.id)}${reopenButton(item)}</div>`
   }
   const answerFields = (item) => {
     const options = (item.question.options || []).map((option) => {
@@ -1428,13 +1725,10 @@
     return `
       ${options}
       <textarea class="line-input" rows="2" data-field="answer:${escape(item.id)}" data-enter="answer" placeholder="Your own answer or revision · Enter sends, Shift+Enter new line">${escape(ui.fields[`answer:${item.id}`])}</textarea>
-      <div class="send">${agentLink(item.id)}<button class="small" data-action="answer" data-answer="${escape(item.id)}" title="Send the ticked options and your words to the agent, which carries on">send</button></div>`
+      <div class="send">${agentLink(item.id)}${reopenButton(item)}<button class="small" data-action="answer" data-answer="${escape(item.id)}" title="Send the ticked options and your words to the agent, which carries on">send</button></div>`
   }
 
   const cardTools = (item) => {
-    const comments = item.comments || []
-    const commentTitle = comments.length ? `${comments[comments.length - 1].text.split('\n')[0]} · ${comments.length === 1 ? 'your note' : `newest of ${comments.length} notes`}, click to see them` : buttonHelp('comment')
-    const session = agentLinkParts(item.id, 'icon')
     const pullUrl = pullUrlOf(item)
     const ticketUrl = ticketUrlOf(item)
     const pullLink = pullUrl ? `<a class="tool" href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub">${githubIcon}<b>#${pullUrl.match(/\/pull\/(\d+)/)[1]}</b></a>` : ''
@@ -1443,12 +1737,18 @@
     return `<div class="tools">
       ${pullLink}${item.kind === 'review' && item.who ? `<span class="pr-author" title="Whose pull request: ${escape(item.who)}">${escape(item.who.split(' ')[0].toLowerCase())}</span>` : ''}${ticketLink}${facts(item) ? `<span class="row-facts">${facts(item)}</span>` : ''}
       <span class="tool-gap"></span>
-      <button class="tool" data-action="message" title="${escape(buttonHelp('message'))}">${bubbleIcon}</button>
-      <button class="${agentToolClasses(session)}" data-open-agent="${escape(item.id)}" data-label="icon" ${session.off ? 'aria-disabled="true"' : ''} title="${escape(session.title)}">${agentLinkContent(session, 'icon')}</button>
+      ${toolButtons(item, true)}
+    </div>`
+  }
+  const toolButtons = (item, opened) => {
+    const comments = item.comments || []
+    const commentTitle = comments.length ? `${comments[comments.length - 1].text.split('\n')[0]} · ${comments.length === 1 ? 'your note' : `newest of ${comments.length} notes`}, click to see them` : buttonHelp('comment')
+    const session = agentLinkParts(item.id, 'icon')
+    return `<button class="tool" data-action="message" title="${escape(buttonHelp('message'))}">${bubbleIcon}</button>
+      <button class="${agentToolClasses(session)}" data-open-agent="${escape(item.id)}" data-label="icon" ${session.off ? 'aria-disabled="true"' : ''} title="${escape(session.title)}">${agentLinkContent(session, 'icon')}</button>${opened ? reopenTool(item) : ''}
       <button class="tool comment-icon${ui.commentsMenu && ui.commentsMenu.id === item.id ? ' open' : ''}" data-action="comments-menu" title="${escape(commentTitle)}">${pencilIcon}${comments.length ? `<span>${comments.length}</span>` : ''}</button>
       <button class="tool target${item.tracked || item.on ? ' on' : ''}" data-action="${item.tracked ? 'untrack' : 'track'}" title="${item.tracked ? 'Tracked: it shows on Focus under Tracking. Click to stop tracking it' : `Track it: show it on Focus under Tracking, with its own status. Nothing else about the card changes and no agent is told${item.on ? '. Purple now because it is focused' : ''}`}">${targetIcon}</button>
-      <span class="tool" title="">${menuIcon}<span class="tmenu">${cardMenu(item)}</span></span>
-    </div>`
+      <span class="tool" title="">${menuIcon}<span class="tmenu">${cardMenu(item)}</span></span>`
   }
   const stackHover = (item) => {
     const shortTitle = (title) => {
@@ -1459,11 +1759,14 @@
     return `${item.who ? `${item.who}'s` : 'Its'} stack of ${item.stack.length} open pull requests, bottom first:\n${lines.join('\n')}`
   }
   const kindTag = (item) => (openAsk(item) ? 'question' : item.needs === 'merge' ? 'merge' : item.kind || 'task')
+  const blockedByYou = (item) => Boolean(item.blocked) && item.blocked.by === 'you'
+  const blockedTag = (item) => (!item.blocked || needsYou(item) ? '' : `<span class="tag blocked-tag" title="Blocked: ${escape(item.blocked.reason)}">blocked${blockedByYou(item) ? '<button data-action="unblock" title="Unblock it: the card goes back to where it stood">×</button>' : ''}</span>`)
   const cardTags = (item, place) => [
+    blockedTag(item),
     `<span class="tag kind">${escape(kindTag(item))}</span>`,
-    reReview(item) ? `<span class="tag kind" title="${escape(reReviewHelp(item))}">re-review</span>` : '',
+    reviewKindOf(item) ? `<span class="tag kind review-kind" title="${escape(reviewKindHelp(item))}">${escape(reviewKindOf(item))}</span>` : '',
     item.kind === 'review' ? '' : item.project ?`<span class="tag" title="Project">${escape(item.project)}</span>` : '',
-    item.stackOrder ? `<span class="tag" title="${escape(item.stack ? stackHover(item) : 'Its place in its stack of pull requests')}">${escape(item.stackOrder)}</span>` : '',
+    item.stackOrder ? stackTag(item) : '',
     item.backlog ? '<span class="tag">backlog</span>' : '',
     ...(item.tags || []).map((tag) => `<span class="tag">${escape(tag)}</span>`)
   ].join('')
@@ -1472,9 +1775,271 @@
     runMark(item),
     readyCheck(item)
   ].join('')
+  const manyOf = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+  const namesOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] || '')
+  const fixedButton = (item) => {
+    const usual = ctaButton(item)
+    if (item.blocked && !needsYou(item)) return `<button class="small cta" data-action="show-unblock" title="${escape(`Take the block off (“${item.blocked.reason}”): say why it no longer holds, or just press Enter. The card goes back to where it stood`)}">unblock</button>`
+    if (usual) return usual
+    const pullUrl = pullUrlOf(item)
+    if (pullUrl && item.status !== 'Done') return `<a class="small cta" href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub: nothing on this page can move it now">open PR</a>`
+    return `<button class="small cta" data-action="open-card" title="Open this card: its explanation, proof and comments">open</button>`
+  }
+  const agentMarkOf = (item) => {
+    const agent = item.agent
+    if (needsYou(item) || (agent && agent.state === 'blocked')) return 'needs'
+    if (item.running || launchWord(item)) return 'working'
+    if (!agent) return ''
+    if (agent.state === 'stopped' && item.status !== 'Done') return 'needs'
+    if (agent.state === 'working') return 'working'
+    return item.status !== 'Done' && (item.ready || ['ready', 'reviewing'].includes(agent.state) || item.status === "Review agents' work") ? 'ready' : ''
+  }
+  const cardMarkOf = (item) => (blockedByYou(item) && !needsYou(item) ? 'needs' : agentMarkOf(item) || (partDone(item) ? 'waiting' : ''))
+  const agentSaid = (item) => {
+    const agent = item.agent
+    if (!agent) return launchWord(item) ? `${launchWord(item)} an agent` : ''
+    const activity = agentActivity(agent)
+    const doing = shortRefs(activity.doing || '')
+    const said = /^(done\b|[a-z]+ing\b)/i.test(doing)
+    const over = ['done', 'ready'].includes(agent.state) || (agent.state === 'stopped' && item.status === 'Done')
+    const finished = !doing ? 'done' : /^done\b/i.test(doing) || (said && !over) ? doing : `done: ${doing}`
+    if (agent.state === 'working') return !doing ? activity.label || 'working' : said || !activity.label ? doing : `${activity.label}: ${doing}`
+    if (agent.state === 'stopped') return item.status === 'Done' ? finished : `stopped before finishing${doing ? `: ${doing}` : ''}`
+    if (agent.state === 'blocked' || needsYou(item)) return `waiting for you${doing ? `: ${doing}` : ''}`
+    return finished
+  }
+  const agentWhen = (item) => (item.agent && (item.agent.heartbeat || item.agent.since) ? `${ago(item.agent.heartbeat || item.agent.since)} ago` : '')
+  const agentMark = (item) => {
+    const mark = cardMarkOf(item)
+    if (!mark) return '<span class="amark none"></span>'
+    const held = blockedByYou(item) && !needsYou(item)
+    const icon = { needs: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2" fill="none" stroke="var(--card)" stroke-width="1.6" stroke-linecap="round"/></svg>', working: spinIcon, ready: checkIcon, waiting: checkIcon }[mark]
+    const lead = held ? 'You blocked it' : { needs: 'Its agent needs you', working: 'Its agent is working', ready: 'Its agent is done: ready for you', waiting: 'Your part is done' }[mark]
+    const words = held ? `${item.blocked.reason}${item.blocked.at ? ` · ${ago(item.blocked.at)} ago` : ''}` : mark === 'waiting' ? item.next.what : [agentSaid(item), agentWhen(item)].filter(Boolean).join(' · ')
+    const session = !held && mark !== 'waiting' && item.agent && item.agent.session ? `<small>session “${escape(item.agent.session)}”</small>` : ''
+    return `<span class="amark ${mark}" tabindex="0"${mark === 'working' ? ` style="--phase: -${Date.now() % 1200}ms"` : ''}>${icon}<span class="mark-tip"><b>${lead}</b><span>${pullRefs(words, item.id)}</span>${session}</span></span>`
+  }
+  const reviewStateOf = (item) => {
+    if (item.status !== "Review others' work" || item.kind !== 'review') return ''
+    const mine = item.pullFacts && item.pullFacts.myReview
+    return !mine ? 'unreviewed' : mine.state === 'changes requested' ? 'changes' : mine.state === 'approved' ? 'approved' : 'commented'
+  }
+  const reviewOthersState = (item) => {
+    const facts = item.pullFacts || {}
+    const mine = facts.myReview
+    const asked = /requested/.test(item.standing || '') ? (item.standing || '').split(' · ').find((part) => /requested/.test(part)) : ''
+    if (!mine) return ['review', asked].filter(Boolean).join(' · ')
+    const since = [mine.commitsSince ? manyOf(mine.commitsSince, 'new commit') : '', mine.repliesSince ? `${item.who} replied on ${manyOf(mine.repliesSince, 'thread')}` : '', mine.rerequested ? 'asked again' : ''].filter(Boolean).join(', ')
+    return ['re-review', since].filter(Boolean).join(' · ')
+  }
+  const symbols = {
+    pull: '<svg viewBox="0 0 16 16"><circle cx="4" cy="3.5" r="1.8"/><circle cx="4" cy="12.5" r="1.8"/><circle cx="12" cy="12.5" r="1.8"/><path d="M4 5.3v5.4M12 10.7V7a3 3 0 0 0-3-3H7.5"/><path d="M9 2.5 7.5 4 9 5.5"/></svg>',
+    linear: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M3 9.5 6.5 13M2.2 6.5l7.3 7.3M4 3.6l8.4 8.4"/></svg>',
+    reviewers: '<svg viewBox="0 0 16 16"><circle cx="6" cy="5.2" r="2.4"/><path d="M1.5 13c.4-2.6 2.2-4 4.5-4s4.1 1.4 4.5 4"/></svg>',
+    robot: '<svg viewBox="0 0 16 16"><rect x="3" y="5.5" width="10" height="7.5" rx="2"/><path d="M8 5.5V3M6 9v1M10 9v1"/><circle cx="8" cy="2.4" r=".6"/></svg>',
+    pencil: '<svg viewBox="0 0 16 16"><path d="M10.8 2.8 13.2 5.2 5.6 12.8 2.6 13.4 3.2 10.4z"/></svg>'
+  }
+  const ciRow = (name, result, words) => `<span class="pop-row"><span>${name}</span><span class="${result === 'failed' ? 'bad' : ''}">${escape(words || { success: '✓ success', failed: '✕ failed', running: '… running' }[result] || '–')}</span></span>`
+  const metaLine = (item) => {
+    const pullUrl = pullUrlOf(item)
+    const ticketUrl = ticketUrlOf(item)
+    const ticketId = ticketUrl ? ticketUrl.match(/\/issue\/([A-Z]+-\d+)/i)[1].toUpperCase() : ''
+    const pull = pullUrl ? `<a class="pull" href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub">${symbols.pull}${pullUrl.match(/\/pull\/(\d+)/)[1]}</a>` : `<span class="pull missing" title="No pull request yet">${symbols.pull}–</span>`
+    const ticket = ticketUrl ? `<a class="ticket" href="${escape(ticketUrl.replace(/[),.;]+$/, ''))}" target="_blank" rel="noopener" title="Open ${ticketId} in Linear">${symbols.linear}${ticketId.replace(/^[A-Z]+-/, '')}</a>` : `<span class="ticket missing" title="No Linear ticket">${symbols.linear}–</span>`
+    const size = item.lines != null ? `<span class="size" title="Lines added and removed"><span class="bar"><i style="width:${Math.min(100, item.lines / 15)}%"></i></span>${item.lines} lines${item.kind === 'review' && item.who ? `<span class="by">(${escape(item.who.split(' ')[0].toLowerCase())})</span>` : ''}</span>` : '<span class="size missing"><span class="bar"></span>–</span>'
+    const ci = item.ci && item.ci.state
+      ? `<span class="ci has-pop ${{ pass: 'pass', failing: 'fail', conflict: 'fail' }[item.ci.state] || ''}" tabindex="0">${item.ci.state === 'conflict' ? 'CI fail' : `CI ${item.ci.state}`}<span class="pop">${ciRow('build', item.ci.build)}${ciRow('formatting', item.ci.formatting)}${ciRow('tests', item.ci.tests)}${ciRow('merge conflict', item.ci.conflict ? 'failed' : 'none', item.ci.conflict ? `✕ with ${item.ci.conflict}` : 'none')}${(item.ci.failed || []).length ? `<span class="pop-heading">failed: ${escape(item.ci.failed.join(', '))}</span>` : ''}</span></span>`
+      : '<span class="ci missing">CI –</span>'
+    const reviews = item.reviewsBy || []
+    const verdict = (review) => (review.verdict === 'approved' ? '<span class="good">✓ approved</span>' : review.verdict === 'changes requested' ? '<span class="bad">✕ changes requested</span>' : 'commented')
+    const reviewers = reviews.length
+      ? `<span class="reviewers has-pop" tabindex="0">${symbols.reviewers}${reviews.length}<span class="pop"><span class="pop-heading">Reviews so far</span>${reviews.map((review) => `<span class="pop-row"><span>${escape(review.name)}</span><span>${verdict(review)} · ${review.comments ? manyOf(review.comments, 'comment') : `${ago(review.at)} ago`}</span></span>`).join('')}</span></span>`
+      : `<span class="reviewers missing" title="No one has reviewed it">${symbols.reviewers}–</span>`
+    return `<div class="meta">${pull}${ticket}${size}${ci}${reviewers}</div>`
+  }
+  const agentUpdate = (item) => (item.agent || launchWord(item) ? `<div class="update agent" title="${escape(agentSaid(item))}"><span class="glyph">${symbols.robot}</span><span class="text">${pullRefs([agentSaid(item), agentWhen(item)].filter(Boolean).join(' · '), item.id)}</span></div>` : '')
+  const mineUpdate = (item) => {
+    const newest = (item.comments || []).filter((comment) => !/^(Blocked|Unblocked|Waiting on): /.test(comment.text)).pop()
+    const held = blockedByYou(item) && !needsYou(item)
+    const words = held ? `blocked: ${item.blocked.reason}` : newest ? newest.text.split('\n')[0] : ''
+    const at = held ? item.blocked.at : newest && newest.at
+    return words ? `<div class="update mine" title="${escape(held ? 'Your block on it' : 'Your latest note on it')}"><span class="glyph">${symbols.pencil}</span><span class="text">${escape(words)}${at ? ` · ${ago(at)} ago` : ''}</span></div>` : ''
+  }
+  const describedOf = (item) => summaryOf(item.explanation) || summaryOf(item.description)
+  const headTags = (item) => [
+    reviewStateOf(item) ? `<span class="tag state" title="Your review of it so far">${reviewStateOf(item)}</span>` : '',
+    item.kind === 'review' || !item.project ? '' : `<span class="tag outline" title="Project">${escape(item.project)}</span>`,
+    item.stackOrder ? stackTag(item) : '',
+    item.backlog ? '<span class="tag outline">backlog</span>' : '',
+    ...(item.tags || []).map((tag) => `<span class="tag outline">${escape(tag)}</span>`)
+  ].join('')
+  const agentsWorkState = (item) => {
+    if (needsYou(item)) return "answer the agent's question"
+    const facts = item.pullFacts
+    const fixes = /^look at (\d+|the) fix/.exec(item.needs || '')
+    const from = facts ? namesOf([...new Set([...facts.changesBy, ...facts.threadPeople])]) : ''
+    const local = item.local
+    const pullUrl = pullUrlOf(item)
+    const working = Boolean(item.agent && item.agent.state === 'working')
+    if (item.running && item.agent && item.agent.kind === 'address') return `agent addressing ${from ? `${from}'s ` : ''}${facts && facts.openThreads ? manyOf(facts.openThreads, 'comment') : 'comments'}`
+    if (item.running && item.agent && item.agent.kind === 'start') return 'agent building it'
+    if (item.running && item.agent && item.agent.kind === 'fix') return `agent fixing ${facts && facts.conflict && item.checks !== 'fail' ? 'the conflict with base' : 'the failing checks'}`
+    if (item.running && item.agent && item.agent.kind === 'review') return 'agent preparing the review'
+    if (item.running) return 'agent working on it'
+    if (pullUrl && (fixes || (local && local.unpushed > 0))) return fixes || (item.agent && item.agent.kind === 'address') ? `review ${item.addressed === null || item.addressed === undefined ? 'comments' : manyOf(item.addressed, 'comment')}${from ? ` from ${from}` : ''} addressed` : 'review unpushed changes'
+    if (pullUrl) return `review ${facts && facts.draft ? 'draft ' : ''}PR #${pullUrl.match(/\/pull\/(\d+)/)[1]}`
+    if (local && local.ahead > 0) return 'review unpushed PR'
+    if (!local) return item.agent && item.agent.kind === 'start' ? "review the agent's work" : "review the agent's brief"
+    return working ? "review the agent's work" : "review the agent's brief"
+  }
+  const waitingState = (item) => {
+    const facts = item.pullFacts
+    if (!facts) return (item.next && item.next.what) || item.standing || 'waiting'
+    if (facts.conflict) return `fix conflict with base${item.checks === 'fail' ? ' and failing checks' : ''}`
+    if (item.checks === 'fail') return 'fix failing checks'
+    const comments = facts.openThreads ? `${manyOf(facts.openThreads, 'open comment')}${facts.threadPeople.length ? ` from ${namesOf(facts.threadPeople)}` : ''}` : ''
+    if (item.next && item.next.press === 'address') return `address ${comments || `changes requested by ${namesOf(facts.changesBy)}`}`
+    if (facts.draft && !facts.asked) return 'draft, not asked for review'
+    const commenters = facts.openThreads ? [] : (item.reviewsBy || []).filter((review) => review.comments > 0).map((review) => review.name)
+    const addressedByAgent = item.agent && item.agent.kind === 'address' && item.agent.state === 'done'
+    const addressed = commenters.length ? `addressed ${namesOf(commenters)}'s comments, ` : addressedByAgent ? 'addressed the comments, ' : ''
+    const again = facts.waitingOn.length > 0 && facts.waitingOn.every((name) => facts.reviewedBefore.includes(name) || commenters.includes(name) || addressedByAgent)
+    return `${facts.draft ? 'draft, ' : ''}${addressed}waiting on ${namesOf(facts.waitingOn) || 'a reviewer'} to ${again ? 're-review' : 'review'}`
+  }
+  const taskState = (item) => {
+    const facts = item.pullFacts
+    const formula = item.status === 'Ready to Merge' ? `merge${facts && facts.approvedBy.length ? `, approved by ${namesOf(facts.approvedBy)}` : ''}`
+      : item.status === "Review others' work" ? reviewOthersState(item)
+      : item.status === "Review agents' work" ? agentsWorkState(item)
+      : item.status === startWorkStatus ? (item.agent && ['stopped', 'paused'].includes(item.agent.state) ? 'resume' : item.on && !item.agent ? 'started' : 'unstarted')
+      : item.status === 'Waiting on Others' ? waitingState(item)
+      : item.standing || item.status.toLowerCase()
+    return item.blocked && !blockedByYou(item) && !needsYou(item) ? `blocked: ${item.blocked.reason} · ${formula}` : formula
+  }
+  const unblockStrip = (id) => `<div class="strip block-strip" data-part="unblock"><input class="line-input" type="text" data-field="unblock:${escape(id)}" data-enter="unblock" value="${escape(ui.fields[`unblock:${id}`] || '')}" placeholder="Why does the block no longer hold? Optional · Enter unblocks it"><button class="small" data-action="unblock-send" title="Take the block off: the card goes back to where it stood">unblock</button></div>`
+  const firstSentence = (text) => {
+    const paragraph = String(text || '').split(/\n\s*\n/)[0].trim()
+    const sentence = /^(.+?[.!?])(\s|$)/.exec(paragraph)
+    return sentence ? sentence[1] : paragraph
+  }
+  const closedWords = (item) => {
+    const base = statusWords(item, true)
+    const agent = item.agent
+    if (!agent || item.blocked) return base
+    const activity = agentActivity(agent)
+    const doing = shortRefs(activity.doing || '')
+    if (doing && base.toLowerCase().includes(doing.toLowerCase())) return base
+    if (['ready', 'done', 'reviewing'].includes(agent.state)) {
+      if (item.kind === 'review' || !doing) return base
+      const history = base.split(' · ').filter((part) => !/^agent /.test(part))
+      if (item.ready) return ['ready for you', doing, ...history.filter((part) => !/^(look at what the agent prepared|read the agent's result)/i.test(part))].join(' · ')
+      const said = history.join(' · ').toLowerCase()
+      return said.includes(doing.toLowerCase().split(/[\s,:]/)[0]) ? history.join(' · ') : [...history, `agent finished: ${doing}`].join(' · ')
+    }
+    if (!['working', 'stopped', 'blocked'].includes(agent.state)) return base
+    const rest = base === item.status.toLowerCase() || base === 'not started' || /^agent /.test(base) ? '' : base
+    if (agent.state === 'working') return [`agent ${activity.label || 'working'}${doing ? `: ${doing}` : ''}`, rest].filter(Boolean).join(' · ')
+    if (agent.state === 'blocked') return [`agent is waiting for you${doing ? `: ${doing}` : ''}`, rest].filter(Boolean).join(' · ')
+    return rest || `agent ${agentWord(item)}${doing ? `: ${doing}` : ''}`
+  }
+  const asksYou = (item) => !item.blocked && (needsYou(item) || Boolean(item.ready) || Boolean(item.next && item.next.who === 'you'))
+  const summaryOf = (text) => firstSentence(String(text || '').replace(/\[([^\]]+)\]\(https?:[^)]+\)/g, '$1').replace(/\s*\(https?:\/\/[^)]+\)/g, '').replace(/https?:\/\/\S+\s*/g, '').replace(/^[\s:,.–-]+/, ''))
+  const saidOnce = (item, parts) => {
+    const lead = parts[0] || ''
+    const repeated = (fact) => (fact === 'checks failing' && (item.checks === 'fail' || /failing checks/i.test(lead))) || (fact === 'has a conflict' && /conflict/i.test(lead))
+    return parts.map((part, index) => (index === 0 ? part : part.split(', ').filter((fact) => !repeated(fact)).join(', '))).filter(Boolean)
+  }
+  const aboutOf = (item) => (item.back && needsYou(item) ? `Back because: ${item.back}` : summaryOf(item.explanation) || summaryOf(item.description) || [item.ref, item.who === 'you' ? '' : item.who].filter(Boolean).join(' · '))
+  const closedParts = (item) => {
+    const parts = saidOnce(item, closedWords(item).split(' · '))
+    const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+    const without = (index) => parts.filter((part, partIndex) => partIndex !== index).join(' · ')
+    if (item.blocked && !needsYou(item)) return { lead: sentence(parts[0]), rest: without(0) }
+    const readyAt = parts.findIndex((part) => /^(prepared, )?ready for you$/.test(part))
+    if (readyAt >= 0) return { lead: 'Ready for you', rest: without(readyAt) }
+    if (item.ready) return { lead: 'Ready for you', rest: parts.join(' · ') }
+    const preparingAt = parts.findIndex((part) => /^being prepared/.test(part))
+    if (preparingAt >= 0) return { lead: sentence(parts[preparingAt]), rest: without(preparingAt) }
+    if (parts.length === 1 && parts[0] === 'not started') return { lead: '', rest: 'Not started' }
+    if (item.status === "Review others' work" && !item.on && !needsYou(item) && !/^agent /.test(parts[0])) return { lead: item.next && item.next.who === 'agent' ? 'Not prepared yet' : '', rest: parts.join(' · ') }
+    return { lead: sentence(parts[0]), rest: without(0) }
+  }
+  const closedStatus = (item, place) => {
+    const words = [place === 'focus' ? item.status.toLowerCase() : '', taskState(item)].filter(Boolean).join(' · ')
+    return `<div class="status-line cstatus" title="${escape(words)}">${dotOf(toneOf(item, place))}<span>${pullRefs(words, item.id)}</span></div>`
+  }
+  const twoSentences = (text) => {
+    const paragraph = String(text || '').split(/\n\s*\n/)[0].trim()
+    const found = /^(.+?[.!?])\s+(.+?[.!?])(\s|$)/.exec(paragraph)
+    return found ? `${found[1]} ${found[2]}` : paragraph
+  }
+  const cardPicture = (item) => {
+    const entry = thumbOf(item)
+    const about = twoSentences(item.explanation) || twoSentences(item.description)
+    const tip = `<span class="pic-tip"><b>${escape(item.title)}</b>${about ? `<span>${pullRefs(about, item.id)}</span>` : '<span>No description yet.</span>'}${entry ? '' : '<small>No screenshot or recording on this task.</small>'}</span>`
+    const box = entry
+      ? `<button class="cthumb" data-action="thumb" aria-label="${escape(`${entry.caption || 'Its proof'} · click to open it large`)}"><img src="${escape(entry.kind === 'video' ? entry.poster : entry.url)}" alt="" loading="lazy" draggable="false">${entry.kind === 'video' ? '<i>▶</i>' : ''}</button>`
+      : '<span class="cthumb empty">no recording</span>'
+    return `<span class="cpic">${box}${tip}</span>`
+  }
+  const stackMembers = (item) => {
+    if (item.stack) return item.stack.map((member) => ({ id: Object.keys(state.cards).find((id) => id.endsWith(`#${member.number}`) && state.cards[id].listed) || '', label: `#${member.number}`, title: member.title, note: member.myReview, here: item.id.endsWith(`#${member.number}`) }))
+    const baseOf = (card) => (/→ #(\d+)$/.exec(card.ref || '') || [])[1]
+    const numberOf = (card) => (/#(\d+)$/.exec(card.id) || [])[1]
+    const stacked = Object.values(state.cards).filter((card) => card.stackOrder && numberOf(card))
+    const rootOf = (card) => {
+      const below = stacked.find((other) => numberOf(other) === baseOf(card))
+      return below && below !== card ? rootOf(below) : card
+    }
+    return stacked.filter((card) => rootOf(card) === rootOf(item)).sort((first, second) => parseInt(first.stackOrder, 10) - parseInt(second.stackOrder, 10)).map((card) => ({ id: card.id, label: `#${numberOf(card)}`, title: card.title, status: card.status, here: card.id === item.id }))
+  }
+  const stackTag = (item) => {
+    const members = stackMembers(item)
+    const rows = members.map((member, index) => `<span class="stack-line${member.here ? ' here' : ''}"><span class="number">${index + 1}</span>${member.id ? quietRow(member.id) : `<span class="quiet"><i class="dot"></i><span><span class="title">${escape(member.title)}</span><span class="where">${escape(`${member.label} · ${member.note === 'not asked' ? 'not asked of you' : member.note || 'not on this page'}`)}</span></span></span>`}</span>`).join('')
+    return `<span class="tag outline stack-tag" tabindex="0">${escape(item.stackOrder)}<span class="stack-tip"><span class="pop-heading">${item.who && item.who !== 'you' ? `${escape(item.who)}'s stack` : 'Your stack'}</span>${rows}</span></span>`
+  }
+  const thumbOf = (item) => {
+    const entry = (item.proof || []).find((proofEntry) => ['image', 'video'].includes(proofEntry.kind))
+    return entry && (entry.kind === 'image' || entry.poster) ? entry : null
+  }
+  const cardThumb = (item) => {
+    const entry = thumbOf(item)
+    if (!entry) return ''
+    const media = entry.kind === 'video' ? `<img src="${escape(entry.poster)}" alt="" loading="lazy" draggable="false"><i>▶</i>` : `<img src="${escape(entry.url)}" alt="" loading="lazy" draggable="false">`
+    return `<button class="cthumb" data-action="thumb" title="${escape(`${entry.caption || 'Its proof'} · click to open it large`)}">${media}</button>`
+  }
+  const cardRefs = (item) => {
+    const pullUrl = pullUrlOf(item)
+    const ticketUrl = ticketUrlOf(item)
+    const pullNumber = pullUrl ? pullUrl.match(/\/pull\/(\d+)/)[1] : ''
+    const ticketId = ticketUrl ? ticketUrl.match(/\/issue\/([A-Z]+-\d+)/i)[1].toUpperCase() : ''
+    return [
+      pullUrl ? `<a href="${escape(pullUrl)}" target="_blank" rel="noopener" title="Open #${pullNumber} on GitHub">#${pullNumber}</a>` : '',
+      ticketUrl ? `<a href="${escape(ticketUrl.replace(/[),.;]+$/, ''))}" target="_blank" rel="noopener" title="Open ${ticketId} in Linear">${ticketId}</a>` : '',
+      item.kind === 'review' && item.who ? `<span title="Whose pull request: ${escape(item.who)}">${escape(item.who.split(' ')[0].toLowerCase())}</span>` : '',
+      item.kind === 'review' && item.lines != null ? `<span title="Lines changed">${item.lines} lines</span>` : '',
+      item.checks === 'fail' ? '<span class="bad" title="Its checks are failing on GitHub">CI failing</span>' : ''
+    ].filter(Boolean).join('<i>·</i>')
+  }
+  const titleTip = (item) => {
+    const about = firstSentence(item.explanation)
+    return `<span class="title-tip"><b>${escape(item.title)}</b>${about ? `<span>${pullRefs(about, item.id)}</span>` : ''}${item.titleOriginal ? `<small>was: ${escape(item.titleOriginal)}</small>` : ''}</span>`
+  }
+  const titleField = (item) => `<input class="title-input" type="text" data-field="title:${escape(item.id)}" data-enter="title" value="${escape(ui.fields[`title:${item.id}`])}" title="Your own title for this card · Enter saves, Escape cancels">`
+  const waitStrip = (id) => `<div class="strip block-strip" data-part="wait"><input class="line-input" type="text" data-field="wait:${escape(id)}" data-enter="wait" value="${escape(ui.fields[`wait:${id}`])}" placeholder="Who is it waiting on, and until when? One line · Enter saves"><button class="small" data-action="wait-send" title="Move it to Waiting on Others with this line, and add the line to your notes">waiting</button></div>`
+  const blockStrip = (id) => `<div class="strip block-strip" data-part="block"><input class="line-input" type="text" data-field="block:${escape(id)}" data-enter="block" value="${escape(ui.fields[`block:${id}`])}" placeholder="What is it blocked on? One line · Enter blocks it"><button class="small" data-action="block-send" title="Move it to Blocked with this reason, add the reason to your notes, and tell the assistant">block</button></div>`
+  const closedLine = (item, place) => {
+    const id = item.id
+    if (isOpen('wait', place, id, false)) return `<div class="cline">${waitStrip(id)}</div>`
+    if (isOpen('block', place, id, false)) return `<div class="cline">${blockStrip(id)}</div>`
+    const said = item.checkFailed ? `<p class="check-failed-why" title="${escape(`The assistant checked your tick ${clockOf(new Date(item.checkFailed.at))}: ${item.checkFailed.reason}`)}">Not done: ${pullRefs(item.checkFailed.reason, item.id)}</p>`
+      : pending[id] && pending[id].kind !== 'answer' && !quietPress(item) ? pressLine(id)
+      : closedStatus(item, place)
+    return `<div class="cline">${said}<span class="crefs">${cardRefs(item)}</span><span class="tools ctools">${toolButtons(item)}</span></div>`
+  }
   const greyLine = (item) => {
     const facts = [item.ref, item.who === 'you' ? '' : item.who, ageOf(item.opened)].filter(Boolean).join(' · ')
-    const text = item.back && needsYou(item) ? `Back because: ${item.back}` : (item.explanation || '').split(/\n\s*\n/)[0] || facts
+    const text = (item.explanation || '').split(/\n\s*\n/)[0] || facts
     return `<div class="line">${pullRefs(text, item.id)}</div>`
   }
   const card = (id, place, forceOpen) => {
@@ -1484,23 +2049,44 @@
     const links = open ? cardLinks(item) : ''
     const marked = needsYou(item) ? '<span class="tag alert" title="Someone is stopped until you act on it: it is at the top of Focus too">needs you</span>' : ''
     const classes = `task tcard ${statusClass[toneOf(item, place)] || ''}${open ? ' open' : ''}${ticked(item) ? ' ticked' : ''}${item.blocked && !needsYou(item) ? ' held' : ''}${ui.chosen === id ? ' chosen' : ''}${item.on ? ' focused' : ''}${item.checkFailed && !checkSeen[checkSeenId(item)] ? ' check-failed' : ''}`
+    const editing = ui.titleEdit === `${place}|${id}`
+    const pressed = pending[item.id] && pending[item.id].kind !== 'answer' && !quietPress(item) ? pressLine(item.id) : ''
+    const notDone = item.checkFailed ? `<p class="check-failed-why" title="The assistant checked your tick ${escape(clockOf(new Date(item.checkFailed.at)))}">Not done: ${pullRefs(item.checkFailed.reason, item.id)}</p>` : ''
+    if (!open) return `
+    <div class="${classes} fixed" draggable="true" data-id="${escape(id)}" data-place="${escape(place)}" data-status="${escape(item.status)}">
+      ${item.chase ? `<i class="chase-corner" title="${escape(item.chase.why)}"></i>` : ''}
+      <div class="thead">${headTags(item)}${marked}<span class="title-wrap">${editing ? titleField(item) : `<span class="title" data-full="${escape(item.titleOriginal ? `${item.title} · your title, was: ${item.titleOriginal}` : item.title)}"${item.titleOriginal ? ' data-renamed="1"' : ''}>${escape(shortRefs(item.title))}</span>`}<span class="tools htools">${toolButtons(item)}</span></span><span class="marks">${fixedButton(item)}${agentMark(item)}</span></div>
+      <div class="cfoot">
+        <div class="cfoot-text">
+          ${metaLine(item)}
+          <div class="description${describedOf(item) ? '' : ' missing'}" title="${escape(describedOf(item))}">${describedOf(item) ? pullRefs(describedOf(item), item.id) : 'no description yet'}</div>
+          <div class="updates">
+            <div class="crow">${isOpen('wait', place, id, false) ? waitStrip(id) : isOpen('block', place, id, false) ? blockStrip(id) : isOpen('unblock', place, id, false) ? unblockStrip(id) : (!agentUpdate(item) && pressed) || notDone || closedStatus(item, place)}</div>
+            ${agentUpdate(item) && pressed ? `<div class="crow">${pressed}</div>` : agentUpdate(item)}
+            ${mineUpdate(item)}
+          </div>
+        </div>
+        ${cardPicture(item)}
+      </div>
+    </div>`
     const more = open ? `
       <div class="more">
         ${links ? `<div class="links">${links}</div>` : ''}
         ${(blockersOf(item) || []).some((blocker) => blocker.url || blocker.card) ? blockedLine(blockersOf(item)) : ''}
-        ${detail(id, [...(item.proof || []), ...questionMedia(item)], cardPanels(item), `${cardStatus(item, place)}${noteLine(item)}`)}
+        ${detail(id, item, cardPanels(item), `${cardStatus(item, place)}${noteLine(item)}`)}
       </div>` : `${greyLine(item)}${cardStatus(item, place)}${noteLine(item)}`
     return `
     <div class="${classes}" draggable="true" data-id="${escape(id)}" data-place="${escape(place)}" data-status="${escape(item.status)}">
       ${item.chase ? `<i class="chase-corner" title="${escape(item.chase.why)}"></i>` : ''}
-      <div class="thead">${cardTags(item, place)}${marked}<span class="title">${escape(item.title)}&nbsp;<span class="caret">›</span></span>${cardMarks(item) ? `<span class="marks">${cardMarks(item)}</span>` : ''}</div>
+      <div class="thead">${cardTags(item, place)}${marked}${editing ? titleField(item) : `<span class="title"${item.titleOriginal ? ` title="${escape(`Your title · was: ${item.titleOriginal}`)}"` : ''}>${escape(shortRefs(item.title))}&nbsp;<span class="caret">›</span></span>`}${cardMarks(item) ? `<span class="marks">${cardMarks(item)}</span>` : ''}</div>
       ${cardTools(item)}
+      ${open && item.titleOriginal ?`<div class="part-of">your title · was: ${escape(item.titleOriginal)}</div>` : ''}
       ${item.partOf ? `<div class="part-of">part of: ${escape(item.partOf)}</div>` : ''}
       ${more}
       ${pending[item.id] && pending[item.id].kind !== 'answer' && !quietPress(item) ? pressLine(item.id) : ''}
       ${item.checkFailed ? `<p class="check-failed-why" title="The assistant checked your tick ${escape(clockOf(new Date(item.checkFailed.at)))}">Not done: ${pullRefs(item.checkFailed.reason, item.id)}</p>` : ''}
-      ${isOpen('wait', place, id, false) ? `<div class="strip block-strip" data-part="wait"><input class="line-input" type="text" data-field="wait:${escape(id)}" data-enter="wait" value="${escape(ui.fields[`wait:${id}`])}" placeholder="Who is it waiting on, and until when? One line · Enter saves"><button class="small" data-action="wait-send" title="Move it to Waiting on Others with this line, and add the line to your notes">waiting</button></div>` : ''}
-      ${isOpen('block', place, id, false) ? `<div class="strip block-strip" data-part="block"><input class="line-input" type="text" data-field="block:${escape(id)}" data-enter="block" value="${escape(ui.fields[`block:${id}`])}" placeholder="What is it blocked on? One line · Enter blocks it"><button class="small" data-action="block-send" title="Move it to Blocked with this reason, add the reason to your notes, and tell the assistant">block</button></div>` : ''}
+      ${isOpen('wait', place, id, false) ? waitStrip(id) : ''}
+      ${isOpen('block', place, id, false) ? blockStrip(id) : ''}
     </div>`
   }
 
@@ -1520,7 +2106,17 @@
     const unplaced = loose.length ? [{ name: 'No project', ready: loose.filter((id) => !backlogOf(id)), shelved: loose.filter(backlogOf) }] : []
     return [...groups.filter((project) => !resting(project)), ...groups.filter(resting), ...unplaced]
   }
-  const startList = (ids) => startProjects(ids).map((project) => {
+  const startList = (ids) => {
+    const projects = startProjects(ids)
+    const shelvedProject = (project) => state.projects.some((served) => served.name === project.name && projectPlace(served) === 'backlog')
+    const shelf = projects.filter(shelvedProject)
+    const key = 'everything:projects:backlog'
+    const open = groupOpen(key, true)
+    const count = shelf.reduce((sum, project) => sum + project.ready.length + project.shelved.length, 0)
+    const shelfHtml = shelf.length ? `<section class="start-project start-shelf" data-key="${escape(key)}"><button class="group-head project-head${open ? ' open' : ''}" data-group="${escape(key)}" title="Projects whose only open work is backlog tickets. Click to ${open ? 'fold' : 'unfold'}"><span class="chev">›</span><span>Backlog</span><b>${count}</b></button>${open ? startProjectList(shelf) : ''}</section>` : ''
+    return `${startProjectList(projects.filter((project) => !shelvedProject(project)))}${shelfHtml}`
+  }
+  const startProjectList = (projects) => projects.map((project) => {
     const key = `everything:backlog:${project.name}`
     const open = groupOpen(key, true)
     const backlog = project.shelved.length ? `<section class="start-backlog" data-key="${escape(key)}"><button class="group-head${open ? ' open' : ''}" data-group="${escape(key)}" title="Tasks of ${escape(project.name)} whose ticket is in Linear's Backlog status. Not counted in the section's number. Click to ${open ? 'fold' : 'unfold'}"><span class="chev">›</span><span>Backlog</span><b>${project.shelved.length}</b></button>${open ? listOf(startWorkStatus, 'everything', project.shelved) : ''}</section>` : ''
@@ -1528,7 +2124,7 @@
     const projectOpen = groupOpen(projectKey, !project.ready.length)
     const served = state.projects.find((entry) => entry.name === project.name)
     const progress = served ? projectProgress(served) : null
-    const words = progress ? `${progress.done} of ${progress.total} done${progress.shelved ? ` · + ${progress.shelved} in backlog` : ''}` : ''
+    const words = progress ? `${progress.done} of ${progress.total} done` : ''
     const bar = progress ? `<span class="of">${words}</span><i class="bar" title="${escape(words)}"><b style="width:${progress.width}%"></b></i>` : ''
     return `<section class="start-project" data-key="${escape(projectKey)}"><button class="group-head project-head${projectOpen ? ' open' : ''}" data-group="${escape(projectKey)}" title="${escape(project.name)}: ${project.ready.length} to start. Click to ${projectOpen ? 'fold' : 'unfold'}"><span class="chev">›</span><span>${escape(project.name)}</span><b>${project.ready.length}</b>${bar}</button>${projectOpen ? `${project.ready.length ? listOf(startWorkStatus, 'everything', project.ready) : ''}${backlog}` : ''}</section>`
   }).join('')
@@ -1550,17 +2146,17 @@
   }
   const noticeHead = (item) => {
     if (openAsk(item)) return `${item.id === assistantCard ? 'The assistant' : 'An agent'} has a question for you`
-    const needs = item.needs || 'needs you'
+    const needs = shortRefs(item.needs || 'needs you')
     return `${needs[0].toUpperCase()}${needs.slice(1)}`
   }
-  const promptWords = (prompt) => `${prompt.name} · ${prompt.tool}${prompt.detail ? ` ${prompt.detail}` : ''}`
-  const promptTitle = (prompt) => (prompt.background ? 'Open this session in Ghostty to answer its permission prompt' : 'Its permission prompt is in the terminal it runs in; the page cannot open that one')
+  const promptWords = (prompt) => shortRefs(`${prompt.name} · ${prompt.words || prompt.tool}`)
+  const promptTitle = (prompt) => `${prompt.background ? 'Open this session in Ghostty to answer its permission prompt' : 'Its permission prompt is in the terminal it runs in; the page cannot open that one'}${prompt.detail ? `\n\n${prompt.tool}: ${prompt.detail}` : ''}`
   const promptNotices = () => (state.prompts || []).map((prompt) => `<button class="notice" data-prompt="${escape(prompt.sessionId)}" title="${escape(promptTitle(prompt))}">${dotOf(questionTone)}<div><b>A session waits for your approval</b><div class="where">${escape(promptWords(prompt))} · ${ago(prompt.at)} ago</div></div><span>${prompt.background ? 'open ›' : 'in its terminal'}</span></button>`).join('')
   const focusNow = () => `${promptNotices()}${needingIds().map(noticeOf).join('')}`
   const noticeOf = (id) => {
     const item = state.cards[id]
     const tail = openAsk(item) ? `asked ${ago(item.question.asked)} ago` : item.standing || ''
-    const banner = `<button class="notice" data-notice="${escape(id)}">${dotOf(questionTone)}<div><b>${escape(noticeHead(item))}</b><i class="whole${ui.notice[id] ? ' on' : ''}" data-notice-full="${escape(id)}" title="${item.on || item.tracked ?'See the whole task, opened in the list below' : 'See the whole task on Everything'}"><svg viewBox="0 0 16 16"><path d="M9.5 3H13v3.5M13 3L8.5 7.5M6.5 13H3V9.5M3 13l4.5-4.5"/></svg></i><div class="where">${escape(item.title)}${tail ? ` · ${escape(tail)}` : ''}</div></div><span>${ui.notice[id] ? 'close' : 'open ›'}</span></button>`
+    const banner = `<button class="notice" data-notice="${escape(id)}">${dotOf(questionTone)}<div><b>${escape(noticeHead(item))}</b><i class="whole${ui.notice[id] ? ' on' : ''}" data-notice-full="${escape(id)}" title="${item.on || item.tracked ?'See the whole task, opened in the list below' : 'See the whole task on Everything'}"><svg viewBox="0 0 16 16"><path d="M9.5 3H13v3.5M13 3L8.5 7.5M6.5 13H3V9.5M3 13l4.5-4.5"/></svg></i><div class="where">${escape(shortRefs(item.title))}${tail ? ` · ${escape(shortRefs(tail))}` : ''}</div></div><span>${ui.notice[id] ? 'close' : 'open ›'}</span></button>`
     if (!ui.notice[id]) return banner
     if (asking(item)) return `${banner}<div class="quick" data-quick="${escape(id)}"><div class="asks"><b>${pullRefs(item.question.text, id)}</b></div>${paragraphs(item.question.explanation)}${answerBlock(item)}</div>`
     const agent = item.agent
@@ -1568,19 +2164,20 @@
     const heardAt = heard ? new Date(heard) : null
     const heardLine = heardAt ? `<p>${agent.state === 'stopped' ? 'Agent stopped' : 'Agent last heard from'} ${ago(heard)} ago (${heardAt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}, ${clockOf(heardAt)})</p>` : ''
     const doingLine = agent && agent.doing ? `<p>${agent.state === 'stopped' ? 'It was' : 'It is'}: ${linkText(agent.doing, id)}</p>` : ''
+    const asksLine = agent && agent.asks && agent.asks.detail ? `<p>Asked in its terminal (${escape(agent.asks.tool)}):</p><pre class="asks-detail">${escape(agent.asks.detail)}</pre>` : ''
     const pullUrl = pullUrlOf(item)
     const ticketUrl = ticketUrlOf(item)
     const pullLink = pullUrl ? `<a href="${escape(pullUrl)}" target="_blank" rel="noopener">#${pullUrl.match(/\/pull\/(\d+)/)[1]} on GitHub</a>` : ''
     const ticketLink = ticketUrl ? `<a href="${escape(ticketUrl.replace(/[),.;]+$/, ''))}" target="_blank" rel="noopener">${ticketUrl.match(/\/issue\/([A-Z]+-\d+)/i)[1].toUpperCase()} in Linear</a>` : ''
     const firstParagraph = String(item.explanation || '').split(/\n\s*\n/)[0]
-    const about = `<p><b>${escape(item.title)}</b></p>${paragraphs(firstParagraph)}${heardLine}${doingLine}${item.back ? `<p class="where">Back because: ${pullRefs(item.back, id)}</p>` : ''}<div class="notice-links">${pullLink}${ticketLink}${agent ? agentLink(id, 'open the agent') : ''}</div>`
+    const about = `<p><b>${escape(item.title)}</b></p>${paragraphs(firstParagraph)}${heardLine}${doingLine}${asksLine}${item.back ? `<p class="where">Back because: ${pullRefs(item.back, id)}</p>` : ''}<div class="notice-links">${pullLink}${ticketLink}${agent ? `${agentLink(id, 'open the agent')}${reopenButton(item)}` : ''}</div>`
     return `${banner}<div class="quick about" data-quick="${escape(id)}">${about}</div>`
   }
   const everythingNow = () => {
-    const rows = [...onIds().map((id) => ['Focused', '', id]), ...needingIds().map((id) => ['Needs you', ' needs', id])]
+    const rows = [...needingIds().map((id) => ['Needs you', ' needs', id]), ...onIds().map((id) => ['Focused', '', id]), ...trackedIds().map((id) => ['Tracking', ' tracking', id])]
     const prompts = (state.prompts || []).map((prompt, index) => `<button class="line" data-prompt="${escape(prompt.sessionId)}" title="${escape(promptTitle(prompt))}"><span class="lead needs">${index ? '' : 'Approve'}</span><span class="tag kind">prompt</span><span>${escape(promptWords(prompt))}</span></button>`).join('')
     if (prompts && !rows.length) return `<div class="nowbar">${prompts}</div>`
-    return rows.length ? `<div class="nowbar">${prompts}${rows.map(([lead, extra, id], index) => `<button class="line" data-goto="${escape(id)}" title="${lead}: go to this card"><span class="lead${extra}">${index > 0 && rows[index - 1][0] === lead ? '' : lead}</span><span class="tag kind">${escape(kindTag(state.cards[id]))}</span><span>${escape(state.cards[id].title)}</span></button>`).join('')}</div>` : ''
+    return rows.length ? `<div class="nowbar">${prompts}${rows.map(([lead, extra, id], index) => `<button class="line" data-goto="${escape(id)}" title="${lead}: go to this card"><span class="lead${extra}">${index > 0 && rows[index - 1][0] === lead ? '' : lead}</span><span class="tag kind">${escape(kindTag(state.cards[id]))}</span><span>${escape(shortRefs(state.cards[id].title))}</span></button>`).join('')}</div>` : ''
   }
   const everythingView = () => {
     const groups = statusList().map((status) => ({ status: status, ids: shownIds(status) }))
@@ -1589,48 +2186,70 @@
       const key = `everything:${status}`
       const open = groupOpen(key, foldedAtFirst.includes(status))
       const body = !ids.length ? '<p class="where empty-state">Nothing here now.</p>' : status === startWorkStatus ? startList(ids) : listOf(status, 'everything', ids)
-      return `<section class="group${splitBefore(groups.map((group) => group.status), index)}" data-key="${escape(key)}"><button class="group-head${open ? ' open' : ''}" data-group="${escape(key)}" title="${escape(statusHelp[status])}. Click to ${open ? 'fold' : 'unfold'}"><span class="chev">›</span>${dotOf(status)}<span>${nameOf(status)}</span><b>${countOf(status, ids)}</b></button>${open ? body : ''}</section>`
+      return `<section class="group${splitBefore(groups.map((group) => group.status), index)}" data-key="${escape(key)}"><button class="group-head${open ? ' open' : ''}" data-group="${escape(key)}" title="${escape(statusHelp[status])}. Click to ${open ? 'fold' : 'unfold'}"><span class="chev">›</span>${dotOf(status)}<span>${nameOf(status)}${chaseHeadMark(ids)}</span><b>${countOf(status, ids)}</b></button>${open ? body : ''}</section>`
     }).join('')
   }
 
   const quietRow = (id) => {
     const item = state.cards[id]
-    return `<button class="quiet${item.on ? ' focused' : ''}" data-goto="${escape(id)}">${dotOf(item.status)}<span><span class="title">${item.kind === 'review' && item.who ? `<span class="tag" title="Whose pull request">${escape(item.who)}</span>` : ''}${escape(item.title)}${chaseMark(item)}${askMark(item)}${item.on ? '<i class="on-mark" title="You focused it">focused</i>' : ''}${runMark(item)}${readyCheck(item)}</span><span class="where">${escape(statusWords(item))}</span></span></button>`
+    return `<button class="quiet${item.on ? ' focused' : ''}" data-goto="${escape(id)}">${dotOf(item.status)}<span><span class="title">${item.kind === 'review' && item.who ? `<span class="tag" title="Whose pull request">${escape(item.who)}</span>` : ''}${escape(shortRefs(item.title))}${chaseMark(item)}${askMark(item)}${item.on ? '<i class="on-mark" title="You focused it">focused</i>' : ''}${runMark(item)}${readyCheck(item)}</span><span class="where">${escape(statusWords(item))}</span></span></button>`
   }
   const sideGroup = (key, head, ids, closedAtFirst, extra, split) => {
     const open = groupOpen(`panel:${key}`, closedAtFirst)
     return `<section${split ? ' class="split"' : ''} data-key="panel:${escape(key)}"><button class="group-head${open ? ' open' : ''}" data-group="panel:${escape(key)}"><span class="chev">›</span>${head}</button>${open ? `${ids.map((id) => quietRow(id)).join('')}${extra || ''}` : ''}</section>`
   }
+  const sideHead = (name, count, width) => `<span class="name">${name}</span><span class="of">${count}</span><i class="bar">${width == null ? '' : `<b style="width:${width}%"></b>`}</i>`
+  const shelfHead = (name, count) => `<span class="name">${name}</span><b>${count}</b>`
   const sideStatuses = () => [needsStatus, ...statusList()]
   const openIds = (project) => statusList().filter((status) => status !== 'Done').flatMap((status) => project.cards.filter((id) => statusOf(id) === status))
-  const sideFolded = (key) => key.startsWith('panel:backlog:') || key.startsWith('panel:done:') ||foldedAtFirst.includes(key.replace('panel:status:', '')) || state.projects.some((project) => key === `panel:project:${project.name}` && (project.backlog || !openIds(project).length))
+  const sideFolded = (key) => key.startsWith('panel:backlog:') || key.startsWith('panel:done:') || key.startsWith('panel:projects:') || foldedAtFirst.includes(key.replace('panel:status:', '')) || state.projects.some((project) => key === `panel:project:${project.name}` && (project.backlog || projectPlace(project) !== 'active'))
   const shelvedOf = (project) => openIds(project).filter((id) => state.cards[id].status === startWorkStatus && (project.backlog || state.cards[id].backlog))
   const projectProgress = (project) => {
     const shelved = shelvedOf(project).length
-    const total = project.total - shelved
+    const total = project.done + openIds(project).length - shelved
     return { done: project.done, total: total, shelved: shelved, width: total ? Math.round(project.done / total * 100) : 0 }
+  }
+  const projectPlace = (project) => {
+    const open = openIds(project)
+    const shelved = shelvedOf(project)
+    if (!open.length) return 'done'
+    return open.every((id) => shelved.includes(id)) ? 'backlog' : 'active'
   }
   const sideProject = (project) => {
     const shelved = shelvedOf(project)
     const ids = openIds(project).filter((id) => !shelved.includes(id))
     const { total, width } = projectProgress(project)
     const due = project.due ? ` · due ${new Date(`${project.due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
-    const head = `<span class="name">${escape(project.name)}</span><span class="of">${project.done} of ${total}${due}</span><i class="bar"><b style="width:${width}%"></b></i>`
-    const backlog = shelved.length ? sideGroup(`backlog:${project.name}`, `<span class="name">Backlog</span><b>${shelved.length}</b>`, shelved, true) : ''
+    const head = sideHead(escape(project.name), `${project.done} of ${total}${due}`, width)
+    const backlog = shelved.length ? sideGroup(`backlog:${project.name}`, shelfHead('Backlog', shelved.length), shelved, true) : ''
     const finished = project.cards.filter((id) => state.cards[id] && state.cards[id].status === 'Done')
-    const done = finished.length ? sideGroup(`done:${project.name}`, `<span class="name">Done</span><b>${finished.length}</b>`, finished, true) : ''
+    const done = finished.length ? sideGroup(`done:${project.name}`, shelfHead('Done', finished.length), finished, true) : ''
     return sideGroup(`project:${project.name}`, head, ids, sideFolded(`panel:project:${project.name}`), `${backlog}${done}`)
   }
   const sideView = () => {
     const startSide = () => {
       const start = startRows(idsOf(startWorkStatus), Infinity)
-      return `${start.rows}${start.shelved.length ? sideGroup('backlog:status', `<span class="name">Backlog</span><b>${start.shelved.length}</b>`, start.shelved, true) : ''}`
+      return `${start.rows}${start.shelved.length ? sideGroup('backlog:status', shelfHead('Backlog', start.shelved.length), start.shelved, true) : ''}`
     }
-    const byStatus = () => sideStatuses().map((status, index, statuses) => sideGroup(`status:${status}`, `<span class="name">${nameOf(status)}</span><b>${countOf(status, idsOf(status))}</b>`, status === startWorkStatus ? [] : idsOf(status), foldedAtFirst.includes(status), status === startWorkStatus ? startSide() : '', splitBefore(statuses, index))).join('')
-    const active = state.projects.filter((project) => !project.backlog && openIds(project).length)
-    const backlog = state.projects.filter((project) => project.backlog)
-    const finished = state.projects.filter((project) => !project.backlog && !openIds(project).length)
-    const byProject = () => `${active.map(sideProject).join('')}${backlog.length ? `<p class="section-note">Backlog</p>${backlog.map(sideProject).join('')}` : ''}${finished.length ? `<p class="section-note">Nothing open</p>${finished.map(sideProject).join('')}` : ''}`
+    const dayOf = (status) => {
+      const served = (state.statuses || []).find((entry) => entry.name === status)
+      if (!served || !served.today) return null
+      const ids = served.today.filter((id) => !(status === startWorkStatus && state.cards[id] && backlogOf(id)))
+      const moved = ids.filter((id) => statusOf(id) !== status).length
+      return { moved: moved, total: ids.length, width: ids.length ? Math.round(moved / ids.length * 100) : 0 }
+    }
+    const statusHead = (status) => {
+      if (status === 'Done') return shelfHead('Done', idsOf(status).length)
+      const name = `${nameOf(status)}${chaseHeadMark(idsOf(status))}`
+      const day = dayOf(status)
+      return day ? sideHead(name, `${day.moved} of ${day.total}`, day.width) : sideHead(name, countOf(status, idsOf(status)))
+    }
+    const byStatus = () => sideStatuses().map((status, index, statuses) => sideGroup(`status:${status}`, statusHead(status), status === startWorkStatus ? [] : idsOf(status), foldedAtFirst.includes(status), status === startWorkStatus ? startSide() : '', status === 'Done' ? ' split' : splitBefore(statuses, index))).join('')
+    const active = state.projects.filter((project) => projectPlace(project) === 'active')
+    const backlog = state.projects.filter((project) => projectPlace(project) === 'backlog')
+    const finished = state.projects.filter((project) => projectPlace(project) === 'done')
+    const shelf = (key, name, projects) => (projects.length ? sideGroup(`projects:${key}`, shelfHead(name, projects.length), [], true, projects.map(sideProject).join(''), ' split') : '')
+    const byProject = () => `${[...active.filter((project) => project.name === 'Reviews'), ...active.filter((project) => project.name !== 'Reviews')].map(sideProject).join('')}${shelf('backlog', 'Backlog', backlog)}${shelf('done', 'Done', finished)}`
     return `<div class="switch-mode ${panelMode}"><i class="knob"></i><button class="${panelMode === 'status' ? 'on' : ''}" data-mode="status" title="Every card by status">Status</button><button class="${panelMode === 'project' ? 'on' : ''}" data-mode="project" title="Every project with its open cards">Project</button></div>${panelMode === 'status' ? byStatus() : byProject()}`
   }
   const edgeHtml = () => (panelOpen ? '<b>›</b>' : `<b>‹</b>${sideStatuses().map((status, index, statuses) => `<span class="${splitBefore(statuses, index).trim()}" data-edge-status="${status}" title="">${dotOf(status)}${countOf(status, idsOf(status))}</span>`).join('')}`)
@@ -1641,7 +2260,7 @@
     view.querySelectorAll('.task[data-status]').forEach((element) => element.classList.toggle('dim', viewName === 'everything' && active.size > 0 && !active.has(element.dataset.status)))
   }
   const hiddenView = () => {
-    const rows = (state.hidden || []).map((hiddenCard) => `<div class="hidden-row">${hiddenCard.url ? `<a href="${escape(hiddenCard.url)}" target="_blank" rel="noopener">${escape(hiddenCard.title)}</a>` : `<a>${escape(hiddenCard.title)}</a>`}<span>${escape(hiddenCard.why)}</span><button class="small" data-restore="${escape(hiddenCard.id)}" data-why="${escape(hiddenCard.why)}" title="Bring this card back">restore</button></div>`).join('')
+    const rows = (state.hidden || []).map((hiddenCard) => `<div class="hidden-row">${hiddenCard.url ? `<a href="${escape(hiddenCard.url)}" target="_blank" rel="noopener">${escape(hiddenCard.title)}</a>` : `<a>${escape(hiddenCard.title)}</a>`}<span>${escape(hiddenCard.why)}</span>${hiddenCard.why.startsWith('reviewed') ? '' : `<button class="small" data-restore="${escape(hiddenCard.id)}" data-why="${escape(hiddenCard.why)}" title="Bring this card back">restore</button>`}</div>`).join('')
     return `<h2>Hidden cards</h2>${rows || '<p class="empty">Nothing is hidden.</p>'}`
   }
   const pillOf = (row) => {
@@ -1698,9 +2317,9 @@
     if (!state) return
     const now = new Date()
     const start = new Date(now)
-    start.setHours(8, 0, 0, 0)
-    const share = Math.min(1, Math.max(0, (now - start) / (10 * 3600000)))
-    const minutesLeft = Math.round((1 - share) * 600)
+    start.setHours(9, 0, 0, 0)
+    const share = Math.min(1, Math.max(0, (now - start) / (8 * 3600000)))
+    const minutesLeft = Math.round((1 - share) * 480)
     const dayLeft = minutesLeft <= 0 ? '' : minutesLeft >= 60 ? `${Math.floor(minutesLeft / 60)}h left` : `${minutesLeft}m left`
     const icon = (paths) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
     const icons = {
@@ -1717,7 +2336,7 @@
       const due = !last || now - new Date(last) >= 3600000
       return `<div class="tracker-row"><button class="tracker${due ? ' due' : ''}" data-tracker="${name}" aria-label="${label}" title="${label}: ${marks.length} of ${trackerGoal} today${since ? `, last ${since}` : ''}. Click to add one; Option-click, or press and hold, to undo the last">${icons[label]}<i><u style="width:${width}%"></u></i><span>${since}</span></button><button class="tracker-undo" data-undo-tracker="${name}" title="Undo the last one" ${marks.length ? '' : 'disabled'}>−</button></div>`
     }
-    document.getElementById('trackers').innerHTML = `<div class="tracker-row"><div class="tracker" title="Day: 8 am to 6 pm">${icons.Day}<i><u style="width:${Math.round(share * 100)}%"></u></i><span>${dayLeft}</span></div></div>${tracker('Water', 'water')}${tracker('Stand', 'stood')}`
+    document.getElementById('trackers').innerHTML = `<div class="tracker-row"><div class="tracker" title="Day: 9 am to 5 pm">${icons.Day}<i><u style="width:${Math.round(share * 100)}%"></u></i><span>${dayLeft}</span></div></div>${tracker('Water', 'water')}${tracker('Stand', 'stood')}`
     document.getElementById('clock-time').textContent = clockOf(now).replace(/\s*[ap]m$/, '')
   }
 
@@ -1793,13 +2412,15 @@
     const appWord = (app) => app.answering === true ? 'answering now' : app.answering === false ? 'not answering right now' : 'not checked yet'
     const appRows = apps.length ? `<li class="heading">Local apps</li>${apps.map((app) => `<li><a class="local-app${app.answering === false ? ' down' : ''}" href="${escape(app.url)}" target="_blank" rel="noopener" title="Open ${escape(app.url)} in a new tab · ${appWord(app)}"><i class="${app.answering === true ? 'answering' : ''}"></i><em>${escape(app.label || app.url)}</em><small>${escape(app.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></a></li>`).join('')}` : ''
     const hiddenCount = state ? (state.hidden || []).length : 0
+    const suggestionCount = state && state.reviewSuggestions ? state.reviewSuggestions.suggestions.filter((suggestion) => suggestion.status === 'new').length : 0
     const notifyWord = !('Notification' in window) ? 'not available in this browser' : Notification.permission === 'granted' ? 'on' : Notification.permission === 'denied' ? 'blocked in the browser settings' : 'off · click to allow'
-    const moreRows = `<li class="divider"><button data-sheet="pulls" title="Every open pull request in one table: yours, and the ones waiting on others">Pull requests<span>table</span></button></li><li><button data-sheet="hidden" title="Cards you dismissed, to restore">Hidden cards<span>${hiddenCount}</span></button></li><li><button data-sheet="answered" title="Your last answers to agents' questions">Your answers<span>last 20</span></button></li><li><button data-notify title="Show a system notification when a card newly needs you; clicking it opens that card">Notifications<span>${notifyWord}</span></button></li>`
+    const moreRows = `<li class="divider"><button data-sheet="pulls" title="Every open pull request in one table: yours, and the ones waiting on others">Pull requests<span>table</span></button></li><li><button data-sheet="suggestions" title="Guidelines for your agents, from what reviewers said on your recent pull requests: say yes, no or yes, but to each, on a page of its own">Review suggestions<span>${suggestionCount ? `${suggestionCount} new` : ''}</span></button></li><li><button data-sheet="hidden" title="Cards you dismissed, to restore, and teammates' pull requests hidden since your review until you are needed again">Hidden cards<span>${hiddenCount}</span></button></li><li><button data-sheet="answered" title="Your last answers to agents' questions">Your answers<span>last 20</span></button></li><li><button data-notify title="Show a system notification when a card newly needs you; clicking it opens that card">Notifications<span>${notifyWord}</span></button></li>`
     document.getElementById('settings-list').innerHTML = `${themeRow}${appRows}${moreRows}<li class="divider"><button data-help title="How this page works: the statuses, a card, the two views">Help<span>How this page works</span></button></li>`
   }
   const renderSheet = () => {
     sheet.hidden = !ui.sheet
-    if (ui.sheet) sheetBody.innerHTML = sheetViews[ui.sheet]()
+    const typing = sheetBody.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA'
+    if (ui.sheet && !typing) sheetBody.innerHTML = sheetViews[ui.sheet]()
   }
   const notifyNeeds = () => {
     const prompts = (state.prompts || []).map((prompt) => `prompt:${prompt.sessionId}`)
@@ -1828,6 +2449,8 @@
     })
   }
 
+  let pollDraw = false
+  const drawn = { now: '', view: '' }
   const render = () => {
     try {
       drawPage()
@@ -1883,10 +2506,20 @@
     document.documentElement.classList.toggle('notice-open', viewName === 'focus' && needingIds().some((id) => ui.notice[id]))
     document.getElementById('chat-agent').innerHTML = agentLink(assistantCard, 'icon')
     chips.innerHTML = chipsHtml()
-    nowBox.innerHTML = viewName === 'focus' ? focusNow() : everythingNow()
-    view.innerHTML = viewName === 'focus' ? focusView() : everythingView()
+    const nowHtml = viewName === 'focus' ? focusNow() : everythingNow()
+    const viewHtml = viewName === 'focus' ? focusView() : everythingView()
+    const steady = (html) => html.replace(/--phase: -\d+ms/g, '')
+    if (!pollDraw || steady(nowHtml) !== drawn.now) nowBox.innerHTML = nowHtml
+    if (!pollDraw || steady(viewHtml) !== drawn.view) view.innerHTML = viewHtml
+    drawn.now = steady(nowHtml)
+    drawn.view = steady(viewHtml)
     const elsewhere = Object.keys(pending).filter((id) => !view.querySelector(`.task[data-id="${CSS.escape(id)}"]`))
-    if (elsewhere.length) view.insertAdjacentHTML('afterbegin', `<div class="notices">${elsewhere.map((id) => `<div><b>${escape(pending[id].title)}</b>${pressLine(id)}</div>`).join('')}</div>`)
+    const noticesHtml = elsewhere.length ? `<div class="notices">${elsewhere.map((id) => `<div><b>${escape(pending[id].title)}</b>${pressLine(id)}</div>`).join('')}</div>` : ''
+    const shownNotices = view.querySelector(':scope > .notices')
+    if ((shownNotices ? shownNotices.outerHTML : '') !== noticesHtml) {
+      if (shownNotices) shownNotices.remove()
+      if (noticesHtml) view.insertAdjacentHTML('afterbegin', noticesHtml)
+    }
     const sideScroll = side.scrollTop
     if (!side.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') side.innerHTML = sideView()
     side.scrollTop = sideScroll
@@ -1898,6 +2531,7 @@
     applyDim()
     paintHead()
     keepAnchor()
+    document.querySelectorAll('.tcard.fixed .has-pop:hover, .tcard.fixed .has-pop:focus').forEach(placePop)
     renderChat()
     renderSheet()
     renderCommentsMenu(false)
@@ -1918,7 +2552,6 @@
     commentsMenu.style.left = `${Math.max(8, box.right - commentsMenu.offsetWidth)}px`
   }
   const paintHead = () => {
-    bars.classList.toggle('away', viewName === 'everything' && headHidden)
     bars.classList.toggle('floating', viewName === 'everything' && view.scrollTop > 10)
   }
 
@@ -1998,7 +2631,12 @@
     const element = document.activeElement
     const field = element && element.dataset ? element.dataset.field : null
     const selection = field && 'selectionStart' in element ? [element.selectionStart, element.selectionEnd] : null
+    const heights = [...document.querySelectorAll('textarea[data-field]')].filter((box) => box.style.height).map((box) => [box.dataset.field, box.style.height])
     render()
+    heights.forEach(([name, height]) => {
+      const box = document.querySelector(`textarea[data-field="${CSS.escape(name)}"]`)
+      if (box) box.style.height = height
+    })
     if (!field) return
     const replacement = document.querySelector(`#now [data-field="${CSS.escape(field)}"], #view [data-field="${CSS.escape(field)}"], #side [data-field="${CSS.escape(field)}"]`)
     if (!replacement) return
@@ -2023,9 +2661,10 @@
   const fetchState = async (force) => {
     let text
     try {
-      const response = await fetch(fixture ? 'fixture.json' : '/api/state', { cache: 'no-store' })
+      const response = await fetch(fixture ? 'fixture.json' : '/api/state', { cache: 'no-store', signal: AbortSignal.timeout(15000) })
       if (!response.ok) throw new Error(`state answered ${response.status}`)
       text = await response.text()
+      stateReachedAt = Date.now()
       document.getElementById('offline').textContent = ui.problem || ''
       document.getElementById('offline').hidden = !ui.problem
     } catch (error) {
@@ -2044,7 +2683,9 @@
     }
     state = fresh
     stateText = text
+    pollDraw = !force
     redrawKeepingFocus()
+    pollDraw = false
   }
 
   const post = async (path, body, quiet, patience) => {
@@ -2077,10 +2718,21 @@
     let changed = false
     Object.keys(pending).forEach((id) => {
       const record = pending[id]
+      const question = state.cards[id] && state.cards[id].question
+      if (record.kind === 'answer' && question && question.asked && Date.parse(question.asked) > record.at) {
+        delete pending[id]
+        changed = true
+        return
+      }
       if (record.seen && Date.now() - record.seenAt > 15000) {
         delete pending[id]
         changed = true
         return
+      }
+      if (!record.seen && !record.answered && record.kind !== 'day' && Date.now() - record.at > 60000) {
+        record.answered = true
+        record.failed = 'no answer from the server in a minute (it may have restarted): press again'
+        changed = true
       }
       if (record.seen || !record.answered || record.kind === 'day') return
       if (record.queued && !record.acked && (state.acked || []).includes(record.queued)) {
@@ -2096,6 +2748,11 @@
       }
       const seen = pressSeen(record, state.cards[id], statusOf(id), (state.hidden || []).some((hiddenCard) => hiddenCard.id === id))
       if (record.failed && !seen) return
+      if (!seen && record.noAnswer && stateReachedAt > record.answeredAt) {
+        record.failed = 'the server did not get it (it may have restarted): press again'
+        changed = true
+        return
+      }
       if (seen) {
         record.seen = seen
         record.seenAt = Date.now()
@@ -2118,7 +2775,7 @@
     if (waitingOn(id)) return
     const item = state.cards[id] || {}
     const agent = item.agent || {}
-    pending[id] = { kind: kind, at: Date.now(), title: item.title || '', section: statusOf(id) || null, doing: agent.doing || null, already: kind === 'open' && agent.state === 'reviewing' }
+    pending[id] = { kind: kind, at: Date.now(), title: item.title || '', section: statusOf(id) || null, doing: agent.doing || null, already: kind === 'open' && agent.state === 'reviewing', answering: item.difitAnswering === true }
     savePending()
     render()
     const reply = await post(path, body, true, 30000)
@@ -2132,7 +2789,10 @@
       pending[id].queued = reply.queued
       pending[id].delivery = reply.delivery
     }
-    if (reply.unreachable) pending[id].noAnswer = true
+    if (reply.unreachable) {
+      pending[id].noAnswer = true
+      pending[id].answeredAt = Date.now()
+    }
     savePending()
     settlePending()
     redrawKeepingFocus()
@@ -2158,7 +2818,7 @@
   const enlarge = (cardElement, contextIndex) => {
     const id = cardElement.dataset.id
     const item = state.cards[id]
-    const proof = [...(item.proof || []), ...questionMedia(item)]
+    const proof = panelMedia(item, chosenPanel(id, Object.keys(cardPanels(item))))
     const entry = contextIndex != null ? (item.context || [])[contextIndex] : proof[Math.min(ui.proofIndex[id] || 0, proof.length - 1)]
     if (!entry) return
     cardElement.querySelectorAll('.detail video').forEach((video) => video.pause())
@@ -2168,6 +2828,41 @@
   const closeLightbox = () => {
     lightbox.hidden = true
     lightbox.innerHTML = ''
+    ui.viewer = null
+  }
+  const viewerMedia = (item) => (item.proof || []).filter((entry) => ['image', 'video'].includes(entry.kind))
+  const viewerPanels = (item) => Object.fromEntries(Object.entries(cardPanels(item)).filter(([name]) => name !== 'Question'))
+  const viewerPanel = (item) => (Object.keys(viewerPanels(item)).includes(ui.viewer.panel) ? ui.viewer.panel : 'Explanation')
+  const viewerPicture = (item) => {
+    const media = viewerMedia(item)
+    const index = Math.min(ui.viewer.index, media.length - 1)
+    const entry = media[index]
+    return `<div class="viewer-stage">${entry.kind === 'video' ? `<video controls autoplay src="${escape(entry.url)}"></video>` : `<img src="${escape(entry.url)}" alt="${escape(entry.caption || '')}">`}</div>
+      <div class="viewer-caption">${escape(entry.caption || '')}</div>
+      ${media.length > 1 ? `<div class="viewer-steps"><button data-viewer="previous" title="Previous (left arrow)"${index === 0 ? ' disabled' : ''}>‹</button><span>${index + 1} of ${media.length}</span><button data-viewer="next" title="Next (right arrow)"${index === media.length - 1 ? ' disabled' : ''}>›</button></div>` : ''}`
+  }
+  const showViewer = (id) => {
+    const item = state.cards[id]
+    ui.viewer = { id: id, index: Math.max(0, viewerMedia(item).indexOf(thumbOf(item))), panel: 'Explanation' }
+    const names = Object.keys(viewerPanels(item))
+    lightbox.innerHTML = `<div class="viewer">
+      <div class="tcard fixed viewer-text">
+        <div class="viewer-head"><h2>${escape(item.title)}</h2>${fixedButton(item)}</div>
+        ${metaLine(item)}
+        <div class="updates"><div class="crow">${closedStatus(item, 'everything')}</div>${agentUpdate(item)}${mineUpdate(item)}</div>
+        ${names.length > 1 ? `<div class="detail-tabs">${names.map((name) => `<button class="${name === viewerPanel(item) ? 'on' : ''}" data-viewer-panel="${escape(name)}">${escape(name)}</button>`).join('')}</div>` : ''}
+        <div class="viewer-body">${viewerPanels(item)[viewerPanel(item)]}</div>
+      </div>
+      <div class="viewer-media"><button class="viewer-close" data-viewer="close" title="Close (Esc)">×</button><div class="viewer-picture">${viewerPicture(item)}</div></div>
+    </div>`
+    lightbox.hidden = false
+  }
+  const stepViewer = (change) => {
+    const item = state.cards[ui.viewer.id]
+    const index = Math.min(viewerMedia(item).length - 1, Math.max(0, ui.viewer.index + change))
+    if (index === ui.viewer.index) return
+    ui.viewer.index = index
+    lightbox.querySelector('.viewer-picture').innerHTML = viewerPicture(item)
   }
 
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -2193,9 +2888,7 @@
     }, 260)
   }
   const cardSelector = (id, place) => `#view .task[data-id="${CSS.escape(id)}"][data-place="${CSS.escape(place)}"]`
-  let quietScrollUntil = 0
   const jumpTo = (element, block) => {
-    quietScrollUntil = Date.now() + 1200
     element.scrollIntoView({ block: block, behavior: calm.matches ? 'auto' : 'smooth' })
   }
   const applyView = (name, then) => {
@@ -2205,7 +2898,6 @@
       return
     }
     viewName = name
-    headHidden = false
     heldPlaces = null
     savePlace()
     render()
@@ -2238,12 +2930,20 @@
     groupsOpen[`everything:${item.status}`] = true
     if (item.status === startWorkStatus) startProjects([id]).forEach((project) => { groupsOpen[`everything:project:${project.name}`] = true })
     if (item.status === startWorkStatus && backlogOf(id)) startProjects([id]).forEach((project) => { groupsOpen[`everything:backlog:${project.name}`] = true })
+    if (item.status === startWorkStatus && state.projects.some((project) => project.cards.includes(id) && projectPlace(project) === 'backlog')) groupsOpen['everything:projects:backlog'] = true
     saveGroups()
     ui.chosen = id
     ui.sheet = null
+    if (needsYou(item)) {
+      ui.open[`detail|everything|${id}`] = true
+      if (asking(item)) ui.panel[id] = 'Question'
+    }
     showView('everything', () => {
-      const found = view.querySelector(`.task[data-id="${CSS.escape(id)}"]`)
-      if (found) jumpTo(found, 'center')
+      const found = view.querySelector(`.task[data-id="${CSS.escape(id)}"][data-place="everything"]`) || view.querySelector(`.task[data-id="${CSS.escape(id)}"]`)
+      if (!found) return
+      const shown = needsYou(item) ? found.querySelector('[data-part="detail"] .panel:not([hidden])') || found.querySelector('[data-part="detail"]') : null
+      if (shown && shown.getBoundingClientRect().bottom - found.getBoundingClientRect().top < innerHeight - 80) jumpTo(found, 'start')
+      else jumpTo(shown || found, shown ? 'end' : 'center')
     })
   }
   const clearChosen = () => {
@@ -2263,27 +2963,7 @@
   document.getElementById('to-everything').addEventListener('click', () => showView('everything'))
   document.addEventListener('mousedown', (event) => { if (!event.target.closest('[data-goto], [data-agent-card], [data-pill-card], [data-ref-card]')) clearChosen() })
   document.addEventListener('wheel', clearChosen, { passive: true })
-  document.addEventListener('wheel', (event) => {
-    quietScrollUntil = 0
-    if (event.deltaY >= 0 || !headHidden || view.scrollTop >= 80) return
-    headHidden = false
-    paintHead()
-  }, { passive: true })
-  let lastScroll = 0
-  let scrollTurn = 0
-  view.addEventListener('scroll', () => {
-    const top = view.scrollTop
-    if (Date.now() < quietScrollUntil) {
-      lastScroll = top
-      scrollTurn = top
-      paintHead()
-      return
-    }
-    if ((top > lastScroll) !== (lastScroll > scrollTurn)) scrollTurn = lastScroll
-    lastScroll = top
-    headHidden = top < 80 ? false : top - scrollTurn > 40 ? true : scrollTurn - top > 40 ? false : headHidden
-    paintHead()
-  }, { passive: true })
+  view.addEventListener('scroll', paintHead, { passive: true })
   chips.addEventListener('click', (event) => {
     const chip = event.target.closest('[data-filter]')
     if (!chip) return
@@ -2319,6 +2999,11 @@
     const answering = event.target.closest('[data-answer]')
     if (answering) {
       sendAnswer(answering.dataset.answer)
+      return
+    }
+    const reopening = event.target.closest('[data-action="reopen"]')
+    if (reopening) {
+      press(reopening.dataset.reopen, 'reopen', '/api/reopen', { id: reopening.dataset.reopen })
       return
     }
     const waiting = event.target.closest('[data-prompt]')
@@ -2517,6 +3202,11 @@
       return
     }
     const opening = event.target.closest('[data-sheet]')
+    if (opening && opening.dataset.sheet === 'suggestions') {
+      showMenu(null)
+      location.href = '/suggestions.html'
+      return
+    }
     if (opening) {
       showMenu(null)
       ui.sheet = opening.dataset.sheet
@@ -2587,7 +3277,10 @@
     if (!pending[id] || pending[id].failed || pending[id].noAnswer) return
     delete ui.fields[`answer:${id}`]
     ;(question.options || []).forEach((option) => { delete ui.fields[`option:${id}:${option.label}`] })
-    redrawKeepingFocus()
+    ui.notice[id] = false
+    Object.keys(ui.open).filter((key) => key.startsWith('detail|') && key.endsWith(`|${id}`)).forEach((key) => { ui.open[key] = false })
+    heldPlaces = null
+    growing('#now', redrawKeepingFocus)
   }
   const renderChips = () => {
     const chips = document.getElementById('chat-chips')
@@ -2787,9 +3480,34 @@
     markTracker(tracker.dataset.tracker, event.altKey)
   })
   lightbox.addEventListener('click', (event) => {
-    if (event.target.tagName !== 'VIDEO') closeLightbox()
+    if (!ui.viewer) {
+      if (event.target.tagName !== 'VIDEO') closeLightbox()
+      return
+    }
+    if (!event.target.closest('.viewer')) { closeLightbox(); return }
+    const control = event.target.closest('[data-viewer]')
+    if (control && control.dataset.viewer === 'close') { closeLightbox(); return }
+    if (control) { stepViewer(control.dataset.viewer === 'next' ? 1 : -1); return }
+    const tab = event.target.closest('[data-viewer-panel]')
+    if (tab) {
+      const item = state.cards[ui.viewer.id]
+      ui.viewer.panel = tab.dataset.viewerPanel
+      lightbox.querySelectorAll('[data-viewer-panel]').forEach((button) => button.classList.toggle('on', button === tab))
+      lightbox.querySelector('.viewer-body').innerHTML = viewerPanels(item)[viewerPanel(item)]
+      return
+    }
+    if (event.target.closest('.viewer-head button[data-action]')) {
+      const cardButton = view.querySelector(`.task.tcard[data-id="${CSS.escape(ui.viewer.id)}"] .marks [data-action]`)
+      closeLightbox()
+      if (cardButton) cardButton.click()
+    }
   })
   document.addEventListener('keydown', (event) => {
+    if (ui.viewer && ['ArrowLeft', 'ArrowRight'].includes(event.key) && !event.target.closest('video')) {
+      event.preventDefault()
+      stepViewer(event.key === 'ArrowRight' ? 1 : -1)
+      return
+    }
     if (event.key === 'Escape' && !lightbox.hidden) closeLightbox()
     if (event.key !== 'Escape') return
     showMenu(null)
@@ -2801,9 +3519,15 @@
     if (chat.open) showChat(false)
   })
 
+  document.addEventListener('mouseover', (event) => {
+    const title = event.target.closest && event.target.closest('.tcard.fixed .thead .title')
+    if (!title) return
+    if (title.dataset.renamed || title.scrollWidth > title.clientWidth) title.title = title.dataset.full
+    else title.removeAttribute('title')
+  })
   const pullTip = document.getElementById('pr-tip')
   document.addEventListener('click', (event) => {
-    const link = event.target.closest('.pr-ref')
+    const link = event.target.closest('.pr-ref, .ticket-ref')
     if (!link) return
     event.stopPropagation()
     clearTimeout(pullTipTimer)
@@ -2870,6 +3594,7 @@
     const target = event.target.closest('[data-action]')
     if (!target) {
       if (event.target.closest('.more, .tools, .strip, a, button, input, textarea, video, .pressed') || String(window.getSelection())) return
+      if (place !== 'notice' && (!event.target.closest('.thead .title, .title-wrap > .caret') || event.target.closest('.stack-tip'))) return
       if (place === 'notice') ui.full[id] = false
       else ui.open[`detail|${place}|${id}`] = !isOpen('detail', place, id, false)
       growing(place === 'notice' ? '#view .opened' : cardSelector(id, place), render)
@@ -2879,9 +3604,8 @@
     if (action === 'tick') return
     if (action === 'panel') {
       ui.panel[id] = target.dataset.panel
-      const words = target.closest('.words')
-      words.querySelectorAll('.detail-tabs button').forEach((button) => button.classList.toggle('on', button === target))
-      words.querySelectorAll('.panel').forEach((panel, index) => { panel.hidden = words.querySelectorAll('.detail-tabs button')[index] !== target })
+      ui.proofIndex[id] = 0
+      render()
       return
     }
     if (action === 'proof-back' || action === 'proof-next') {
@@ -2913,7 +3637,34 @@
     }
     if (action === 'wait-send') { sendWait(id, place); return }
     if (action === 'unwait') { post('/api/wait-on', { id: id, undo: true }); return }
+    if (action === 'unblock') { post('/api/unblock', { id: id, why: 'unblocked by you' }); return }
+    if (action === 'show-unblock') {
+      ui.open[`unblock|${place}|${id}`] = !isOpen('unblock', place, id, false)
+      render()
+      const box = view.querySelector(`${cardSelector(id, place)} [data-part="unblock"] input`)
+      if (box) box.focus()
+      return
+    }
+    if (action === 'unblock-send') { sendUnblock(id, place); return }
+    if (action === 'open-card') { const title = view.querySelector(`${cardSelector(id, place)} .title`); if (title) title.click(); return }
+    if (action === 'edit-title') {
+      ui.titleEdit = `${place}|${id}`
+      ui.fields[`title:${id}`] = item.title
+      render()
+      const field = view.querySelector(`.task[data-id="${CSS.escape(id)}"][data-place="${CSS.escape(place)}"] .title-input`)
+      if (field) {
+        field.focus()
+        field.select()
+      }
+      return
+    }
+    if (action === 'reset-title') { post('/api/title', { id: id, reset: true }); return }
+    if (action === 'thumb') {
+      showViewer(id)
+      return
+    }
     if (action === 'address') { press(id, 'agent', '/api/agent', { id: id, kind: 'address' }); return }
+    if (action === 'reopen') { press(id, 'reopen', '/api/reopen', { id: id }); return }
     if (action === 'track' || action === 'untrack') { post('/api/track', { id: id, on: action === 'track' }); return }
     if (action === 'toggle-tick') { setTick(item, !ticked(item)); return }
     if (action === 'asked') { post('/api/asked', { id: id, reviewer: item.reviewer, asked: !ticked(item) }); return }
@@ -2950,6 +3701,12 @@
     delete ui.fields[`wait:${id}`]
     ui.open[`wait|${place}|${id}`] = false
     post('/api/wait-on', { id: id, who: who })
+  }
+  const sendUnblock = (id, place) => {
+    const why = (ui.fields[`unblock:${id}`] || '').trim()
+    delete ui.fields[`unblock:${id}`]
+    delete ui.open[`unblock|${place}|${id}`]
+    post('/api/unblock', { id: id, why: why || 'unblocked by you' })
   }
   const sendBlock = (id, place) => {
     const reason = (ui.fields[`block:${id}`] || '').trim()
@@ -3006,7 +3763,11 @@
     if (!text && !at) return
     delete ui.fields[`comment:${id}`]
     delete ui.commentAt[id]
-    await post('/api/comment', at ? (text ? { id: id, at: at, text: text } : { id: id, at: at, remove: true }) : { id: id, text: text })
+    const reply = await post('/api/comment', at ? (text ? { id: id, at: at, text: text } : { id: id, at: at, remove: true }) : { id: id, text: text })
+    if (reply.ok) {
+      closeCommentsMenu()
+      return
+    }
     renderCommentsMenu(true)
     focusCommentBox()
   }
@@ -3030,6 +3791,22 @@
   })
   document.addEventListener('click', (event) => {
     if (ui.commentsMenu && !event.composedPath().some((element) => element === commentsMenu || (element.dataset && element.dataset.action === 'comments-menu'))) closeCommentsMenu()
+  })
+  const backdrop = document.getElementById('backdrop')
+  const headerMenus = ['sync-list', 'agents-list', 'settings-list'].map((name) => document.getElementById(name))
+  const syncBackdrop = () => {
+    const menuOpen = headerMenus.some((menu) => !menu.hidden)
+    document.documentElement.classList.toggle('menu-open', menuOpen)
+    backdrop.hidden = !menuOpen && chatPopup.hidden && commentsMenu.hidden
+  }
+  const backdropWatch = new MutationObserver(syncBackdrop)
+  ;[...headerMenus, chatPopup, commentsMenu].forEach((element) => backdropWatch.observe(element, { attributes: true, attributeFilter: ['hidden'] }))
+  backdrop.addEventListener('mousedown', (event) => event.stopPropagation())
+  backdrop.addEventListener('click', (event) => {
+    event.stopPropagation()
+    showMenu(null)
+    if (chat.open) showChat(false)
+    closeCommentsMenu()
   })
 
   document.addEventListener('keydown', (event) => {
@@ -3055,6 +3832,14 @@
       target.blur()
       return
     }
+    if (target.dataset.enter === 'title' && event.key === 'Escape') {
+      event.stopPropagation()
+      delete ui.fields[target.dataset.field]
+      ui.titleEdit = null
+      target.blur()
+      render()
+      return
+    }
     if (event.key !== 'Enter' || !target.dataset.enter || event.shiftKey || event.isComposing) return
     if (target.tagName === 'TEXTAREA') event.preventDefault()
     const text = target.value.trim()
@@ -3063,6 +3848,18 @@
       post('/api/task', { project: target.dataset.project, title: text })
     }
     if (target.dataset.enter === 'answer') sendAnswer(target.dataset.field.slice('answer:'.length))
+    if (target.dataset.enter === 'title' && text) {
+      const titleId = target.dataset.field.slice('title:'.length)
+      delete ui.fields[target.dataset.field]
+      ui.titleEdit = null
+      target.blur()
+      post('/api/title', { id: titleId, title: text })
+    }
+    if (target.dataset.enter === 'unblock') {
+      const cardElement = target.closest('.task')
+      sendUnblock(cardElement.dataset.id, cardElement.dataset.place)
+      return
+    }
     if (target.dataset.enter === 'block') {
       const cardElement = target.closest('.task')
       sendBlock(cardElement.dataset.id, cardElement.dataset.place)
@@ -3138,7 +3935,11 @@
     if (!Object.keys(pending).length) return
     const before = stateText
     if (Object.keys(pending).some(waitingOn)) await fetchState(false)
-    if (stateText === before && settlePending() && !videoPlaying()) redrawKeepingFocus()
+    if (stateText === before && settlePending() && !videoPlaying()) {
+      pollDraw = true
+      redrawKeepingFocus()
+      pollDraw = false
+    }
   }, 3000)
   setInterval(renderTrackers, 20000)
   setInterval(reloadWhenIdle, 3000)

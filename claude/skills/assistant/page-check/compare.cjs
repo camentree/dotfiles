@@ -40,11 +40,11 @@ for (const row of before) {
   if (['Needs You', 'Ready'].includes(now.status) !== Boolean(now.needs)) console.log(`NEEDS MISMATCH ${row.id}: ${now.status} with needs "${now.needs}"`)
 }
 console.log(`${before.length} old cards, ${Object.keys(after).length} new cards, ${missing} missing, ${exceptions} exceptions`, JSON.stringify(counts))
-const read = (home, file) => JSON.parse(fs.readFileSync(`${home}/Documents/notes/work/${file}`, 'utf8'))
+const read = (home, file) => JSON.parse(fs.readFileSync(`${home}/work/${file}`, 'utf8'))
 for (const field of ['ticks', 'unticked', 'blocks', 'comments', 'commentsDone', 'completed', 'dismissed', 'snoozed', 'asked', 'flow', 'order', 'checkFailed', 'trackers']) {
   const same = JSON.stringify(read(oldHome, 'mine.json')[field]) === JSON.stringify(read(newHome, 'mine.json')[field])
   console.log(`mine.json ${field}: ${same ? 'same as under the old server' : 'DIFFERENT'}`)
 }
 console.log(`projects.json: ${JSON.stringify(read(oldHome, 'projects.json')) === JSON.stringify(read(newHome, 'projects.json')) ? 'same' : 'DIFFERENT'}`)
-console.log(`answers.jsonl: ${fs.readFileSync(`${oldHome}/Documents/notes/work/answers.jsonl`, 'utf8') === fs.readFileSync(`${newHome}/Documents/notes/work/answers.jsonl`, 'utf8') ? 'same' : 'DIFFERENT'}`)
+console.log(`answers.jsonl: ${fs.readFileSync(`${oldHome}/work/answers.jsonl`, 'utf8') === fs.readFileSync(`${newHome}/work/answers.jsonl`, 'utf8') ? 'same' : 'DIFFERENT'}`)
 console.log(`placement.json lists: ${JSON.stringify(read(oldHome, 'placement.json').lists) === JSON.stringify(read(newHome, 'placement.json').lists) ? 'same' : 'DIFFERENT'}`)

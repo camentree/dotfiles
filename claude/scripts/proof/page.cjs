@@ -7,7 +7,11 @@ const sections = proof.sections || [{ criteria: proof.criteria }]
 proof.criteria = sections.flatMap((section) => section.criteria)
 
 const mediaTypes = { '.mp4': 'video/mp4', '.webm': 'video/webm', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif' }
-const statusLabels = { shown: 'shown', failed: 'failed', 'not shown': 'not shown' }
+const statusLabels = { failed: 'failed', 'not shown': 'not shown', shown: 'shown' }
+const statusOf = (criterion) => (statusLabels[criterion.status] ? criterion.status : 'not shown')
+const numbered = sections
+  .flatMap((section, sectionIndex) => section.criteria.map((criterion) => ({ criterion, section, sectionId: section.id || `section-${sectionIndex + 1}` })))
+  .map((entry, index) => ({ ...entry, number: index + 1 }))
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -54,7 +58,7 @@ function renderWalkthrough(name) {
   const failure = recorded.failure ? `<p class="failure">The walkthrough stopped: ${escapeHtml(recorded.failure)}</p>` : ''
   return `<section class="walkthrough" id="recording-${escapeHtml(name)}">
   <h2>${escapeHtml(recorded.steps[0]?.caption || name)}</h2>
-  <p class="how">Shows ${shows.length === 1 ? 'criterion' : 'criteria'} ${shows.join(', ')}</p>
+  <p class="how">Shows ${shows.length === 1 ? 'criterion' : 'criteria'} ${shows.map((number) => `<a href="#criterion-${number}">${number}</a>`).join(', ')}</p>
   <video id="${videoId}" controls playsinline muted preload="metadata"></video>
   <script type="application/octet-stream" data-for="${videoId}" data-type="${mediaType(recorded.video)}">${base64(recorded.video)}</script>
   <ol class="steps">${steps}</ol>
@@ -64,15 +68,17 @@ function renderWalkthrough(name) {
 }
 
 function renderEvidence(evidence) {
-  if (evidence.walkthrough) return `<p><a href="#recording-${escapeHtml(evidence.walkthrough)}">Shown in the recording above</a></p>`
+  if (evidence.walkthrough) return `<p><a href="#recording-${escapeHtml(evidence.walkthrough)}">Shown in the recording below</a></p>`
   if (evidence.image) return renderImage({ file: evidence.image, caption: evidence.caption })
   return `<div class="text"><p class="label">${escapeHtml(evidence.label)}</p><pre>${escapeHtml(evidence.text)}</pre></div>`
 }
 
-function renderCriterion(criterion, index) {
-  const status = statusLabels[criterion.status] ? criterion.status : 'not shown'
-  return `<section class="criterion">
-  <h2><span class="status ${status.replace(' ', '-')}">${statusLabels[status]}</span>${index + 1}. ${escapeHtml(criterion.criterion)}</h2>
+function renderCriterion({ criterion, number, section, sectionId }) {
+  const status = statusOf(criterion)
+  const sectionLink = section.title ? `<p class="how"><a href="#${escapeHtml(sectionId)}">${escapeHtml(section.title)}</a></p>` : ''
+  return `<section class="criterion" id="criterion-${number}">
+  <h2><span class="status ${status.replace(' ', '-')}">${statusLabels[status]}</span>${number}. ${escapeHtml(criterion.criterion)}</h2>
+  ${sectionLink}
   <p class="how">${escapeHtml(criterion.how)}</p>
   ${(criterion.evidence || []).map(renderEvidence).join('\n')}
 </section>`
@@ -97,31 +103,47 @@ function renderTryIt(tryIt) {
   return `<section class="try-it"><h2>Try it</h2>${command}${url}${note}${list}</section>`
 }
 
+const groups = Object.keys(statusLabels)
+  .map((status) => ({ status, anchor: status.replace(' ', '-'), entries: numbered.filter((entry) => statusOf(entry.criterion) === status) }))
+  .filter(({ entries }) => entries.length > 0)
+
+function renderGroups() {
+  return groups
+    .map(
+      ({ status, anchor, entries }) => `<h2 class="section-title" id="${anchor}"><span class="status ${anchor}">${statusLabels[status]}</span>${entries.length} ${entries.length === 1 ? 'criterion' : 'criteria'}</h2>
+  ${entries.map(renderCriterion).join('\n')}`,
+    )
+    .join('\n')
+}
+
 function renderSections() {
   const rendered = new Set()
-  let firstNumber = 0
   return sections
-    .map((section) => {
+    .map((section, sectionIndex) => {
       const names = walkthroughNames.filter(
         (name) => !rendered.has(name) && section.criteria.some((criterion) => (criterion.evidence || []).some((evidence) => evidence.walkthrough === name)),
       )
       names.forEach((name) => rendered.add(name))
-      const heading = section.title
-        ? `<h2 class="section-title"${section.id ? ` id="${escapeHtml(section.id)}"` : ''}>${escapeHtml(section.title)}</h2>${section.summary ? `<p>${escapeHtml(section.summary)}</p>` : ''}`
+      if (!section.title && names.length === 0) return ''
+      const sectionId = section.id || `section-${sectionIndex + 1}`
+      const summary = section.summary ? `<p>${escapeHtml(section.summary)}</p>` : ''
+      const index = section.title
+        ? `<ul class="criteria-index">${numbered
+            .filter((entry) => entry.section === section)
+            .map(
+              ({ criterion, number }) =>
+                `<li><a href="#criterion-${number}"><span class="status ${statusOf(criterion).replace(' ', '-')}">${statusLabels[statusOf(criterion)]}</span>${number}. ${escapeHtml(criterion.criterion)}</a></li>`,
+            )
+            .join('')}</ul>`
         : ''
-      const offset = firstNumber
-      firstNumber += section.criteria.length
-      return `${heading}
-  ${names.map(renderWalkthrough).join('\n')}
-  ${section.criteria.map((criterion, index) => renderCriterion(criterion, offset + index)).join('\n')}`
+      return `<h2 class="section-title" id="${escapeHtml(sectionId)}">${escapeHtml(section.title || 'Recordings')}</h2>${summary}${index}
+  ${names.map(renderWalkthrough).join('\n')}`
     })
     .join('\n')
 }
 
-const counts = Object.keys(statusLabels)
-  .map((status) => ({ status, count: proof.criteria.filter((criterion) => criterion.status === status).length }))
-  .filter(({ count }) => count > 0)
-  .map(({ status, count }) => `<span class="status ${status.replace(' ', '-')}">${count} ${status}</span>`)
+const counts = groups
+  .map(({ status, anchor, entries }) => `<a class="status ${anchor}" href="#${anchor}">${entries.length} ${status}</a>`)
   .join('')
 
 const html = `<!doctype html>
@@ -141,7 +163,13 @@ const html = `<!doctype html>
   p { margin: 0 0 12px; }
   a { color: var(--accent); }
   .meta, .how, figcaption, .label { color: var(--muted); font-size: 14px; }
+  [id] { scroll-margin-top: 16px; }
   .counts { margin: 12px 0 24px; }
+  .counts a.status { cursor: pointer; text-decoration: none; font-size: 13px; padding: 4px 12px; }
+  .counts a.status:hover, .counts a.status:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; filter: brightness(1.15); }
+  .criteria-index { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 4px; }
+  .criteria-index a { color: var(--text); text-decoration: none; font-size: 14px; }
+  .criteria-index a:hover { color: var(--accent); }
   section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
   .status { display: inline-block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; margin-right: 8px; color: var(--background); vertical-align: 2px; }
   .status.shown { background: var(--shown); }
@@ -176,6 +204,7 @@ const html = `<!doctype html>
   ${proof.context ? `<p>${escapeHtml(proof.context)}</p>` : ''}
   <p class="counts">${counts}</p>
   ${renderTryIt(proof.tryIt)}
+  ${renderGroups()}
   ${renderSections()}
 </main>
 <script>

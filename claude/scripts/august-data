@@ -1,0 +1,656 @@
+#!/usr/bin/env python3
+"""Puts data states and feature flags into a worktree's running valinor backend.
+
+  august-data cases                      the special cases there are
+  august-data fill                       makes the Special Cases org, every case it lacks, and the users
+  august-data case <name>                makes one more resident in that state, and prints its page
+  august-data users                      one user per move-ins role, with a link that signs in as
+                                         each; puts their roles back if they were changed
+  august-data flags [text]              feature flags, and where each is on
+  august-data flag <name> on|off         sets a flag for the Special Cases community
+       --facility=<id>                   for another community (135 is Oak River Villas)
+       --everyone                        for every community: on, off, or default to undo
+
+--worktree=<path> picks the valinor worktree; without it, the one you are in.
+Its app has to be running (august-app start).
+"""
+
+import argparse
+import datetime
+import json
+import os
+import random
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+import uuid
+
+ORGANIZATION_NAME = "Special Cases"
+COMMUNITY_NAME = "Special Cases Villa"
+VIRGINIA_COMMUNITY_NAME = "Special Cases Virginia"
+SCRIPTS = os.path.dirname(os.path.realpath(__file__))
+TODAY = datetime.date.today()
+GIVEN_NAMES = ["Ada", "Bea", "Cal", "Dot", "Eli", "Fay", "Gus", "Hal", "Ida", "Joe", "Kit", "Lou", "Mae", "Ned", "Ora", "Pat", "Ray", "Sal", "Ted", "Una", "Vic", "Wes"]
+
+
+class ApiError(Exception):
+    pass
+
+
+class Api:
+    def __init__(self, url: str, authorization: str, database: str, frontend: str):
+        self.url = url
+        self.authorization = authorization
+        self.database = database
+        self.frontend = frontend
+
+    def send(self, method: str, path: str, body: object = None, content_type: str = "application/json"):
+        request = urllib.request.Request(
+            url=self.url + path,
+            method=method,
+            data=None if body is None else json.dumps(body).encode(),
+            headers={"Authorization": self.authorization, "Content-Type": content_type},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                text = response.read().decode()
+        except urllib.error.HTTPError as error:
+            raise ApiError(f"{method} {path}: {error.code} {error.read().decode()[:500]}")
+        return json.loads(text).get("data") if text else None
+
+    def merge(self, path: str, body: object):
+        return self.send(method="PATCH", path=path, body=body, content_type="application/merge-patch+json")
+
+    def sql(self, statement: str):
+        subprocess.run(
+            ["docker", "exec", "db", "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", self.database, "-qc", statement],
+            check=True,
+        )
+
+
+class Community:
+    def __init__(self, api: Api, organization_id: str, facility_id: str):
+        self.api = api
+        self.organization_id = organization_id
+        self.facility_id = facility_id
+        self.path = f"/organizations/{organization_id}/facilities/{facility_id}"
+        self.created = []
+
+    def person_path(self, person_id: str):
+        return f"{self.path}/people/{person_id}"
+
+    def create_person(self, family: str, status: str, given: str = None, **fields):
+        body = {
+            "orgId": self.organization_id,
+            "facilityId": self.facility_id,
+            "name": [{"given": [given or random.choice(GIVEN_NAMES)], "family": family}],
+            "residentStatus": f"RESIDENT_STATUS_{status}",
+            **fields,
+        }
+        person_id = self.api.send(method="POST", path=f"{self.path}/people", body=body)["id"]
+        self.created.append(person_id)
+        return person_id
+
+    def create_resident(self, family: str, bed: bool = True, **fields):
+        details = {
+            "birthDate": {"year": 1942, "month": 5, "day": 17},
+            "gender": "GENDER_FEMALE",
+            "telecom": [phone(value="510-555-0134"), email(value="resident@example.com")],
+            "levelOfCare": {"value": 2},
+            "admissionsInformation": admission(start=TODAY - datetime.timedelta(days=120)),
+            **fields,
+        }
+        person_id = self.create_person(family=family, status="CURRENT_RESIDENT", **details)
+        if bed:
+            start = details["admissionsInformation"]["startDate"]
+            self.assign_bed(person_id=person_id, start=f"{start['year']:04d}-{start['month']:02d}-{start['day']:02d}")
+        return person_id
+
+    def assign_bed(self, person_id: str, start: str, bed: dict = None):
+        bed = bed or self.empty_beds()[0]
+        self.api.send(
+            method="POST",
+            path=f"{self.person_path(person_id)}/bedAssignments",
+            body={"personId": person_id, "bedId": bed["id"], "occupancyType": bed["occupancyType"], "isPrimaryBed": True, "startDate": start},
+        )
+
+    def empty_beds(self, shared: bool = False):
+        rooms = self.api.send(method="GET", path=f"{self.path}/rooms").get("rooms", [])
+        beds = [
+            {"id": bed["bed"]["id"], "occupancyType": "SHARED" if len(room["beds"]) > 1 else "PRIVATE"}
+            for room in rooms
+            if (len(room["beds"]) > 1) == shared and not any("occupants" in bed for bed in room["beds"])
+            for bed in room["beds"]
+        ]
+        if beds:
+            return beds
+        capacity = 2 if shared else 1
+        self.api.send(
+            method="POST",
+            path=f"{self.path}/rooms",
+            body={"name": str(101 + len(rooms)), "capacity": capacity, "startDate": date(value=TODAY - datetime.timedelta(days=1000))},
+        )
+        return self.empty_beds(shared=shared)
+
+    def create_contact(self, person_id: str, given: str, family: str, relationships: list, **fields):
+        body = {
+            "name": {"given": [given], "family": family},
+            "relationship": [f"CONTACT_RELATIONSHIP_{relationship}" for relationship in relationships],
+            "telecom": [phone(value="510-555-0177"), email(value=f"{given}.{family}@example.com".lower())],
+            **fields,
+        }
+        return self.api.send(method="POST", path=f"{self.person_path(person_id)}/contacts", body=body)["id"]
+
+    def self_contact_id(self, person_id: str):
+        contacts = self.api.send(method="GET", path=f"{self.person_path(person_id)}/contacts")
+        return next(contact["id"] for contact in contacts if "CONTACT_RELATIONSHIP_SELF" in contact["relationship"])
+
+    def make_responsible(self, person_id: str, contact_id: str):
+        self.api.send(method="PUT", path=f"{self.person_path(person_id)}/contacts/responsibleParty/{contact_id}")
+
+    def add_daughter(self, person_id: str, family: str):
+        contact_id = self.create_contact(person_id=person_id, given="Dana", family=family, relationships=["PERSONAL", "FAMMEMB", "CHILD", "C"])
+        self.make_responsible(person_id=person_id, contact_id=contact_id)
+        return contact_id
+
+    def add_monthly_rate(self, person_id: str, payer_id: str, cents: int):
+        self.api.send(
+            method="POST",
+            path=f"{self.person_path(person_id)}/recurring_charges",
+            body={
+                "type": "CHARGE_TYPE_MONTHLY_RATE",
+                "payer_id": payer_id,
+                "recurring": {
+                    "interval": "INTERVAL_MONTH",
+                    "rates": [{"amount": cents, "start": date(value=TODAY - datetime.timedelta(days=120)), "reason": "RATE_CHANGE_REASON_INITIAL_RATE"}],
+                },
+            },
+        )
+
+    def set_status(self, person_id: str, action: str, body: object = None):
+        self.api.send(method="POST", path=f"{self.person_path(person_id)}/residentStatus/{action}", body=body)
+
+
+def date(value: datetime.date):
+    return {"year": value.year, "month": value.month, "day": value.day}
+
+
+def phone(value: str):
+    return {"system": "CONTACT_POINT_SYSTEM_PHONE", "use": "CONTACT_POINT_USE_MOBILE", "value": value}
+
+
+def email(value: str):
+    return {"system": "CONTACT_POINT_SYSTEM_EMAIL", "value": value}
+
+
+def admission(start: datetime.date, kind: str = "ASSISTED_LIVING"):
+    return {"startDate": date(value=start), "admissionType": f"ADMISSION_TYPE_{kind}"}
+
+
+def complete(community: Community, family: str):
+    person_id = community.create_resident(family=family)
+    daughter_id = community.add_daughter(person_id=person_id, family=family)
+    community.create_contact(person_id=person_id, given="Omar", family="Reyes", relationships=["CLINICIAN", "PHYSICIAN"])
+    community.add_monthly_rate(person_id=person_id, payer_id=daughter_id, cents=550000)
+    return person_id
+
+
+def no_self(community: Community, family: str):
+    person_id = community.create_resident(family=family)
+    community.add_daughter(person_id=person_id, family=family)
+    contact_id = community.self_contact_id(person_id=person_id)
+    community.api.merge(
+        path=f"{community.person_path(person_id)}/contacts/{contact_id}",
+        body={"relationship": ["CONTACT_RELATIONSHIP_PERSONAL", "CONTACT_RELATIONSHIP_CHILD"]},
+    )
+    return person_id
+
+
+def own_responsible(community: Community, family: str):
+    person_id = community.create_resident(family=family)
+    community.make_responsible(person_id=person_id, contact_id=community.self_contact_id(person_id=person_id))
+    return person_id
+
+
+def no_responsible(community: Community, family: str):
+    person_id = community.create_resident(family=family)
+    community.create_contact(person_id=person_id, given="Omar", family="Reyes", relationships=["CLINICIAN", "PHYSICIAN"])
+    return person_id
+
+
+def many_contacts(community: Community, family: str):
+    person_id = community.create_resident(family=family)
+    community.add_daughter(person_id=person_id, family=family)
+    for given in GIVEN_NAMES:
+        community.create_contact(person_id=person_id, given=given, family=family, relationships=["PERSONAL", "FAMMEMB", "GRNDCHILD"])
+    return person_id
+
+
+def separate_payer(community: Community, family: str):
+    person_id = community.create_resident(family=family)
+    community.add_daughter(person_id=person_id, family=family)
+    payer_id = community.create_contact(person_id=person_id, given="Paul", family=family, relationships=["PERSONAL", "FAMMEMB", "SIB", "FINANCIAL_PAYMENT_OF_CARE"])
+    community.add_monthly_rate(person_id=person_id, payer_id=payer_id, cents=725000)
+    return person_id
+
+
+def bad_telecoms(community: Community, family: str):
+    person_id = community.create_resident(family=family)
+    contact_id = community.add_daughter(person_id=person_id, family=family)
+    for table, row_id, field in (("people", person_id, "14"), ("contacts", contact_id, "8")):
+        encoded = subprocess.run(
+            [sys.executable, "-I", os.path.join(SCRIPTS, "../skills/august/telecom_hex.py"), field, "EMAIL=not an email", "FAX=   "],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        community.api.sql(statement=f"update {table} set proto_value = proto_value || '\\x{encoded}'::bytea where id = {int(row_id)}")
+    return person_id
+
+
+def couple(community: Community, family: str):
+    set_flag(api=community.api, name="linked_residents", value="on", facility_id=community.facility_id, everyone=False)
+    beds = community.empty_beds(shared=True)
+    start = TODAY - datetime.timedelta(days=120)
+    people = []
+    for given, gender, bed in zip(("Rose", "Walt"), ("GENDER_FEMALE", "GENDER_MALE"), beds):
+        person_id = community.create_resident(family=family, given=given, gender=gender, bed=False)
+        community.assign_bed(person_id=person_id, start=start.isoformat(), bed=bed)
+        community.add_daughter(person_id=person_id, family=family)
+        people.append(person_id)
+    community.api.send(
+        method="POST",
+        path=f"{community.path}/personLinks",
+        body={"primaryPersonId": people[0], "secondaryPersonId": people[1], "relationship": "CONTACT_RELATIONSHIP_SPS"},
+    )
+    return people[0]
+
+
+def sparse_resident(community: Community, family: str):
+    return community.create_person(family=family, status="CURRENT_RESIDENT", admissionsInformation={"startDate": date(value=TODAY)})
+
+
+def memory_care(community: Community, family: str):
+    person_id = community.create_resident(
+        family=family,
+        levelOfCare={"value": 5},
+        hospiceStatus={"onHospice": True},
+        admissionsInformation=admission(start=TODAY - datetime.timedelta(days=400), kind="MEMORY_CARE"),
+    )
+    community.add_daughter(person_id=person_id, family=family)
+    return person_id
+
+
+def respite(community: Community, family: str):
+    return community.create_resident(
+        family=family,
+        respiteStatus={"isRespite": True},
+        admissionsInformation=admission(start=TODAY - datetime.timedelta(days=10)),
+    )
+
+
+def long_name(community: Community, family: str):
+    return community.create_resident(family=f"{family}-Featherstonehaugh O'Shaughnessy de la Cruz", given="Maria Guadalupe Alexandrina Bernadette")
+
+
+def discharged(community: Community, family: str):
+    person_id = complete(community=community, family=family)
+    moved_out = date(value=TODAY - datetime.timedelta(days=7))
+    community.set_status(
+        person_id=person_id,
+        action="discharge",
+        body={"reason": "DISCHARGE_REASON_MOVE_TO_SKILLED_NURSING", "moveOutDate": moved_out, "financialMoveOutDate": moved_out},
+    )
+    return person_id
+
+
+def deceased(community: Community, family: str):
+    person_id = community.create_resident(family=family)
+    community.set_status(
+        person_id=person_id,
+        action="discharge",
+        body={"reason": "DISCHARGE_REASON_DECEASED", "moveOutDate": date(value=TODAY - datetime.timedelta(days=30))},
+    )
+    return person_id
+
+
+def readmitting(community: Community, family: str):
+    person_id = discharged(community=community, family=family)
+    community.set_status(person_id=person_id, action="startReadmission")
+    return person_id
+
+
+def bare_prospect(community: Community, family: str):
+    return community.create_person(family=family, status="PROSPECT")
+
+
+def full_prospect(community: Community, family: str):
+    return prospect(community=community, family=family, start=TODAY + datetime.timedelta(days=14))
+
+
+def overdue_prospect(community: Community, family: str):
+    return prospect(community=community, family=family, start=TODAY - datetime.timedelta(days=14))
+
+
+def prospect(community: Community, family: str, start: datetime.date):
+    person_id = community.create_person(
+        family=family,
+        status="PROSPECT",
+        birthDate={"year": 1938, "month": 11, "day": 2},
+        gender="GENDER_MALE",
+        telecom=[phone(value="510-555-0151"), email(value="prospect@example.com")],
+        levelOfCare={"value": 3},
+        admissionsInformation={**admission(start=start), "initialIntendedRate": 480000},
+        prospectInfo={"touredStatus": "TOURED_STATUS_COMPLETED", "depositStatus": "DEPOSIT_STATUS_PAID", "starred": True, "budget": 600},
+    )
+    community.add_daughter(person_id=person_id, family=family)
+    return person_id
+
+
+def closed_prospect(community: Community, family: str):
+    person_id = bare_prospect(community=community, family=family)
+    community.set_status(person_id=person_id, action="close")
+    return person_id
+
+
+CASES = {
+    "complete": ("Complete", complete, "nothing unusual: bed, Self contact, daughter responsible, doctor, $5,500 a month"),
+    "no-self": ("Noself", no_self, "no Self contact, as in older data"),
+    "own-responsible": ("Ownresponsible", own_responsible, "the resident is their own responsible person"),
+    "no-responsible": ("Noresponsible", no_responsible, "no responsible person"),
+    "many-contacts": ("Manycontacts", many_contacts, "24 contacts"),
+    "separate-payer": ("Separatepayer", separate_payer, "brother pays, daughter is responsible"),
+    "bad-telecoms": ("Badtelecoms", bad_telecoms, "invalid email and blank fax, on the resident and a contact (the API refuses these)"),
+    "couple": ("Couple", couple, "two linked spouses sharing a room"),
+    "sparse": ("Sparse", sparse_resident, "a name and a move-in date of today: no birth date, bed or contacts of their own"),
+    "memory-care": ("Memorycare", memory_care, "memory care, care level 5, on hospice, over a year in"),
+    "respite": ("Respite", respite, "a respite stay"),
+    "long-name": ("Longname", long_name, "a long name with a hyphen and an apostrophe"),
+    "discharged": ("Discharged", discharged, "moved out a week ago to skilled nursing"),
+    "deceased": ("Deceased", deceased, "died 30 days ago"),
+    "readmitting": ("Readmitting", readmitting, "moved out, and a readmission has been started"),
+    "bare-prospect": ("Bareprospect", bare_prospect, "a prospect with only a name"),
+    "full-prospect": ("Fullprospect", full_prospect, "a prospect moving in two weeks from now, deposit paid"),
+    "overdue-prospect": ("Overdueprospect", overdue_prospect, "a prospect whose move-in date passed two weeks ago"),
+    "closed-prospect": ("Closedprospect", closed_prospect, "a prospect that was closed"),
+}
+
+
+USERS = {
+    "owner": ("Olive", "Owner", 2, "organization", None, "Owner of both orgs: everything, user management and org settings included"),
+    "director": ("Dora", "Director", 12, "community", None, "Director: move-ins, documents, billing and community settings"),
+    "staff": ("Stan", "Staff", 22, "community", None, "Staff: move-ins, documents and contacts; no user creation"),
+    "sales": ("Sally", "Sales", 23, "community", None, "Sales and Marketing: prospects and move-ins; no medications, care or notes"),
+    "nurse": ("Nora", "Nurse", 11, "community", None, "Nurse: resident information and tasks; cannot create a person or change their status"),
+    "frontdesk": ("Fred", "Frontdesk", 8, "community", None, "Front Desk: views residents, uploads documents; cannot set a responsible person"),
+    "billing": ("Bill", "Billing", 6, "community", None, "Billing: billing and contacts, views documents; cannot set a responsible person"),
+    "socialworker": ("Sonia", "Socialworker", 10, "community", None, "Social Worker: views residents, contacts and documents, changes nothing"),
+    "physician": ("Phil", "Physician", 31, "community", None, "Physician: views residents, works on documents"),
+    "floatroom": ("Kim", "Floatroom", 22, "Complete", None, "Staff who can see one resident only, the Complete case"),
+    "responsible": ("Dana", "Fullprospect", 4, "Fullprospect", "Dana", "Responsible person of the Fullprospect case: the family's side of a move-in"),
+    "contributor": ("Connie", "Contributor", 61, "Fullprospect", None, "Contributor: helps fill in the Fullprospect case's forms"),
+    "signer": ("Omar", "Reyes", 17, "Complete", "Omar", "External signer: the doctor on the Complete case"),
+}
+GENERAL_COMMUNITY = ("30", "135")
+
+
+def proto_field(number: int, content: bytes):
+    key = number << 3 | 2
+    encoded_key = bytes([key]) if key < 128 else bytes([key & 127 | 128, key >> 7])
+    return encoded_key + bytes([len(content)]) + content
+
+
+def proto_text(number: int, value: str):
+    return proto_field(number=number, content=proto_field(number=1, content=value.encode()))
+
+
+def user_email(name: str):
+    return f"camen+{name}@augusthealth.com"
+
+
+def user_statements(name: str, grants: list):
+    given, family, group_type, _, _, _ = USERS[name]
+    address = user_email(name=name)
+    username = str(uuid.uuid5(uuid.NAMESPACE_URL, address))
+    human_name = proto_text(number=3, value=family) + proto_text(number=4, value=given)
+    encoded = proto_field(number=2, content=human_name) + proto_text(number=3, value=address) + proto_text(number=12, value=username) + b"\x80\x01\x01"
+    fields = json.dumps({"name": {"given": [given], "family": family}, "email": address, "username": username, "isActive": True})
+    user_id = f"(select id from user_account where email = '{address}' and is_active)"
+    rows = ", ".join(f"({user_id}, {group_type}, {', '.join(str(value or 'null') for value in grant)})" for grant in grants)
+    return (
+        f"insert into user_account (email, username, json_value, proto_value) values ('{address}', '{username}', '{fields}', '\\x{encoded.hex()}') on conflict do nothing;"
+        f"delete from user_groups where user_account_id = {user_id};"
+        f"insert into user_groups (user_account_id, group_type, org_id, facility_id, person_id, contact_id) values {rows};"
+    )
+
+
+def find_person(community: Community, family: str):
+    people = [
+        person
+        for status in ("PROSPECT", "CURRENT_RESIDENT")
+        for person in community.api.send(method="GET", path=f"{community.path}/people?residentStatus=RESIDENT_STATUS_{status}")
+        if person["name"][0]["family"] == family
+    ]
+    return min((person["id"] for person in people), key=int, default=None)
+
+
+def make_users(community: Community):
+    organizations = [(GENERAL_COMMUNITY[0], GENERAL_COMMUNITY[1]), (community.organization_id, community.facility_id)]
+    statements = []
+    for name, (_, _, _, scope, contact_given, _) in USERS.items():
+        if scope == "organization":
+            grants = [(organization_id, None, None, None) for organization_id, _ in organizations]
+        elif scope == "community":
+            grants = [(organization_id, facility_id, None, None) for organization_id, facility_id in organizations]
+        else:
+            person_id = find_person(community=community, family=scope)
+            if not person_id:
+                print(f"{name}: skipped, there is no {scope} case", file=sys.stderr)
+                continue
+            contact_id = None
+            if contact_given:
+                contacts = community.api.send(method="GET", path=f"{community.person_path(person_id)}/contacts")
+                contact_id = next((contact["id"] for contact in contacts if contact["name"]["given"] == [contact_given]), None)
+            grants = [(community.organization_id, community.facility_id, person_id, contact_id)]
+        statements.append(user_statements(name=name, grants=grants))
+    community.api.sql(statement="begin;" + "".join(statements) + "commit;")
+
+
+def print_users(community: Community):
+    home = f"{community.api.frontend}/orgs/{community.organization_id}/facilities/{community.facility_id}"
+    for name, (_, _, _, _, _, description) in USERS.items():
+        print(f"{name:13} {home}?mock_user={user_email(name=name).replace('+', '%2B')}\n    {description}")
+
+
+def connect(worktree: str):
+    status = subprocess.run(
+        ["bash", os.path.join(SCRIPTS, "august-app"), "status", f"--worktree={worktree}", "--user=camen@augusthealth.com"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    backend = re.search(r"^backend +(\S+) +answers +\(.*, database (.+)\)$", status, re.MULTILINE)
+    token = re.search(r"^token +Authorization: (Bearer \S+)$", status, re.MULTILINE)
+    if not backend or not token:
+        sys.exit(f"The app is not running for {worktree}:\n{status}")
+    frontend = re.search(r"^frontend +(http://[^/]+)", status, re.MULTILINE)
+    return Api(url=backend.group(1), authorization=token.group(1), database=backend.group(2), frontend=frontend.group(1))
+
+
+def find_named(rows: list, name: str):
+    return next((row["id"] for row in rows if row.get("name") == name), None)
+
+
+def find_community(api: Api, name: str = COMMUNITY_NAME):
+    organization_id = find_named(rows=api.send(method="GET", path="/organizations"), name=ORGANIZATION_NAME)
+    if not organization_id:
+        return None
+    facility_id = find_named(rows=api.send(method="GET", path=f"/organizations/{organization_id}/facilities"), name=name)
+    return Community(api=api, organization_id=organization_id, facility_id=facility_id) if facility_id else None
+
+
+def ensure_community(api: Api, name: str, state: str):
+    community = find_community(api=api, name=name)
+    if community:
+        return community
+    organization_id = find_named(rows=api.send(method="GET", path="/organizations"), name=ORGANIZATION_NAME)
+    telecom = [phone(value="510-555-0100"), email(value="special.cases@example.com")]
+    if not organization_id:
+        organization_id = api.send(method="POST", path="/organizations", body={"name": ORGANIZATION_NAME, "telecom": telecom})["id"]
+    facility_id = api.send(
+        method="POST",
+        path=f"/organizations/{organization_id}/facilities",
+        body={
+            "orgId": organization_id,
+            "name": name,
+            "ombudsman": {"telecom": [phone(value="510-555-0199")]},
+            "telecom": telecom,
+            "address": {"line": ["1 Example Street"], "city": "Springfield", "state": state, "postalCode": "94601" if state == "CA" else "22150"},
+        },
+    )["id"]
+    return Community(api=api, organization_id=organization_id, facility_id=facility_id)
+
+
+def families(community: Community):
+    names = set()
+    for status in ("PROSPECT", "CURRENT_RESIDENT", "CLOSED", "DISCHARGED"):
+        people = community.api.send(method="GET", path=f"{community.path}/people?residentStatus=RESIDENT_STATUS_{status}")
+        names.update(re.split(r"[^A-Za-z]", person["name"][0]["family"])[0] for person in people)
+    return names
+
+
+def make_case(community: Community, name: str):
+    family, build, description = CASES[name]
+    community.created.clear()
+    try:
+        person_id = build(community=community, family=family)
+    except (ApiError, subprocess.CalledProcessError):
+        for half_built_id in community.created:
+            community.set_status(person_id=half_built_id, action="enteredInError")
+        raise
+    person =community.api.send(method="GET", path=community.person_path(person_id))
+    section = "prospects" if person["residentStatus"] in ("RESIDENT_STATUS_PROSPECT", "RESIDENT_STATUS_CLOSED") else "residents"
+    print(f"{name:17} {community.api.frontend}/orgs/{community.organization_id}/facilities/{community.facility_id}/{section}/{person_id}  {description}")
+
+
+def fill(api: Api):
+    community = ensure_community(api=api, name=COMMUNITY_NAME, state="CA")
+    virginia = ensure_community(api=api, name=VIRGINIA_COMMUNITY_NAME, state="VA")
+    present = families(community=community)
+    failed = False
+    for name, (family, _, _) in CASES.items():
+        if family in present:
+            continue
+        try:
+            make_case(community=community, name=name)
+        except (ApiError, subprocess.CalledProcessError) as error:
+            failed = True
+            print(f"{name:17} failed: {error}", file=sys.stderr)
+    if "Complete" not in families(community=virginia):
+        make_case(community=virginia, name="complete")
+    make_users(community=community)
+    print(f"Special Cases is org {community.organization_id}: facility {community.facility_id} (California), {virginia.facility_id} (Virginia)")
+    if failed:
+        sys.exit(1)
+
+
+def flag_rows(api: Api, path: str):
+    return [{**row["data"], "id": row["meta"]["id"]} for row in api.send(method="GET", path=path)]
+
+
+def list_flags(api: Api, text: str):
+    configurations = flag_rows(api=api, path="/featureFlagConfigurations")
+    for flag in sorted(flag_rows(api=api, path="/featureFlags"), key=lambda flag: flag["name"]):
+        if text.lower() not in f"{flag['name']} {flag['description']}".lower():
+            continue
+        state = {"EnabledForced": "on everywhere", "DisabledForced": "off everywhere"}.get(flag["mode"])
+        places = [
+            f"{'on' if configuration['enabled'] else 'off'} for {configuration['configurationTargetType'].lower()} {configuration['configurationTargetId']}"
+            for configuration in configurations
+            if str(configuration["featureFlagId"]) == str(flag["id"])
+        ]
+        print(f"{flag['name']:45} {state or ', '.join(places) or 'off'}\n    {flag['description'][:150]}")
+
+
+def set_flag(api: Api, name: str, value: str, facility_id: str, everyone: bool):
+    flag = next((flag for flag in flag_rows(api=api, path="/featureFlags") if flag["name"].lower() == name.lower()), None)
+    if not flag:
+        sys.exit(f"No flag {name}: august-data flags lists them")
+    if everyone:
+        mode = {"on": "EnabledForced", "off": "DisabledForced", "default": "ConfigurationDriven"}[value]
+        api.send(method="PATCH", path=f"/featureFlags/{flag['id']}", body={"mode": mode})
+        print(f"{flag['name']} is {value} for everyone")
+        return
+    if value == "default":
+        sys.exit("default goes with --everyone")
+    if flag["mode"] == "EnabledForced" and value == "on":
+        print(f"{flag['name']} is already on for everyone")
+        return
+    if flag["mode"] != "ConfigurationDriven":
+        sys.exit(f"{flag['name']} is {flag['mode']}, which ignores communities: run flag {flag['name']} default --everyone first")
+    if not facility_id:
+        community = find_community(api=api)
+        if not community:
+            sys.exit("No Special Cases org yet: run august-data fill, or pass --facility=<id>")
+        facility_id = community.facility_id
+    body = {"enabled": value == "on", "configurationTargetId": int(facility_id), "configurationTargetType": "Facility"}
+    existing = next(
+        (
+            configuration
+            for configuration in flag_rows(api=api, path="/featureFlagConfigurations")
+            if str(configuration["featureFlagId"]) == str(flag["id"])
+            and configuration["configurationTargetType"] == "Facility"
+            and str(configuration["configurationTargetId"]) == str(facility_id)
+        ),
+        None,
+    )
+    if existing:
+        api.send(method="PATCH", path=f"/featureFlags/{flag['id']}/featureFlagConfigurations/{existing['id']}", body=body)
+    else:
+        api.send(method="POST", path=f"/featureFlags/{flag['id']}/featureFlagConfiguration", body=body)
+    print(f"{flag['name']} is {value} for facility {facility_id}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, usage=argparse.SUPPRESS)
+    parser.add_argument("--worktree", default=os.getcwd())
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("cases")
+    commands.add_parser("fill")
+    commands.add_parser("users")
+    commands.add_parser("case").add_argument("name", choices=CASES)
+    commands.add_parser("flags").add_argument("text", nargs="?", default="")
+    flag_parser = commands.add_parser("flag")
+    flag_parser.add_argument("name")
+    flag_parser.add_argument("value", choices=["on", "off", "default"])
+    flag_parser.add_argument("--facility")
+    flag_parser.add_argument("--everyone", action="store_true")
+    for command in commands.choices.values():
+        command.add_argument("--worktree", default=argparse.SUPPRESS)
+    arguments = parser.parse_args()
+
+    if arguments.command == "cases":
+        for name, (_, _, description) in CASES.items():
+            print(f"{name:17} {description}")
+        return
+    api = connect(worktree=arguments.worktree)
+    if arguments.command == "fill":
+        fill(api=api)
+    elif arguments.command == "users":
+        community = find_community(api=api)
+        if not community:
+            sys.exit("No Special Cases org yet: run august-data fill")
+        make_users(community=community)
+        print_users(community=community)
+    elif arguments.command == "case":
+        make_case(community=ensure_community(api=api, name=COMMUNITY_NAME, state="CA"), name=arguments.name)
+    elif arguments.command == "flags":
+        list_flags(api=api, text=arguments.text)
+    else:
+        set_flag(api=api, name=arguments.name, value=arguments.value, facility_id=arguments.facility, everyone=arguments.everyone)
+
+
+if __name__ == "__main__":
+    main()

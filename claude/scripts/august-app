@@ -11,7 +11,8 @@ start   Runs the valinor worktree's bin-local/dev, which starts its backend and
         its frontend, and stays in the foreground holding them: run it as a
         background shell. Sets AWS_PROFILE=us-developer when backend/.env has
         none, puts the system yarn first on PATH, and starts nothing while the
-        shared Postgres holds 185 connections or more.
+        shared Postgres holds 185 connections or more. Once up, makes the
+        Special Cases org (august-data fill) in a database that lacks it.
 wait    Waits up to nine minutes for both to answer, then prints what status
         prints. Exits 1 when start failed, 2 when still starting.
 status  Prints the URLs, the user, a bearer token for the backend, and the stop
@@ -80,6 +81,11 @@ frontend_answers() {
 
 everything_answers() { backend_answers && frontend_answers && { [ "$api" = false ] || api_answers; }; }
 
+fill_special_cases() {
+  [ "$(docker exec db psql -U postgres -d "$(env_value DB_NAME)" -Atc "select count(*) from organizations where json_value->>'name' = 'Special Cases'")" = 0 ] || return 0
+  "$(dirname "${BASH_SOURCE[0]}")/august-data" fill "--worktree=$worktree" || echo "Some special cases were not made; the app itself is up"
+}
+
 base64url() { base64 | tr '+/' '-_' | tr -d '=\n'; }
 
 mint_token() {
@@ -136,7 +142,7 @@ case "$verb" in
     ;;
   wait)
     waited=0
-    until everything_answers; do
+    until everything_answers && [ ! -f "$state_directory/filling" ]; do
       [ -f "$state_directory/failed" ] && { cat "$state_directory/failed"; exit 1; }
       [ "$waited" -ge 540 ] && { echo "still starting after $waited seconds: run wait again"; exit 2; }
       sleep 5
@@ -149,7 +155,10 @@ case "$verb" in
     ;;
   start)
     rm -f "$state_directory/failed"
+    touch "$state_directory/filling"
+    trap 'rm -f "$state_directory/filling"' EXIT
     if everything_answers; then
+      fill_special_cases
       echo "ready"
       print_status
       exit 0
@@ -175,6 +184,8 @@ case "$verb" in
       sleep 5
       waited=$((waited + 5))
     done
+    fill_special_cases
+    rm -f "$state_directory/filling"
     echo "ready"
     print_status
     wait "$dev_pid"

@@ -13,7 +13,7 @@ Run in this order and stop at the first failure:
 
 1. The specs that cover the change compile and pass.
 2. Scope: the diff against the base branch touches only the plan's files, or the exception is in its Decisions.
-3. Review (style, acceptance criteria, correctness), by an agent that did not build the branch: you, when this check is all you were started for, else a fresh sub-agent. It gets the plan file, the diff, and every `## Code style checks` section from the CLAUDE.md and CLAUDE.local.md files that apply from root to the changed files
+3. Review (style, acceptance criteria, correctness), by an agent that did not build the branch: you, when this check is all you were started for, else a fresh sub-agent. It gets the plan file, the diff, `~/.claude/skills/review-rules/guidelines.md` (guidelines, not a checklist: it checks the ones that apply to this change and says which it chose), and every `## Code style checks` section from the CLAUDE.md and CLAUDE.local.md files that apply from root to the changed files
     - Style: It returns findings as `file:line`, the rule, and the fix.
     - Accessibility, when the diff renders UI: every control is a real `button`, link, input or `<details>` (never a clickable `div`), works from the keyboard, exposes its state (expanded, selected, busy), and repeated labels ("Get started" ×6) say which item they act on; a loading state shows nothing that reads as a final value. Findings as Style's (all four came from a reviewer instead on valinor#701, 2026-12-15).
     - Acceptance Criteria: For each acceptance criterion it finds the test or runs the check that proves it, confirms the check exercises the criterion rather than merely passing, and marks pass, fail, or weak.
